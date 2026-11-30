@@ -9,7 +9,7 @@ Luồng báo giá hiện có giữ nguyên, xem `../03-engineering/quote-backend
 - JSON UTF-8, tên trường camelCase. Token: `Authorization: Bearer <token>`.
 - `PageQuery`: page từ 0 đến 100000, size từ 1 đến 50, mặc định page=0 và size=12.
 - `PageResponse`: `{items,page,size,totalElements,totalPages,first,last}`.
-- Các DTO mới dùng `referencePrice`, trả null khi `priceVisible=false`.
+- Public referencePrice trả null khi priceVisible=false; API quản lý owner trả giá đã lưu sau kiểm sở hữu.
 - `MediaResponse`: `{id,thumbUrl,mediumUrl,largeUrl,width,height}`.
 - Không truyền id xưởng sở hữu trong input sản phẩm/lô. Backend lấy xưởng từ Actor.
 - Tài nguyên riêng tư của người khác trả 404. Sai vai trò trả 403, thiếu/sai/hết hạn token trả 401.
@@ -95,16 +95,85 @@ Frontend landing page thuộc M2, chưa được xây trong lần cập nhật n
 
 ## Giới hạn và phần sau M1 bước 10
 
-Các giả định Q-29, Q-38, Q-39 vẫn chưa phải quyết định mới của nhóm: lịch theo tuần/ngày nghỉ,
+Q-29, Q-38, Q-39 đã chốt ngày 2026-11-30 tại ADR-0005. Mô tả hiện trạng mã trước khi bổ sung: lịch theo tuần/ngày nghỉ,
 Admin quản lý tag song song phân loại, OTP email và kiểm định dạng SĐT. Chưa có OTP SMS.
 Upload chỉ nhận JPEG/PNG theo nội dung, không nhận WebP. Bộ xử lý ImageVariants xuất ba biến thể JPEG
 320/800/1600 px theo cạnh dài, không phóng to, xoay EXIF, bỏ metadata và đưa nền trong suốt về trắng.
 Upload trả URL tương đối /media/..., width/height là kích thước biến thể lớn.
 Ảnh gốc tối đa 30 megapixel. /media/** có cache immutable, tên tệp UUID.
 Một tệp không hợp lệ làm hủy cả request; lỗi ghi đĩa/DB dọn các tệp đã tạo.
-Ảnh đang gắn thực thể/bìa xưởng không được xóa (409). Không giả vờ gửi OTP thành công: lỗi SMTP được log, tài khoản vẫn được tạo
-để có thể gửi lại khi cấu hình mail hoạt động. Không log mã OTP.
+Ảnh đang gắn thực thể/bìa xưởng không được xóa (409). Lỗi SMTP bị catch và chỉ log cảnh báo chung; register vẫn trả 201 và resend vẫn trả 200.
+Các response này không xác nhận thư đã được gửi thành công. Không log mã OTP.
 
 Tìm kiếm theo tên, sắp xếp tùy chọn, route `/api/categories`, `/api/tags`, báo cáo vi phạm,
 đổi mật khẩu và giao diện M2/M3 nằm ngoài phạm vi lần này.
 Postman: thư mục `M1 steps 1–10` trong collection hiện có. Kiểm thử: `m1.py`, `m1_extension.py`, `quotes.py`.
+
+## Đối chiếu hành vi ZIP (4) ngày 30/11/2026
+
+- `POST /api/register/verify-email`: **200 không body**, theo AuthController hiện tại. OTP là chuỗi đúng 6 chữ số; sai định dạng → 400 VALIDATION_FAILED; sai/hết hạn/đã dùng → 400 INVALID_OTP; tài khoản đã verify → 400 ALREADY_VERIFIED.
+- RegisterResponse: `{id,username,displayName,email,emailVerified,message}`. Không trả OTP. MAIL_USERNAME/MAIL_PASSWORD là tài khoản SMTP gửi, không phải email người đăng ký. Không ghi giá trị thật vào tài liệu.
+- Login không chặn Buyer chưa verify; create/send yêu cầu mua sỉ cũng chưa gate email. Đây là hiện trạng, không phải quyết định bỏ xác thực.
+- Thiếu sót giá quản lý ở ZIP (4) đã được sửa trong bản vá P0, xem hợp đồng giá bên dưới.
+- POST closures trả 201 không body; chưa có GET closures. Certificates POST trả dữ liệu nhưng chưa có PUT certificate.
+- `GET /api/workshops` chưa tìm tên, openNow luôn null ở list; map/detail tính theo lịch. Map không tự kết hợp acceptsVisitors.
+- DELETE `/api/admin/news/{id}` xóa vật lý và gỡ media_links. PUT publish=false không unpublish bài đã xuất bản; chưa có hide/unhide.
+- BatchDetailResponse chưa trả partnerNote; workshop summary ở landing chưa trả familyHistory. Share token lưu nguyên văn, không tự hết hạn; tạo token mới thay mã cũ.
+- `/media/**` GET/HEAD công khai với mọi người có URL, không áp token của lô. Admin không có đường đọc riêng toàn bộ lô PRIVATE không cần token.
+- Nghiệp vụ ảnh tham khảo RFQ chưa có trong QuoteRequestInput hoặc CHECK entity_type; không suy từ Buyer upload được thành gắn được ảnh vào RFQ.
+
+### API yêu cầu và báo giá hiện có
+
+Tất cả `/api/buyer/**` chỉ BUYER; `/api/artisan/**` chỉ ARTISAN. Service còn kiểm chủ sở hữu/quyền thấy, sai chủ trả 404. Quy tắc payload chi tiết xem `QuoteRequestInput`, `QuoteInput`, `VersionInput`; không trả entity trực tiếp.
+
+| Vai trò | Method và path | Body và response |
+|---|---|---|
+| BUYER | POST `/api/buyer/quote-requests` | QuoteRequestInput → 201 QuoteRequestResponse DRAFT |
+| BUYER | GET `/api/buyer/quote-requests` | page/size → PageResponse<QuoteRequestSummary> |
+| BUYER | GET `/api/buyer/quote-requests/{id}` | QuoteRequestResponse của mình |
+| BUYER | PUT `/api/buyer/quote-requests/{id}` | QuoteRequestInput có request version, chỉ DRAFT → 200 |
+| BUYER | DELETE `/api/buyer/quote-requests/{id}` | Body `{version}` của request, chỉ DRAFT → 204 |
+| BUYER | POST `/api/buyer/quote-requests/{id}/send` | `{version}` request, đủ dữ liệu → 200 SENT |
+| BUYER | POST `/api/buyer/quote-requests/{id}/cancel` | `{version}` request, SENT/BIDDING → 200 CANCELLED |
+| BUYER | GET `/api/buyer/quote-requests/{id}/quotes` | List<QuoteResponse> mọi quote của request mình |
+| BUYER | GET `/api/buyer/quote-requests/{id}/events` | List<QuoteEventResponse> |
+| BUYER | POST `/api/buyer/quote-requests/{id}/quotes/{quoteId}/accept` | `{version}` của **quote**, không phải request → 200 ACCEPTED |
+| ARTISAN | GET `/api/artisan/quote-requests` | PageResponse<QuoteRequestSummary> inbox đủ quyền thấy |
+| ARTISAN | GET `/api/artisan/quote-requests/{id}` | Detail, chỉ quote của xưởng mình |
+| ARTISAN | GET `/api/artisan/quote-requests/{id}/quotes` | Chỉ quote của mình |
+| ARTISAN | GET `/api/artisan/quote-requests/{id}/events` | Lịch sử, actor người khác bị ẩn |
+| ARTISAN | POST `/api/artisan/quote-requests/{id}/quotes` | `{unitPrice,leadTimeDays,note,version?}` → 201; resubmit WITHDRAWN cần quote version |
+| ARTISAN | GET `/api/artisan/quotes/{id}` | QuoteResponse của mình |
+| ARTISAN | PUT `/api/artisan/quotes/{id}` | QuoteInput có quote version → 200 |
+| ARTISAN | POST `/api/artisan/quotes/{id}/withdraw` | `{version}` quote → 200 WITHDRAWN |
+| ARTISAN | POST `/api/artisan/quote-requests/{id}/start-production` | `{version}` request, chỉ xưởng thắng → 200 IN_PRODUCTION |
+| ARTISAN | POST `/api/artisan/quote-requests/{id}/deliver` | `{version}` request, chỉ xưởng thắng → 200 DELIVERED |
+
+QuoteRequestInput có mode bắt buộc; các trường categoryId/title/quantity/unit/spec/desiredBy/contact/tagIds cho phép thiếu khi DRAFT và được kiểm đầy đủ khi send. OPEN cần tag; TARGETED cần một xưởng được duyệt. Không có mediaIds.
+QuoteInput đơn giá >0, leadTimeDays 1..3650; backend tính totalPrice. Version cũ → 409 STALE_DATA; trạng thái sai → 409 INVALID_STATE_TRANSITION; deadline → 409 BIDDING_CLOSED; quote trùng → 409 QUOTE_ALREADY_EXISTS. Lỗi khóa DB được ApiErrors ánh xạ 409 CONCURRENT_UPDATE.
+Deadline chỉ chặn quote mới/gửi lại; sửa/rút quote đang có và accept sau hạn vẫn được nếu trạng thái hợp lệ. Không có scheduler tự đóng.
+
+Inventory: 88 mapping HTTP trong 18 controller; /media GET/HEAD là resource handler, không nằm trong số 88. Mức kiểm chứng: đối chiếu mã, chưa chạy HTTP ở phiên này.
+
+## Hợp đồng giá sau bản vá P0
+
+Áp dụng FR-PROD-01 và phần giá FR-BATCH-01; không thêm field/endpoint/migration.
+
+| Ngữ cảnh | referencePrice khi priceVisible=false |
+|---|---|
+| GET danh sách/chi tiết /api/artisan/products của chủ xưởng | Giá đã lưu |
+| POST/PUT /api/artisan/products hợp lệ của chủ xưởng | Giá đã lưu trong response |
+| GET danh sách/chi tiết /api/artisan/batches của chủ xưởng | Giá đã lưu |
+| POST/PUT /api/artisan/batches hợp lệ của chủ xưởng | Giá đã lưu trong response |
+| /api/products/page, /api/products/{idOrSlug}, /api/batches, /api/batches/{publicCode} | null |
+| API legacy /api/products | Giữ DTO cũ, không thêm trường giá |
+| Landing PRIVATE với token đúng | null; quyền đọc lô không nâng quyền xem giá |
+| API công khai gọi kèm token của chủ xưởng | Vẫn null |
+| Sản phẩm/lô nhúng theo kiểu public trong response khác, kể cả quản lý | Tiếp tục theo priceVisible, không lan quyền từ đối tượng cha |
+
+Giá DB vốn null thì owner cũng nhận null; không tạo giá giả. priceVisible không bị đổi bởi thao tác đọc. ownerView chỉ là tham số mapper private, không nhận từ request/query. Sai chủ vẫn 404, sai vai trò/thiếu token do SecurityConfig xử lý như cũ. Không dùng null của giá trong API quản lý để suy ra giá có đang public không. Product detail có priceVisible, các field khác chưa mở rộng trong bản vá.
+Postman hồi quy: postman/vCraft-P0-owner-price.postman_collection.json và environment cùng tên.
+
+## Mục tiêu thiết kế đã chốt, chưa phải hợp đồng/schema đang có
+
+Xem [ADR-0005](../decisions/0005-chot-pham-vi-backend-m2.md): OTP email thật, chặn Buyer chưa verified ở create/send RFQ; lịch nhiều khung theo thứ và ngoại lệ theo ngày; Admin CRUD tag; VPS/local MediaStorage, ZXing và Thumbnailator. Bản này không bổ sung endpoint, field hoặc migration. Thiết kế và triển khai phải cập nhật đồng thời contract/schema/test trước khi đánh dấu hoàn thành.

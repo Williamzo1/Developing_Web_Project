@@ -7,8 +7,12 @@
 - **Gợi ý cũng là giả định làm việc**: cho đến khi nhóm chốt, mã và tài liệu thiết kế tạm đi theo gợi ý để không bị chặn. Gợi ý không phải quyết định.
 - Khi chốt một câu: điền dòng **Nhóm chốt** (phương án, ngày, ai chốt), đổi trạng thái trong bảng mục lục thành `Đã chốt`, rồi sửa các chỗ ghi "Giả định Q-xx" trong `functional-requirements.md` và tài liệu thiết kế liên quan trong cùng một lần thay đổi. Quyết định lớn thì thêm ADR.
 - Câu đã chốt giữ lại để tra cứu, không xóa, không đánh số lại.
-- AI gặp điểm mơ hồ mới: thêm câu hỏi (mã kế tiếp, hiện là **Q-40**) kèm gợi ý, rồi báo người dùng.
+- AI gặp điểm mơ hồ mới: thêm câu hỏi (mã kế tiếp, hiện là **Q-41**) kèm gợi ý, rồi báo người dùng.
 - Nhãn mức ảnh hưởng: 🔴 chặn schema/kiến trúc — chốt trước khi code · 🟡 ảnh hưởng một module · 🟢 chốt lúc nào cũng được.
+
+## Quyết định bổ sung ngày 2026-11-30
+
+Mười mã Q liên quan tám câu hỏi đã chốt tại [ADR-0005](../decisions/0005-chot-pham-vi-backend-m2.md). Các gợi ý cũ dưới mỗi câu được giữ để tra cứu; dòng Nhóm chốt mới là quyết định có hiệu lực. Chốt thiết kế không đồng nghĩa mã đã đáp ứng. AI không tự commit, push hoặc merge; chỉ thực hiện khi người dùng yêu cầu. Các Q ngoài nhóm này chưa tự động được đóng.
 
 ## Đề xuất thứ tự bàn
 
@@ -31,31 +35,32 @@
 | Q-11 | Giữ `In Production`/`Delivered` không | A | 🔴 | Giữ đủ 6 trạng thái | Đã chốt |
 | Q-02 | Cách xem lô riêng tư | B | 🟡 | Liên kết riêng, hộ tự gửi cho ai tùy ý | Đã chốt |
 | Q-08 | Kênh thông báo | B | 🟢 | Badge trong trang quản lý | Đã chốt |
-| Q-12 | Buyer đăng ký thế nào | B | 🟡 | Tự đăng ký, xác thực email + SĐT | Đã chốt |
+| Q-12 | Buyer đăng ký thế nào | B | 🟡 | Tự đăng ký, OTP email; SĐT kiểm định dạng (Q-39) | Đã chốt |
 | Q-14 | Chỉ định một hay nhiều hộ | B | 🟡 | Buyer chỉ định một hộ; hộ tự rủ hộ khác bên ngoài | Đã chốt |
 | Q-15 | Hạn chót nhận báo giá | B | 🟡 | Hạn chót tùy chọn | Đã chốt |
-| Q-29 | "Đang mở cửa" xác định thế nào | B | 🟡 | Giờ theo thứ + công tắc tạm đóng | Mở — cần làm rõ |
+| Q-29 | "Đang mở cửa" xác định thế nào | B | 🟡 | Nhiều khung theo thứ + ngoại lệ ngày | Đã chốt |
 | Q-30 | Hiển thị giá sản phẩm/lô | B | 🟡 | Hộ chọn công khai hoặc ẩn giá | Đã chốt |
 | Q-31 | Sửa/rút/từ chối báo giá | B | 🟡 | Hộ sửa được báo giá | Đã chốt |
 | Q-32 | Kiểm duyệt nội dung trước hay sau | B | 🟡 | Hậu kiểm | Đã chốt |
 | Q-33 | Hộ tự đăng ký hay Admin cấp | B | 🟡 | Admin cấp | Đã chốt |
 | Q-34 | Ai quản lý phân loại | B | 🟢 | Seed cố định | Mở |
-| Q-35 | Cắt gì khi thiếu thời gian | B | 🟡 | Danh sách cắt theo thứ tự | Mở |
+| Q-35 | Cắt gì khi thiếu thời gian | B | 🟡 | Danh sách cắt theo thứ tự | Đã chốt |
 | Q-37 | Có chức năng bình luận không | B | 🟡 | Không làm | Mở |
-| Q-38 | Tổ chức tag sản phẩm thế nào | B | 🔴 | Danh sách tag do Admin quản lý, nhiều tag mỗi sản phẩm | Mở |
-| Q-13 | Lưu ảnh ở đâu | C | 🔴 | Đĩa cục bộ qua volume, sau interface | Mở |
+| Q-38 | Tổ chức tag sản phẩm thế nào | B | 🔴 | Danh sách tag do Admin quản lý, nhiều tag mỗi sản phẩm | Đã chốt |
+| Q-13 | Lưu ảnh ở đâu | C | 🔴 | Đĩa cục bộ qua volume, sau interface | Đã chốt |
 | Q-16 | Giữ token DB hay đổi JWT | C | 🔴 | Giữ token DB | Mở |
-| Q-17 | Cấu trúc gói backend | C | 🔴 | Giữ theo lớp | Mở |
+| Q-17 | Cấu trúc gói backend | C | 🔴 | Giữ theo lớp | Đã chốt |
 | Q-19 | Lấy dữ liệu ở frontend | C | 🔴 | Hook tự viết + client chung | Đã chốt |
-| Q-20 | Sinh QR ở backend hay frontend | C | 🟡 | Backend trả PNG | Mở |
-| Q-21 | Resize ảnh: thư viện, kích thước, giới hạn | C | 🟡 | Thumbnailator, 3 cỡ, JPEG | Mở |
+| Q-20 | Sinh QR ở backend hay frontend | C | 🟡 | Backend trả PNG | Đã chốt |
+| Q-21 | Resize ảnh: thư viện, kích thước, giới hạn | C | 🟡 | Thumbnailator, 3 cỡ, JPEG | Đã chốt |
 | Q-22 | Công cụ kiểm thử | C | 🟡 | Python cho HTTP + JUnit cho logic | Mở |
-| Q-23 | Phương án demo/triển khai | C | 🔴 | Triển khai Internet là bắt buộc (Q-09); chọn nơi đặt máy chủ | Mở |
-| Q-39 | Xác thực email và SĐT bằng cách nào | C | 🔴 | Email bằng mã OTP; SĐT chỉ kiểm định dạng | Mở |
+| Q-23 | Phương án demo/triển khai | C | 🔴 | Triển khai Internet là bắt buộc (Q-09); chọn nơi đặt máy chủ | Đã chốt |
+| Q-40 | Phạm vi bảo mật ảnh của lô riêng tư | C | 🔴 | URL media hiện công khai; cần chốt bảo vệ byte ảnh | Mở |
+| Q-39 | Xác thực email và SĐT bằng cách nào | C | 🔴 | Email bằng mã OTP; SĐT chỉ kiểm định dạng | Đã chốt |
 | Q-18 | CSS thuần hay thư viện UI | D | 🔴 | CSS thuần + CSS Modules | Đã chốt |
 | Q-24 | Nguồn ảnh và dữ liệu demo | D | 🟡 | Ảnh giấy phép tự do, ghi nguồn | Mở |
 | Q-36 | Ngôn ngữ giao diện | D | 🟢 | Chỉ tiếng Việt | Mở |
-| Q-25 | Chia việc theo tính năng | E | 🔴 | Ba luồng A/B/C | Mở |
+| Q-25 | Chia việc theo tính năng | E | 🔴 | Ba luồng A/B/C | Đã chốt |
 | Q-26 | Mốc thời gian | E | 🔴 | Đếm ngược từ ngày thi | Mở |
 | Q-27 | Review và merge | E | 🟡 | PR + 1 review, squash | Mở |
 | Q-28 | Cách dùng AI trong nhóm | E | 🟡 | Một phiên một FR, người giao đọc diff | Mở |
@@ -149,7 +154,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 
 - **Phương án:** (a) Tự đăng ký tên đăng nhập + mật khẩu. (b) Đăng ký có xác minh email. (c) Admin cấp.
 - **Gợi ý:** (a), kèm thông tin liên hệ (tên hiển thị, điện thoại/email) để hộ gọi lại. Xác minh email cần dịch vụ gửi thư — không đáng cho bài tập.
-- **Nhóm chốt:** Tự đăng ký, **có xác thực email và số điện thoại**. (2026-11-10, nhóm) Khác gợi ý ban đầu. Cách xác thực cụ thể: xem Q-39.
+- **Nhóm chốt:** Tự đăng ký, **có xác thực email và số điện thoại**. (2026-11-10, nhóm) Khác gợi ý ban đầu. Làm rõ ngày 2026-11-30 theo Q-39/ADR-0005: OTP email thật; SĐT chỉ kiểm định dạng, không xác minh sở hữu bằng SMS.
 
 ### Q-33 🟡 Hộ tự đăng ký chờ duyệt, hay chỉ Admin cấp tài khoản?
 
@@ -180,7 +185,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 - **Bối cảnh:** Đề gốc: bản đồ "để biết xưởng nào đang mở cửa cho khách vào tham quan".
 - **Phương án:** (a) Hộ tự bật/tắt công tắc "đang mở". (b) Tính từ giờ mở cửa theo thứ trong tuần. (c) Kết hợp: giờ theo thứ + công tắc "tạm đóng" + cờ "có nhận khách tham quan".
 - **Gợi ý:** (c) nhưng làm theo bước: trước tiên (b) + cờ nhận khách, thêm công tắc tạm đóng sau. Tính `openNow` ở backend theo múi giờ Việt Nam để không lệch khi demo.
-- **Nhóm chốt:** _chưa — cần làm rõ._ Nhóm ghi (2026-11-10): "Dựa theo buyer xác nhận hộ gia đình có nhận đơn hay không". Câu trả lời này nói về việc **nhận đơn**, còn câu hỏi là về **mở cửa đón khách tham quan** trên bản đồ (đề gốc §3). Đề nghị nhóm chọn: (1) bản đồ chỉ thể hiện giờ mở cửa tham quan; (2) bản đồ thể hiện "đang nhận đơn" thay cho mở cửa; (3) cả hai là hai thông tin riêng. Gợi ý: (3) — giờ mở cửa do hộ khai để đáp ứng đề gốc, cộng thêm nhãn "đang nhận đơn" do hộ tự bật/tắt.
+- **Nhóm chốt:** Lịch lặp theo thứ, có nhiều khung giờ không chồng lấn trong ngày; ngoại lệ theo ngày đầy đủ năm-tháng-ngày cho nghỉ cả ngày hoặc giờ mở khác. Ngoại lệ ưu tiên lịch tuần; múi giờ Asia/Ho_Chi_Minh, đầu khoảng gồm và cuối khoảng không gồm. Không khai lịch = không có giờ mở, openNow=false. Khung qua nửa đêm phải tách theo hai ngày. acceptsVisitors là cờ cho phép đón khách, tách việc nhận đơn; openNow chỉ true khi xưởng công khai hợp lệ, có nhận khách và nằm trong giờ mở. Không tự thêm lịch âm, quy tắc lặp hàng năm hay đặt lịch tham quan. (2026-11-30; nhóm xác nhận và ủy quyền chốt chi tiết, ADR-0005).
 
 ### Q-30 🟡 Hiển thị giá thế nào?
 
@@ -207,7 +212,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 ### Q-35 🟡 Thiếu thời gian thì cắt gì trước?
 
 - **Gợi ý (cắt theo thứ tự):** báo cáo vi phạm (FR-ADMIN-04) → sự kiện có thời gian/địa điểm (FR-NEWS-03) → đổi mật khẩu (FR-AUTH-06) → ghi chú nhiều hộ (FR-BATCH-08) → nội dung nổi bật do Admin chọn (thay bằng "mới nhất") → liên kết riêng cho lô riêng tư (lô riêng tư chỉ chủ xem). **Không cắt:** bốn yêu cầu kỹ thuật §4.1–4.4 và giao diện các trang công khai.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Áp dụng thứ tự giảm phạm vi đã đề xuất: báo cáo vi phạm → sự kiện có thời gian/địa điểm → đổi mật khẩu → ghi chú nhiều hộ → nổi bật do Admin chọn (thay bằng mới nhất) → liên kết riêng cho lô. Chỉ hoãn phần chưa làm; không xóa phần đang hoạt động. Không cắt bốn yêu cầu kỹ thuật §4.1–4.4, luồng chính và giao diện công khai; không cắt kiểm quyền, toàn vẹn dữ liệu hoặc sửa lỗi chặn luồng. Nếu thực sự hoãn, phải ghi rõ trong status và demo. (2026-11-30; nhóm xác nhận và ủy quyền chốt chi tiết, ADR-0005).
 
 ### Q-38 🔴 Tag sản phẩm tổ chức thế nào? (phát sinh từ Q-03)
 
@@ -217,7 +222,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
   2. Tag thay thế phân loại hay tồn tại song song?
   3. "Tương tự" nghĩa là gì: trùng ít nhất một tag, hay cần so khớp gần đúng?
 - **Gợi ý:** Danh sách tag do Admin quản lý (seed sẵn: chất liệu men, công năng, kỹ thuật, "in logo theo yêu cầu"…); mỗi sản phẩm và mỗi yêu cầu gắn nhiều tag chọn từ danh sách. Giữ `categories` song song làm bộ lọc danh mục (đề gốc yêu cầu "xem theo phân loại"). "Tương tự" = **trùng ít nhất một tag**. Tag tự do dễ sinh trùng lặp ("coc"/"cốc"/"ly") làm việc khớp sai.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Admin CRUD tag, seed bộ tag khởi đầu; Artisan/Buyer chọn tag có sẵn, không tự tạo tag tự do. Giữ categories song song; sản phẩm/yêu cầu nhiều tag; khớp yêu cầu mở khi trùng ít nhất một tag. Tag đang được tham chiếu không được xóa làm mất quan hệ nghiệp vụ. (2026-11-30; nhóm xác nhận và ủy quyền chốt chi tiết, ADR-0005).
 
 ### Q-37 🟡 Có chức năng bình luận không? (phát sinh từ Q-01)
 
@@ -237,7 +242,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 - **Phương án cho SĐT:** (a) Chỉ kiểm định dạng số Việt Nam, không gửi OTP. (b) OTP qua SMS (trả phí). (c) OTP giả lập: mã hiện trong trang/nhật ký server, chỉ để demo.
 - **Gợi ý:** Email (a) — đơn giản, demo được thật trên Internet; cần tài khoản gửi thư riêng và giới hạn số lần gửi. SĐT (a) — kiểm định dạng, hiển thị cho hộ để gọi lại; việc gọi được hay không chính là xác thực thực tế. Tránh (c) vì giả lập bảo mật dễ bị hỏi vặn khi vấn đáp.
 - **Cần bàn thêm:** tài khoản chưa xác thực email có đăng nhập được không? Gợi ý: đăng nhập được nhưng chưa gửi được yêu cầu báo giá. Tên đăng nhập hiện là `username`; có chuyển sang đăng nhập bằng email không? Gợi ý: giữ `username`, thêm email là trường bắt buộc và duy nhất cho Buyer.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** OTP email thật qua SMTP đến email Buyer đăng ký; Gmail là tài khoản gửi, không bắt buộc người nhận dùng Gmail. Giữ username để đăng nhập; email Buyer bắt buộc và duy nhất. SĐT chỉ kiểm định dạng, không xác minh sở hữu bằng SMS. Cho đăng nhập khi chưa xác thực nhưng chặn tạo và gửi yêu cầu báo giá (kể cả draft cũ), trả 403. OTP 6 số, lưu băm, hạn 15 phút, dùng một lần; gửi lại vô hiệu mã cũ. Mục tiêu bổ sung: chờ 60 giây giữa lần gửi, tối đa 5 lần gửi/giờ/tài khoản và 5 lần nhập sai/mã, chống lách bằng IP. Lỗi gửi phải trả trạng thái rõ và cho gửi lại; không báo email đã giao thành công nếu chỉ SMTP đã nhận. Không lộ OTP trong API/log hoặc dùng mã cố định trên bản Internet. (2026-11-30; nhóm xác nhận và ủy quyền chốt chi tiết, ADR-0005).
 
 ### Q-16 🔴 Giữ cơ chế token lưu DB hay chuyển sang JWT?
 
@@ -249,13 +254,13 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 
 - **Phương án:** (a) Giữ theo lớp (`controller/`, `service/`…), đặt tên file theo module. (b) Chuyển sang theo module (`batch/`, `quote/`…).
 - **Gợi ý:** (a). Sẽ có khoảng 10 controller — vẫn dễ tìm; đổi cấu trúc lúc này tốn công và gây xung đột khi ba người cùng làm. Nếu muốn (b) thì phải làm **ngay bây giờ**, trước khi chia việc.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Giữ gói theo lớp controller/service/repository/model/dto/security/config/exception; không chuyển sang package theo chức năng. (2026-11-30; nhóm xác nhận và ủy quyền chốt chi tiết, ADR-0005).
 
 ### Q-13 🔴 Ảnh upload lưu ở đâu?
 
 - **Phương án:** (a) Đĩa server qua Docker volume. (b) Dịch vụ ngoài (Cloudinary, S3…). (c) Lưu trong PostgreSQL.
 - **Gợi ý:** (a), viết sau một interface `MediaStorage`. Demo không phụ thuộc mạng và tài khoản bên ngoài; và tự resize ở backend mới đúng yêu cầu §4.4 (Cloudinary resize hộ thì mất điểm kỹ năng). Nhớ sao lưu thư mục ảnh cùng dữ liệu seed.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Lưu ảnh trên đĩa VPS qua interface MediaStorage, Docker volume bền vững; sao lưu đồng bộ DB và ảnh. Không dùng đĩa tạm PaaS hoặc lưu byte ảnh trong PostgreSQL. (2026-11-30; nhóm xác nhận và ủy quyền chốt chi tiết, ADR-0005).
 - **Đang cài đặt (2026-11-24):** theo gợi ý (a): đĩa qua interface `MediaStorage`, volume `media_data` trong Compose. Đổi nơi lưu chỉ cần viết lớp mới.
 
 ### Q-19 🔴 Frontend lấy và lưu dữ liệu server thế nào?
@@ -269,13 +274,13 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 - **Phương án:** (a) Backend sinh PNG (ZXing) qua `GET /api/batches/{code}/qr.png`. (b) Frontend vẽ bằng thư viện JS.
 - **Gợi ý:** (a). Hộ tải về in được, ảnh có URL ổn định, cùng chỗ với `APP_BASE_URL`. Đề cho phép cả hai.
 - **Cần bàn thêm:** khi demo, điện thoại quét QR phải truy cập được máy chạy web → `APP_BASE_URL` là IP LAN hoặc tên miền (xem Q-23).
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Backend sinh QR PNG bằng ZXing; QR dẫn tới URL trang lô trên tên miền HTTPS cấu hình được. Không đổi đường dẫn API hiện có chỉ để khớp ví dụ cũ. (2026-11-30; nhóm xác nhận và ủy quyền chốt chi tiết, ADR-0005).
 
 ### Q-21 🟡 Resize ảnh: thư viện, kích thước, giới hạn?
 
 - **Gợi ý:** Thumbnailator. Ba biến thể theo cạnh dài: 320 px (danh sách), 800 px (chi tiết), 1600 px (xem lớn); JPEG chất lượng khoảng 80 (WebP cần thêm plugin, để sau). Nhận JPEG/PNG/WebP, tối đa 8 MB mỗi ảnh và 10 ảnh mỗi lần. Xử lý đồng bộ trong request; bỏ metadata EXIF và xoay ảnh theo hướng chụp.
 - **Cần bàn thêm:** có giữ ảnh gốc không? Gợi ý: không, chỉ giữ bản 1600 px để tiết kiệm đĩa.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Dùng Thumbnailator, 320/800/1600 px, JPEG chất lượng khoảng 80%, không phóng lớn, không giữ ảnh gốc, tối đa 5 MB/ảnh và 10 ảnh/lần. Phạm vi BTL nhận JPEG/PNG; WebP là cải thiện sau, cần codec và kiểm thử riêng. Không coi xác nhận Thumbnailator là đã hỗ trợ WebP. (2026-11-30; nhóm xác nhận và ủy quyền chốt chi tiết, ADR-0005).
 - **Đang cài đặt (2026-11-24):** Thumbnailator (đã có trong `pom.xml`), 3 cỡ 320/800/1600 px, JPEG chất lượng 80, **tối đa 5 MB/ảnh** (theo cấu hình multipart sẵn có, không phải 8 MB), 10 ảnh/lần, không giữ ảnh gốc, xử lý đồng bộ. **Chỉ nhận JPEG và PNG**: JDK không đọc được WebP, muốn nhận WebP phải thêm thư viện (cần nhóm đồng ý).
 
 ### Q-22 🟡 Kiểm thử bằng công cụ gì?
@@ -289,7 +294,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 - **Phương án:** (a) Laptop chạy Docker Compose; điện thoại quét QR qua cùng mạng (phát hotspot từ điện thoại). (b) Triển khai lên một máy chủ có tên miền. (c) Cả hai: (b) là chính, (a) dự phòng.
 - **Cập nhật 2026-11-10:** Q-09 đã chốt **bắt buộc chạy trên Internet**, nên (b) là bắt buộc; câu còn lại là đặt máy chủ ở đâu. Hai hướng: (b1) một máy chủ ảo (VPS) chạy nguyên `compose.yaml` hiện có, thêm tên miền + HTTPS; (b2) dịch vụ PaaS (frontend tĩnh + backend container + PostgreSQL quản lý sẵn).
 - **Gợi ý:** (b1). Dùng lại đúng Compose đang có, ảnh upload nằm trên volume của máy chủ nên Q-13 giữ được phương án đĩa cục bộ. (b2) thường có đĩa tạm (mất ảnh mỗi lần triển khai lại) → buộc phải dùng kho lưu trữ ngoài. Triển khai **sớm** (ngay sau M1) để nhóm tạo dữ liệu thật dần theo chỉ dẫn chung, và sao lưu DB + thư mục ảnh định kỳ. Vẫn giữ phương án laptop + Compose làm dự phòng khi thi.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** VPS chạy Docker Compose (PostgreSQL, backend, frontend/Nginx), HTTPS và tên miền; volume DB/ảnh, sao lưu và thử khôi phục. Laptop Compose là phương án demo dự phòng. Không tự thuê VPS hoặc mua tên miền. (2026-11-30; nhóm xác nhận và ủy quyền chốt chi tiết, ADR-0005).
 
 ---
 
@@ -326,7 +331,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
   - Song song (M2), mỗi người làm trọn API + giao diện: **A. Triển lãm** (hồ sơ hộ, sản phẩm, quy trình, danh mục, trang chủ) — Huy · **C. Báo giá** (state machine, khóa bản ghi) — Thắng · **B. Truy xuất + bản đồ** (lô, mốc, QR, Leaflet) — Dương.
   - Quản trị + tin tức (M3): ai xong trước nhận.
 - **Cần bàn thêm:** mỗi người có muốn làm cả hai phía không; ai trình bày phần nào khi vấn đáp.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** M2: A. Triển lãm — Huy; C. Báo giá, state machine và khóa bản ghi — Thắng; B. Truy xuất + bản đồ, lô, mốc, QR, Leaflet — Dương. Mỗi luồng gồm API và tích hợp giao diện. Không tự gán người cho việc chung/M3. (2026-11-30; nhóm xác nhận và ủy quyền chốt chi tiết, ADR-0005).
 
 ### Q-26 🔴 Các mốc thời gian?
 
@@ -343,3 +348,10 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 
 - **Gợi ý:** Cả nhóm dùng chung `AGENTS.md` và `docs/` làm ngữ cảnh. Mỗi phiên AI làm một FR hoặc một nhóm FR cùng module, trên nhánh riêng. Người giao việc đọc toàn bộ diff trước khi mở PR và phải giải thích được mã đó khi vấn đáp. AI không tự commit/push. Tài liệu lệch mã thì sửa ngay trong PR đó.
 - **Nhóm chốt:** _chưa_
+
+## Q-40 — Phạm vi bảo mật ảnh của lô riêng tư
+
+- Bằng chứng rà soát 30/11/2026: BatchService kiểm share token cho JSON/QR của lô; SecurityConfig cho GET/HEAD /media/** công khai. URL UUID khó đoán không thay thế phân quyền.
+- Cần làm rõ NFR-SEC-03 có yêu cầu bảo vệ cả byte ảnh của lô PRIVATE khi người khác đã biết URL hay chỉ bảo vệ trang/API lô.
+- Đề xuất, chưa chốt: bảo vệ ảnh private bằng đường có quyền hoặc URL giới hạn; không đổi quyền ảnh public. Không sửa schema/mã ở lần rà soát tài liệu này.
+- Nhóm chốt: chưa có.

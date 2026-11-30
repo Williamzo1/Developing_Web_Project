@@ -2,6 +2,10 @@
 
 > Phần "Hiện trạng" mô tả mã **đang có** (đã đối chiếu ngày 2026-11-10). Phần "Định hướng" là **đề xuất** cho các module chưa làm.
 
+## Quyết định có hiệu lực 2026-11-30
+
+[ADR-0005](../decisions/0005-chot-pham-vi-backend-m2.md) chốt tám câu hỏi và chi tiết mục tiêu. Kiến trúc triển khai là VPS + Compose + volume DB/ảnh; giữ backend theo lớp. OTP có gate tạo/gửi RFQ và giới hạn thử/gửi; lịch xưởng có nhiều khung và ngoại lệ ngày là phần cần bổ sung, không phải hiện trạng đã chạy. Git chỉ ghi dữ liệu khi người dùng yêu cầu.
+
 ## 1. Tổng thể
 
 ```text
@@ -13,7 +17,7 @@ Trình duyệt ── React SPA (Vite) ──/api──▶ Spring Boot REST API 
 - **Frontend**: React 19, React Router 7, Vite 7, CSS thuần. Khi dev, Vite proxy `/api` sang `localhost:8080`. Khi chạy Compose, Nginx phục vụ bản build và proxy `/api`.
 - **Backend**: Spring Boot 4.1.2, Java 17, Spring MVC + Spring Security + Spring Data JPA + JDBC, Flyway. Chỉ trả JSON, không render HTML.
 - **Database**: PostgreSQL 16. Schema do Flyway quản lý, Hibernate chỉ `validate`.
-- **Triển khai**: Docker Compose gồm `db`, `backend`, `frontend`. Nhóm đã chốt web **phải chạy trên Internet** (Q-09); nơi đặt máy chủ chờ Q-23. Cần thêm: HTTPS, `APP_BASE_URL` trỏ tên miền thật, sao lưu DB + thư mục ảnh, cấu hình gửi email nếu Q-39 chọn OTP qua email.
+- **Triển khai**: Docker Compose gồm `db`, `backend`, `frontend`. Nhóm đã chốt web **phải chạy trên Internet** (Q-09); chạy trên VPS (Q-23 đã chốt). Cần thêm: HTTPS, `APP_BASE_URL` trỏ tên miền thật, sao lưu DB + thư mục ảnh, cấu hình SMTP để gửi OTP email thật (Q-39).
 
 Lý do chọn stack: [ADR-0002](../decisions/0002-stack-va-xac-thuc.md).
 
@@ -24,31 +28,33 @@ Gói gốc `vn.vcraft.backend`, chia theo **lớp**:
 | Gói | Trách nhiệm | Quy tắc |
 |---|---|---|
 | `controller` | Ánh xạ HTTP ↔ DTO. | Không chứa nghiệp vụ, không gọi repository trực tiếp. |
-| `service` | Nghiệp vụ, validate, giao dịch (`@Transactional`), kiểm tra quyền sở hữu. | Ném `ResponseStatusException` kèm thông báo tiếng Việt. |
+| `service` | Nghiệp vụ, validate, giao dịch (`@Transactional`), kiểm tra quyền sở hữu. | Ném ApiException có mã nghiệp vụ hoặc ResponseStatusException, thông báo tiếng Việt. |
 | `repository` | Truy cập dữ liệu. | Hiện dùng lẫn JPA (`ProductRepository`) và JDBC (`AccountRepository`, `WorkshopRepository`). |
 | `model` | Entity JPA và `Actor` (danh tính đã xác thực: `id`, `role`, `workshop`). | |
 | `dto` | Java record cho request/response. | Không trả entity ra ngoài. |
 | `security` | `BearerTokenFilter`, `BearerTokens`. | |
 | `config` | `SecurityConfig`, seed dữ liệu demo theo profile `local`/`demo`. | |
-| `exception` | `ApiErrors` (`@RestControllerAdvice`) chuyển lỗi thành JSON `{code, message}`. | |
+| `exception` | `ApiErrors` (`@RestControllerAdvice`) chuyển lỗi thành JSON `{timestamp,status,code,message,path,fieldErrors}`. | |
 
-Xác thực hiện có: đăng nhập trả token ngẫu nhiên; DB chỉ lưu mã băm token trong `account_sessions` kèm hạn; mỗi request gửi `Authorization: Bearer <token>`; `BearerTokenFilter` nạp `Actor` vào SecurityContext; đăng xuất xóa phiên. Phân quyền theo đường dẫn trong `SecurityConfig` (`/api/admin/**` → ADMIN, `/api/artisan/**` → ARTISAN), quyền sở hữu kiểm ở service.
+Xác thực hiện có: đăng nhập trả token ngẫu nhiên; DB chỉ lưu mã băm token trong `account_sessions` kèm hạn; mỗi request gửi `Authorization: Bearer <token>`; `BearerTokenFilter` nạp `Actor` vào SecurityContext; đăng xuất xóa phiên. Phân quyền theo đường dẫn trong `SecurityConfig` (`/api/admin/**` → ADMIN, `/api/artisan/**` → ARTISAN, `/api/buyer/**` → BUYER), quyền sở hữu kiểm ở service.
 
-## 3. Backend — định hướng (đề xuất)
+## 3. Backend — định hướng và phần đã hiện thực
+
+Đối chiếu 30/11/2026: role Buyer, dependency validation, chuẩn hóa lỗi, media, QR backend, máy trạng thái và PageResponse đã có mã. Các mục dưới giữ định hướng kỹ thuật, không phải danh sách chức năng còn phải viết từ đầu.
 
 1. **Giữ kiến trúc phân lớp hiện có**, thêm tiền tố tên theo module để dễ tìm (`BatchController`, `BatchService`, `BatchRepository`…). Chỉ chuyển sang chia gói theo module nếu cả nhóm thống nhất; không tự ý tái cấu trúc.
 2. **Truy cập dữ liệu**: mã mới dùng Spring Data JPA; dùng JDBC/native query khi cần khóa dòng hoặc truy vấn tổng hợp. Không viết lại phần JDBC đang chạy nếu không có lý do.
 3. **Đường dẫn theo vai trò** (khớp `SecurityConfig` sẵn có):
    - công khai: `GET /api/...`
-   - `/api/buyer/**` → BUYER (cần thêm vào `SecurityConfig`)
+   - `/api/buyer/**` → BUYER (đã có trong `SecurityConfig`)
    - `/api/artisan/**` → ARTISAN
    - `/api/admin/**` → ADMIN
 4. **Validation**: thêm `spring-boot-starter-validation`, dùng `@Valid` trên DTO; bổ sung handler trong `ApiErrors` trả `INVALID_INPUT` kèm danh sách trường lỗi.
 5. **Lỗi**: chuẩn hóa mã lỗi nghiệp vụ (xem `api-contract.md` mục Lỗi). M1 đã thống nhất ApiErrorResponse cho ApiErrors và SecurityErrorWriter, gồm status/code/message/path/fieldErrors/timestamp.
-6. **Ảnh** (FR-MEDIA): `POST` multipart → kiểm tra loại/dung lượng → sinh biến thể (thumbnail ~320 px, vừa ~800 px, lớn ~1600 px) bằng thư viện resize (ví dụ Thumbnailator) → lưu qua interface `MediaStorage` (cài đặt mặc định: đĩa cục bộ, giả định Q-13) → ghi bảng `media`. Ảnh được phục vụ như tệp tĩnh có cache dài hạn.
-7. **QR** (FR-BATCH-04): mỗi lô có `public_code` ngẫu nhiên, không đoán được. QR mã hóa URL `{APP_BASE_URL}/lo/{public_code}`. `APP_BASE_URL` là biến môi trường để điện thoại quét được khi demo trong LAN. Sinh ảnh QR ở backend (ví dụ ZXing) qua endpoint trả PNG, hoặc ở frontend — chọn một khi làm module, ghi vào ADR.
+6. **Ảnh** (FR-MEDIA): `POST` multipart → kiểm tra loại/dung lượng → sinh biến thể (thumbnail ~320 px, vừa ~800 px, lớn ~1600 px) bằng Thumbnailator → lưu qua interface `MediaStorage` (cài đặt mặc định: đĩa cục bộ, Q-13 đã chốt) → ghi bảng `media`. Ảnh được phục vụ như tệp tĩnh có cache dài hạn.
+7. **QR** (FR-BATCH-04): mỗi lô có `public_code` ngẫu nhiên, không đoán được. QR hiện mã hóa URL `${app.frontend-url}/batches/{publicCode}`. `APP_BASE_URL` là biến môi trường để điện thoại quét được khi demo trong LAN. Sinh ảnh QR ở backend bằng ZXing, trả PNG (Q-20, ADR-0005).
 8. **Luồng báo giá**: toàn bộ chuyển trạng thái đi qua **một** service (`QuoteRequestService`) với bảng chuyển trạng thái tường minh; chi tiết khóa bản ghi ở [quote-state-machine.md](quote-state-machine.md).
-9. **Phân trang**: endpoint danh sách nhận `page`, `size` và trả `{items, page, size, total}`.
+9. **Phân trang**: endpoint danh sách nhận `page`, `size` và trả `{items,page,size,totalElements,totalPages,first,last}`.
 
 ## 4. Frontend — hiện trạng
 
@@ -76,6 +82,6 @@ frontend/src/
 ## 6. Cấu hình và môi trường
 
 - Compose đọc `.env` (mẫu: `.env.example`): `POSTGRES_*`, `SPRING_PROFILES_ACTIVE`, `BACKEND_PORT`, `FRONTEND_PORT`.
-- Chạy backend local với profile local: application.properties chỉ cấu hình chung, application-local.properties dùng VCRAFT_DB_URL/USER/PASSWORD. Không có mật khẩu mặc định; xem README về biến môi trường/file private.
+- Chạy backend local với profile local: application.properties hiện đặt spring.profiles.active=local; application-local.properties dùng VCRAFT_DB_URL/USER/PASSWORD. Không có mật khẩu mặc định; xem README về biến môi trường/file private.
 - Profile `local`/`demo` nạp `db/seed/catalog.sql` rồi tạo tài khoản mẫu (`DemoData`, `DemoAccounts`).
-- Biến sẽ cần thêm: `APP_BASE_URL` (QR), `MEDIA_DIR` (thư mục ảnh), cấu hình SMTP (nếu Q-39 chọn xác thực email bằng OTP). Bí mật của bản triển khai chỉ đặt trong `.env` trên máy chủ, không commit.
+- Biến/cấu hình đã dùng: APP_BASE_URL, APP_FRONTEND_URL (QR), MEDIA_STORAGE_PATH (ảnh), MAIL_USERNAME/MAIL_PASSWORD (SMTP). Compose chưa truyền hai biến SMTP; cần cấu hình riêng khi deploy. Bí mật của bản triển khai chỉ đặt trong `.env` trên máy chủ, không commit.

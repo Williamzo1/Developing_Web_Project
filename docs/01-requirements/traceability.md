@@ -26,3 +26,54 @@ Mục đích: bảo đảm không câu nào trong **đề gốc** bị bỏ sót
 ## Yêu cầu chỉ có trong đặc tả (không có trong đề gốc)
 
 FR-BATCH-05..08 (lô công khai/riêng tư, nhiều hộ), FR-QUOTE-02 (chỉ định/mở), FR-QUOTE-05 (báo giá riêng tư giữa các hộ), FR-ADMIN-02..04 (thống kê, nổi bật, báo cáo vi phạm), FR-NEWS-03 (sự kiện).
+
+## Truy vết hiện trạng backend ngày 30/11/2026
+
+Các FR gốc giữ nguyên. Bảng sau nối FR với API/service/repository/migration/test thật. Test là vị trí test hiện có hoặc ca cần bổ sung, không phải kết quả PASS của phiên này. Ba FR HOME-01, HOME-03, MEDIA-03 chủ yếu giao diện; không xếp là backend chưa triển khai.
+
+| FR / NFR | Luồng mã và schema | Test / kiểm tiếp |
+|---|---|---|
+| FR-HOME-02 | GET /api/home → HomeService → Workshop/Product/Batch/NewsRepository → V5/V6 | m1_extension.py |
+| FR-AUTH-01 | POST /api/login, /api/logout; GET /api/me → AuthService / filter → AccountRepository → V3/V5 | phase02.py; m1.py |
+| FR-AUTH-02, FR-AUTH-05 | SecurityFilterChain → BearerTokenFilter → Actor / service → account_sessions V3 | phase02.py; m1.py; quotes.py |
+| FR-AUTH-03, FR-ADMIN-01 | POST /api/admin/workshops, /approve, /lock, /unlock → WorkshopService → Workshop/AccountRepository → V3/V5 | phase02.py; m1_extension.py |
+| FR-AUTH-04 | POST /api/register, /verify-email, /resend-otp → Auth/OtpService → Account/OtpRepository → V5 | m1_extension.py; OTP SMTP giả lập cần môi trường riêng |
+| FR-AUTH-06 | Không có endpoint/DTO/service đổi mật khẩu; accounts.password_hash có sẵn V3 | Chưa có test chức năng này |
+| FR-WS-01, FR-WS-02, FR-WS-03 | GET /api/workshops/{slug}; /api/artisan/workshop, /certificates → WorkshopService → Workshop/MediaRepository → V3/V5 | m1_extension.py |
+| FR-WS-04 | PUT /api/artisan/workshop; POST /api/admin/workshops/{id}/approve → WorkshopService → V3/V5 | phase02.py; cần test payload xác minh |
+| FR-WS-05 | PUT /api/artisan/workshop/hours; POST/DELETE closures → WorkshopHourRepository → V5 | m1_extension.py |
+| FR-WS-06 | GET /api/workshops → listPublic → WorkshopRepository → V3/V5 | m1_extension.py; thêm case tìm tên |
+| FR-WS-07 | GET /api/workshops/{slug} → WorkshopService → ProductService/BatchService → V1/V5 | m1_extension.py |
+| FR-PROD-01 | POST/PUT/DELETE /api/artisan/products; GET public → ProductService → Product/Media/TagRepository → V1/V4/V5 | m1_extension.py; thêm owner-hidden-price |
+| FR-PROD-02 | PUT /api/artisan/products/{id}/steps; GET /api/products/{slug}/steps → ProcessStep/MediaRepository → V5 | m1_extension.py |
+| FR-PROD-03, FR-PROD-05, FR-PROD-06 | GET /api/products/page, /{idOrSlug}; PUT tags → ProductService → ProductRepository/ProductTagRepository → V1/V4/V5 | m1_extension.py |
+| FR-PROD-04 | GET /api/products/page → ProductRepository.findFiltered/findByTag → V5 GIN tên có sẵn | m1.py; thêm test search/sort |
+| FR-BATCH-01 | POST/PUT /api/artisan/batches → BatchRepository/MediaRepository → V5 | m1_extension.py |
+| FR-BATCH-02 | GET /api/batches/{publicCode}?token= → BatchService → Batch/Workshop/Product/MilestoneRepository → V5 | m1_extension.py |
+| FR-BATCH-03, FR-BATCH-04 | PUT milestones; GET qr.png → ZXing / BatchService → V5 | m1_extension.py |
+| FR-BATCH-05, FR-BATCH-06 | GET /api/batches/{publicCode}; POST/DELETE share-token → BatchRepository → V5 | m1_extension.py; cases private/link |
+| FR-BATCH-07, FR-BATCH-08 | GET /api/batches → BatchRepository; create/update → V5 | m1_extension.py |
+| FR-QUOTE-01 | POST/PUT/DELETE /api/buyer/quote-requests → QuoteRequestService → QuoteRequest/MatchingRepository → V4 | quotes.py |
+| FR-QUOTE-02, FR-QUOTE-03 | POST /send; GET /api/artisan/quote-requests → locked/visiblePage → V4 | quotes.py |
+| FR-QUOTE-04, FR-QUOTE-05 | POST quote-requests/{id}/quotes; PUT quotes/{id}; /withdraw → Quote/MatchingRepository → V4 | quotes.py |
+| FR-QUOTE-06, FR-QUOTE-07, FR-QUOTE-08 | POST /accept, /cancel, /start-production, /deliver → QuoteRequestService → lockById → V4 partial UNIQUE/composite FK | quotes.py HTTP + tùy chọn DB |
+| FR-QUOTE-09 | detail/quotes → response() → QuoteMatchingRepository.contact → V4 | quotes.py |
+| FR-QUOTE-10 | GET /api/artisan/quote-requests → visiblePage → V4 | quotes.py; chưa có test unread |
+| FR-QUOTE-11, FR-QUOTE-12 | GET /events; submit/transition → QuoteEventRepository → V4 | quotes.py |
+| FR-MAP-01, FR-MAP-02, FR-MAP-04 | GET /api/workshops/map và /{slug}; PUT /api/artisan/workshop → WorkshopHour/WorkshopRepository → V5 | m1_extension.py |
+| FR-MAP-03 | GET map/detail → WorkshopHourRepository → V5 | m1_extension.py; thêm boundary/timezone |
+| FR-NEWS-01 | POST/PUT/DELETE /api/admin/news → AdminService → News/MediaRepository → V6/V5 | m1_extension.py; thêm unpublish/hide |
+| FR-NEWS-02, FR-NEWS-03 | GET /api/news, /{slug} → AdminService → NewsRepository → V6 | m1_extension.py |
+| FR-ADMIN-02, FR-ADMIN-03, FR-ADMIN-05 | GET /stats; PUT /featured; POST /products|batches/{id}/hide → repos → V1/V4/V5 | m1_extension.py |
+| FR-ADMIN-04 | Không có reports trong V1–V6 | Chưa có test report |
+| FR-ADMIN-06 | GET/POST/PUT/DELETE /api/admin/tags → TagRepository → V4 | m1_extension.py |
+| FR-MEDIA-01, FR-MEDIA-02, FR-MEDIA-04 | POST/DELETE /api/media → MediaService/ImageVariants/MediaStorage → MediaRepository → V5 | media.py; m1_extension.py |
+| NFR-SEC-01, NFR-SEC-02 | Security / service → accounts/account_sessions V3/V5 | m1.py; phase02.py |
+| NFR-SEC-03 | GET private data /media/** → SecurityConfig/BatchService → V5 | Cần HTTP xác nhận private-image |
+| NFR-SEC-04 | DTO/service/ImageIO → V5 | media.py |
+| NFR-SEC-05 | Config import private / Compose → connection settings | Rà gói và hash; không xuất giá trị bí mật |
+| NFR-PERF-01, NFR-PERF-02 | page.map(toSummary) → media query mỗi item; map → isOpenNow mỗi pin | Chưa chạy SQL-count/performance |
+| NFR-DATA-01, NFR-DATA-02 | QuoteRequestService → QuoteRequestRepository → V4 | quotes.py; migration cần DB thử |
+| NFR-OPS-01, NFR-OPS-02, NFR-OPS-03, NFR-OPS-04 | Compose / app config / DemoAccounts → db/seed/*.sql + V5 seed tag | Build bị chặn môi trường; chưa chạy stack |
+
+Bằng chứng file/dòng và phân loại hai chiều: [báo cáo rà soát](../03-engineering/backend-database-audit-2026-11-30.md).

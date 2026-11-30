@@ -68,7 +68,7 @@ Nguyên tắc cài đặt:
 
 - Buyer: chỉ yêu cầu của mình, cùng mọi báo giá của chúng.
 - Hộ: yêu cầu chỉ định mình, yêu cầu mở trùng tag đang `SENT`/`BIDDING`, và các yêu cầu mình đã báo giá (kèm kết quả của riêng mình). Không thấy báo giá của hộ khác; ở yêu cầu đã `ACCEPTED` mà mình không được chọn, chỉ thấy báo giá của mình ở `NOT_SELECTED`.
-- Thông tin liên hệ: hộ thấy liên hệ Buyer khi đủ điều kiện tham gia; Buyer thấy liên hệ hộ trên từng báo giá.
+- Thông tin liên hệ theo mã hiện tại: hộ chỉ thấy liên hệ Buyer sau khi đã có báo giá của chính mình; trước đó null. Buyer thấy liên hệ hộ trên từng báo giá.
 - Admin: chỉ số liệu tổng hợp.
 
 ## 5. Kiểm thử bắt buộc
@@ -82,3 +82,7 @@ Nguyên tắc cài đặt:
 ## 6. Kịch bản demo điểm kỹ thuật
 
 Mở hai tab cùng tài khoản Buyer, cùng bấm chấp nhận hai báo giá khác nhau → một tab thành công, tab kia báo "yêu cầu đã chọn báo giá khác". Xem thêm `04-plan/demo-script.md`.
+
+## Đối chiếu mã ngày 30/11/2026
+
+Luồng đã có trong QuoteRequestService, không còn chỉ là thiết kế. Request mutation khóa cha qua lockById; JPA @Version trên request/quote; accept kiểm quote version, send/cancel/start/deliver/delete kiểm request version. V4 có UNIQUE một ACCEPTED và composite FK. Deadline chỉ chặn submit/resubmit, không cấm edit/withdraw/accept của báo giá đang có. Chưa chạy concurrency/held-lock trong phiên này; log cũ là lịch sử. Điều kiện verified email trước create/send chưa được cài.

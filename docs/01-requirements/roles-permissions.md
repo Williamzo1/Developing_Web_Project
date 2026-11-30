@@ -38,8 +38,12 @@ Ký hiệu: ✔ được phép · ✖ không · "của mình" = chỉ bản ghi 
 
 ## Quy tắc bắt buộc khi cài đặt
 
-1. **Kiểm tra quyền sở hữu ở tầng service**, không chỉ theo vai trò ở `SecurityConfig`. Mẫu hiện có: `WorkshopService` so ID xưởng trong URL với xưởng của người đăng nhập, sai → `403`.
+1. **Kiểm tra quyền sở hữu ở tầng service**, không chỉ theo vai trò ở `SecurityConfig`. Mẫu hiện có: `WorkshopService` so ID xưởng trong URL với xưởng của người đăng nhập, sai → `404` theo mã hiện tại và nguyên tắc không lộ tài nguyên.
 2. **Không lộ sự tồn tại** của tài nguyên riêng tư: lô riêng tư, yêu cầu, báo giá của người khác trả `404` (không phải `403`) cho người không có quyền.
 3. Báo giá của hộ A **không bao giờ** xuất hiện trong response trả cho hộ B, kể cả số lượng báo giá chi tiết theo hộ.
 4. Admin không có endpoint nào tạo/sửa/chấp nhận yêu cầu hay báo giá.
 5. Mỗi endpoint mới phải có ít nhất một ca kiểm thử "sai chủ sở hữu" (xem `03-engineering/testing.md`).
+
+## Đối chiếu triển khai 30/11/2026
+
+Ma trận trên là yêu cầu/quyết định, không tự chứng minh đã cài. Thực tế POST /api/media cho mọi tài khoản đăng nhập, gồm Buyer, upload được; chỉ chủ ảnh xóa được kể cả Admin không xóa thay. Admin chưa có endpoint đọc chi tiết lô PRIVATE không cần share token, dù ma trận cho quyền kiểm duyệt. Chức năng report chưa có. Các chênh lệch phải được xử lý hoặc nhóm chốt lại, không tự đổi ma trận yêu cầu. Xác thực SĐT mới kiểm định dạng theo giả định Q-39.

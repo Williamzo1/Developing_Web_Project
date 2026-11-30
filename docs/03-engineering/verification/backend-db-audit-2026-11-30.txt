@@ -1,0 +1,30 @@
+# Nhật ký kiểm chứng backend database 30/11/2026
+
+Nguồn ZIP (4); không sửa source/config/migration/seed/Postman. Không gọi DB bên ngoài hoặc SMTP thật.
+
+1. `java -version`: runtime OpenJDK 21.0.13.1. Không có `javac` trong PATH và runtime bin.
+2. `cd backend && bash mvnw -B -o package`: exit 1; parent POM Spring Boot 4.1.2 thiếu cache offline. Đây không phải compile failure của source.
+3. `bash mvnw -B -Dmaven.wagon.http.retryHandler.count=1 -Dmaven.wagon.rto=10000 package`: exit 1, DNS Maven Central bị chặn, chưa tới compile/test.
+4. Dự phòng `javac ...` không khởi chạy được do FileNotFoundError; không có kết quả biên dịch.
+5. AST parse 5 file Python trong backend/tests: đạt cú pháp. Không thực thi test HTTP.
+6. Đối chiếu DDL: 6 migration, 21 CREATE TABLE, 29 REFERENCES. Chưa execute PostgreSQL, chưa Hibernate validate.
+7. Không chạy Docker, backup/restore, Gmail hay QR trên thiết bị. Không lấy JAR sẵn trong ZIP làm bằng chứng build source mới.
+
+Phần lỗi Maven tải parent (đã bỏ đường dẫn workspace):
+
+[INFO] Scanning for projects...
+[INFO] Downloading from central: https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-starter-parent/4.1.2/spring-boot-starter-parent-4.1.2.pom
+[ERROR] [ERROR] Some problems were encountered while processing the POMs:
+[FATAL] Non-resolvable parent POM for vn.vcraft:backend:0.0.1: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 (absent): Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 from/to central (https://repo.maven.apache.org/maven2): repo.maven.apache.org: Temporary failure in name resolution and 'parent.relativePath' points at no local POM @ line 4, column 13
+ @ 
+[ERROR] The build could not read 1 project -> [Help 1]
+[ERROR]   
+[ERROR]   The project vn.vcraft:backend:0.0.1 (<project>/backend/pom.xml) has 1 error
+[ERROR]     Non-resolvable parent POM for vn.vcraft:backend:0.0.1: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 (absent): Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 from/to central (https://repo.maven.apache.org/maven2): repo.maven.apache.org: Temporary failure in name resolution and 'parent.relativePath' points at no local POM @ line 4, column 13: Unknown host repo.maven.apache.org: Temporary failure in name resolution -> [Help 2]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException
+[ERROR] [Help 2] http://cwiki.apache.org/confluence/display/MAVEN/UnresolvableModelException

@@ -5,8 +5,29 @@
 
 Ký hiệu: ✅ xong (API + giao diện) · 🟡 một phần · ⬜ chưa làm.
 
+## Quyết định mới ngày 2026-11-30
+
+Tám câu hỏi đã chốt tại [ADR-0005](../decisions/0005-chot-pham-vi-backend-m2.md). Đây là thay đổi tài liệu, không nâng trạng thái tính năng. Còn cần triển khai gate và giới hạn OTP, phản hồi gửi lỗi, nhiều khung giờ/ngày và giờ ngoại lệ ngày; VPS/SMTP thật vẫn cần kiểm chứng vận hành. Giữ các kết quả kiểm tra bản vá P0 bên dưới. Không thực hiện commit/push/merge.
+
 ## Tóm tắt
 
+## Rà soát backend và database ngày 30/11/2026
+
+Nguồn: `vCraft-Quote-backend (4).zip`, SHA-256 `3f93ae96c5f35b180cdd653d7ceac52c8cb3034f45fc9dce0379108db35d748f`.
+Đánh giá riêng backend/database; không dùng tình trạng frontend để hạ trạng thái backend.
+“Đã triển khai” nghĩa là đã đối chiếu đủ luồng mã trong phạm vi mô tả, không có nghĩa đã chạy kiểm thử.
+Phiên này chưa chạy được Maven package do parent POM thiếu và DNS Maven Central; runtime Java thiếu javac.
+Chưa có PostgreSQL thử nghiệm, không chạy HTTP/SMTP thật. Python kiểm cú pháp 5 script đạt.
+Bản đồ FR → API → service → repository → migration → test nằm tại
+[backend-database-audit-2026-11-30.md](../03-engineering/backend-database-audit-2026-11-30.md).
+
+
+
+## Bản vá P0 giá quản lý ngày 30/11/2026
+
+Đã sửa giá sản phẩm/lô cho chủ xưởng ở list/detail/create/update; public, share token và các đối tượng public nhúng vẫn ẩn giá. Không đổi schema, field DTO, dependency, cấu hình hoặc endpoint.
+Kiểm chứng: compiler module jdk.compiler biên dịch 129 source bằng source/target 17 trên runtime 21; 37 service checks với repository doubles đạt. Cùng harness trên source ZIP (4) thất bại 12/37. Chưa chạy HTTP/DB/SMTP. Maven package offline bị chặn parent POM thiếu cache. Không tuyên bố package hay validate schema đạt.
+Xem [bản vá P0](../03-engineering/p0-owner-price.md) và [log mới](../03-engineering/verification/p0-owner-price-results.txt). Giới hạn “không có javac” ở lần rà soát trước là lịch sử: executable thiếu nhưng nay đã gọi được compiler module.
 
 ## Cập nhật 2026-11-24 — THẮNG M1 Backend bước 1–10
 
@@ -17,7 +38,24 @@ Mã nguồn được kiểm tra biên dịch và chạy HTTP với PostgreSQL. X
 `../03-engineering/m1-steps-1-10.md`. Chưa tuyên bố hoàn thành giao diện hoặc xác nhận SMTP thật.
 Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và chạy build/test theo hướng dẫn.
 
-## Theo module
+## Trạng thái backend riêng theo module
+
+| Module | Triển khai backend | Phần cần làm tiếp |
+|---|---|---|
+| AUTH | Một phần | OTP có mã/hash/expiry/resend/verify; SMTP lỗi vẫn trả thành công. Chưa gate verified email cho create/send mua sỉ; Q-39 chưa chốt SMS. |
+| WS | Một phần | Hồ sơ/lịch/chứng nhận có đủ xử lý; chưa tìm tên, chưa GET closures/POST trả id, payload xác minh Admin còn thiếu. |
+| PROD | Một phần | CRUD/filter/tag/steps có; thiếu search/sort, P0 đã sửa owner đọc giá ẩn, HTTP/DB còn cần chạy. |
+| BATCH | Một phần | Lô/mốc/QR/private/share có; P0 đã sửa giá owner; partnerNote/familyHistory chưa trả đủ; không có Artisan DELETE lô. |
+| QUOTE | Một phần | Máy trạng thái, version, khóa cha, privacy, lịch sử/deadline có; thiếu ảnh tham khảo và gate email. Badge chưa có khái niệm unread. |
+| MAP | Có API theo giả định | Ghim/detail/ghi tọa độ có; Q-29 còn mở, openNow và acceptsVisitors tách riêng, list openNow null. |
+| NEWS | Một phần | Có nháp/publish/update/delete; DELETE xóa vật lý, chưa có hide/unpublish. |
+| HOME / ADMIN | Đã có các luồng chính | Home/featured/stats/tag/provision/approve/lock/hide có; reports P2 chưa có, quyền Admin đọc lô riêng chưa có đường riêng. |
+| MEDIA | Đã triển khai JPEG/PNG | Có resize/ownership/cleanup; WebP chưa hỗ trợ theo NFR-SEC-04; phạm vi riêng tư ảnh cần Q-40. |
+| DB / OPS | Một phần kiểm chứng | 21 bảng/29 FK V1–V6; CI build/Compose/backup có; chưa chạy migration/validate/restore trong phiên, Compose thiếu SMTP env. |
+
+Các mục sau giữ nguyên thông tin frontend/tích hợp của bản trước; không dùng bảng này để kết luận backend chưa có API.
+
+## Theo module và phụ thuộc giao diện
 
 | Module | Tình trạng | Đã có | Còn thiếu |
 |---|---|---|---|
@@ -41,9 +79,9 @@ Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và ch�
 | 4 | Đã có `/api/products/page`; API cũ giữ mảng. URL chi tiết còn id số | Một phần |
 | 5 | Frontend dồn trong một file `main.jsx`; chưa có `@vitejs/plugin-react`, chưa có client API/phiên đăng nhập | Trước khi 3 người cùng làm frontend |
 | 6 | Truy cập dữ liệu lẫn JPA và JDBC | Chấp nhận; mã mới theo `architecture.md` |
-| 7 | Chưa có CI, chưa có test tự động trong build | P1 |
+| 7 | Đã có CI build backend/frontend; chưa chạy HTTP suite trong CI, chưa có JUnit source | P1 |
 | 8 | Đã cấu hình CORS trong SecurityFilterChain | M1 bước 9 |
-| 9 | Compose chưa có `restart`, Nginx chưa đặt cache cho tệp tĩnh | P2 |
+| 9 | Đã có restart, media volume, cache Nginx và script backup/restore; chưa kiểm chứng deploy/restore trong phiên | Một phần |
 | 10 | README đã viết lại theo M1 backend, chạy local IntelliJ/React | Xong |
 
 ## Nhật ký thay đổi lớn
@@ -57,3 +95,5 @@ Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và ch�
 | 2026-11-12 | Hoàn thành phần backend foundation của M1: lỗi JSON chung, Bean Validation, phân trang danh mục thật, quyền Buyer và cấu hình local. Không thay migration. MEDIA và phần frontend foundation chưa hoàn thành. |
 
 | 2026-11-24 | Hoàn thiện THẮNG M1 Backend đến bước 10, bổ sung kiểm thử HTTP và tài liệu hợp đồng API. |
+
+| 2026-11-30 | Rà soát ZIP (4), sửa trạng thái backend/database theo mã; không sửa source hoặc lấy log cũ làm test mới. |

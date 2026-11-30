@@ -2,25 +2,41 @@
 
 > Trạng thái: **Đề xuất**. Thứ tự dựa trên phụ thuộc kỹ thuật và trọng số của đề gốc; mốc thời gian cụ thể và người phụ trách do nhóm điền. Kế hoạch 8 tuần gốc của nhóm nằm ở `00-source/ghi-chu-nhom.md`.
 
-## Phân vai (theo ghi chú nhóm)
+## Phân vai (M2 chốt ngày 2026-11-30)
 
 | Thành viên | Vai trò |
 |---|---|
-| Huy | Điều phối frontend, UI/UX, khung giao diện |
-| Thắng | Điều phối backend và database, khung backend |
-| Dương | Fullstack/tích hợp, QA, môi trường phát triển, triển khai |
+| Huy | A. Triển lãm: hồ sơ hộ, sản phẩm, quy trình, danh mục, trang chủ |
+| Thắng | C. Báo giá: luồng RFQ/quote, state machine, khóa bản ghi |
+| Dương | B. Truy xuất + bản đồ: lô, mốc, QR, Leaflet |
 
 Sau khi có nền, chia việc **theo tính năng** (mỗi người làm trọn cả API lẫn giao diện của tính năng mình nhận).
 
-### Việc tiếp theo của từng người (đề xuất 2026-11-24 — nhóm chốt lại)
+### Việc backend còn lại sau rà soát 30/11/2026
 
-Dựa trên vai trò ở trên và hiện trạng ở `status.md`. Chưa phải quyết định của nhóm.
+API/schema M1 đã có trong mã; không giao lại việc tạo V5/V6, tag hay upload từ đầu.
+Danh sách này không gán người hoặc thời hạn mới. Thông tin vai trò và frontend ngoài đoạn này giữ nguyên.
+Chưa chạy được build/HTTP trong phiên; xem testing.md.
 
-| Thành viên | Việc tiếp theo |
-|---|---|
-| Huy | (1) Gộp prototype `developing/prototype_1` và hoàn tất nền frontend: tách `main.jsx`, client API, `useApi`/`useMutation`, AuthContext, route guard, bố cục 3 khu vực, design tokens, đăng nhập. (2) Wireframe 5 màn hình trọng điểm. (3) Giao diện Buyer + Artisan cho luồng báo giá (API đã có). |
-| Thắng | (1) Service/controller/DTO cho schema V5/V6: hồ sơ hộ + tọa độ + endpoint ghim bản đồ, tin tức + thống kê, CRUD sản phẩm + công đoạn. (2) Luồng lô: mốc, công khai/riêng tư, liên kết riêng, QR. (3) Migration `tags`/`product_tags` khi chốt Q-38. (4) Cập nhật `api-contract.md` và Postman. |
-| Dương | (1) MEDIA: upload nhiều ảnh, resize, phục vụ ảnh (chờ Q-13, Q-21). (2) Seed tối thiểu, CI + test tự động trong build. (3) Chuẩn bị triển khai Internet (chờ Q-23), sao lưu DB + ảnh, `restart` trong Compose, cache Nginx. (4) Chạy lại `backend/tests/phase02.py` kiểm hồi quy báo giá. |
+| Ưu tiên | Hạng mục | Căn cứ | Việc cần làm | Phụ thuộc | Nghiệm thu |
+|---|---|---|---|---|---|
+| P0 đã sửa | Đọc lại giá quản lý | FR-PROD-01, phần giá FR-BATCH-01 | Mapper theo ngữ cảnh đã sửa; cần HTTP test | Không đổi DB | 37 service checks đạt; public vẫn null |
+| P1 | Gate email trước mua sỉ | FR-AUTH-04; Q-39 đã chốt; ADR-0005 | Kiểm verified ở create và send; test draft cũ | Q-39 đã chốt; chuẩn bị Buyer test verified | Chưa verify 403, đã verify tạo/gửi được |
+| P2 | Giữ liên kết công đoạn và mốc | Đề xuất giữ liên kết lịch sử; SET NULL là hành vi DDL hiện có | Giữ ID ổn định khi sửa hoặc snapshot theo quyết định nhóm | Chọn yêu cầu giữ lịch sử, thêm migration mới nếu cần | Sửa công đoạn không làm mốc mất liên kết ngoài ý muốn |
+| P1 | Tìm tên xưởng và sản phẩm, sort | FR-WS-06 P0; FR-PROD-04 P1 | DTO query whitelist, search predicate và phân trang | Index GIN tên sản phẩm đã có; đo EXPLAIN | Lọc kết hợp đúng, sort ổn định, input xấu 400 |
+| P1 | Ảnh tham khảo yêu cầu | FR-QUOTE-01 | DTO/link ảnh, kiểm Buyer owner và quyền Artisan | Migration V7+ nếu mở entity_type hoặc bảng nối | Upload→gắn→đọc đúng quyền, không lộ ảnh cho người khác |
+| P1 | Ẩn tin và rút xuất bản | FR-NEWS-01 | API/service set hidden; publish=false xử lý rõ | Schema hidden/published_at đã có | Ẩn khỏi public; Admin đọc/hiện lại được theo chính sách |
+| P1 | Dữ liệu xưởng cho xác minh Admin | FR-WS-04, roles-permissions | Response trạng thái duyệt và Admin đọc hồ sơ | Chốt field/endpoint không lộ giao dịch | Admin đủ dữ liệu duyệt; người sai vai trò 403 |
+| P1 | Giá trị partnerNote và câu chuyện lô | FR-BATCH-01/02/08 | DTO quản lý trả partnerNote; landing trả dữ liệu chuyện hộ | Schema đã có | Tạo→đọc→sửa không mất note; landing trả familyHistory cần thiết |
+| P1 | Bảo mật media và quyền Admin lô riêng | NFR-SEC-03; ma trận quyền; Q-40 | Chốt ảnh private; API/đường phục vụ phù hợp; admin read riêng | Q-40; không bật toàn bộ quyền Admin vào Artisan | Không bypass owner; ảnh riêng bị chặn nếu chính sách yêu cầu |
+| P2 | WebP tùy chọn | Q-21/ADR-0005: BTL JPEG/PNG | Chỉ thêm codec nếu được giao sau; không chặn nghiệm thu JPEG/PNG | Kiểm tài nguyên/codec | Hợp đồng, mã và test đồng nhất |
+| P1 | Loại N+1 endpoint danh sách | NFR-PERF-02 | Batch ảnh/lịch theo ids, projection và đo SQL | Seed DB thử | Số query không tăng tuyến tính theo số item |
+| P1 | Kiểm chứng vận hành DB và CI | NFR-OPS-01..04; NFR-DATA-01 | CI DB riêng/HTTP suite; SMTP env; migration/backup/restore; domain HTTPS | JDK đầy đủ, Maven deps, PostgreSQL, hạ tầng thử | Build/test có log mới; restore DB+ảnh được; không gửi email thật trong CI |
+| P2 | Trạng thái giao thư và chẩn đoán OTP | Quan sát OtpService catch; cải thiện trải nghiệm | Phân biệt accountCreated/mailDelivery; after-commit/retry nếu chọn | Thiết kế phản hồi gửi lỗi | SMTP giả lập lỗi có kết quả rõ; không log OTP/secret |
+| P1 | Giới hạn gửi/thử OTP | Q-39/ADR-0005 đã chốt | 60 giây/lần gửi, 5 lần/giờ/tài khoản, 5 lần sai/mã; kiểm request song song | Lưu ngưỡng nguyên tử, migration mới nếu cần | Vượt ngưỡng bị chặn, không lách bằng resend |
+| P1 | Lịch xưởng chi tiết | Q-29/ADR-0005 | Nhiều khung/thứ, giờ ngoại lệ theo ngày, API quản lý, sửa openNow | Migration mới sau V6, dữ liệu cũ | Kiểm đầu/cuối khoảng, ngày nghỉ và thay giờ, xưởng không nhận khách |
+| P2 | API danh sách ngày nghỉ và trả ID | Hỗ trợ WS-05 quản lý lịch | GET closures owner; POST RETURNING | Bảng/unique đã có | Không cần truy DB để xóa; xóa chéo 404 |
+| P2 | Đổi mật khẩu và báo cáo vi phạm | FR-AUTH-06, FR-ADMIN-04 đều P2 | API/DTO/test; reports schema nếu làm | Sau luồng chính | Quyền và luồng đầy đủ; không nhầm hide với report |
 
 Cả nhóm: họp lần 2 chốt các câu 🔴 còn mở (xem M0).
 
@@ -30,60 +46,31 @@ Cả nhóm: họp lần 2 chốt các câu 🔴 còn mở (xem M0).
 
 - [ ] Nhóm đọc và duyệt `01-requirements/`, đặc biệt bảng lệch đề gốc/đặc tả trong `overview.md`.
 - [x] Họp nhóm lần 1 (2026-11-10): đã chốt 18 câu nghiệp vụ (nhóm A và phần lớn nhóm B).
-- [ ] Họp nhóm lần 2: làm rõ Q-29; chốt các câu 🔴 còn mở — Q-38 (tag), Q-39 (xác thực email/SĐT), Q-13 (lưu ảnh), Q-23 (nơi đặt máy chủ), Q-16, Q-17, Q-25, Q-26. (Q-18, Q-19 đã chốt.)
+- [x] 2026-11-30: chốt Q-13, Q-17, Q-20, Q-21, Q-23, Q-25, Q-29, Q-35, Q-38, Q-39 — ADR-0005.
+- [ ] Các Q còn lại không tự động đóng, gồm Q-16, Q-26 và Q-40.
 - [ ] Gửi giảng viên các điểm nhóm làm khác/diễn giải đề gốc §4.1–4.2 (bản nháp tin nhắn có sẵn trong `open-questions.md`).
 - [ ] Duyệt `conventions.md`, `git-workflow.md` (Q-27, Q-28).
 - [ ] Wireframe 5 màn hình trọng điểm (`02-design/ui-ux.md`).
 
-## Sẵn sàng cài đặt (đánh giá ngày 2026-11-10)
+## Điều kiện tiếp tục sau khi chốt
 
-Dựa trên các câu đã chốt. "Sẵn sàng" = không còn câu hỏi mở nào ảnh hưởng tới schema hay hành vi của phần đó. Cập nhật bảng này mỗi khi chốt thêm câu hỏi.
-
-### Làm được ngay — không vướng gì
-
-| # | Việc | FR | Ghi chú |
-|---|---|---|---|
-| 1 | Nền backend: validation, chuẩn hóa mã lỗi, khung phân trang, thêm `/api/buyer/**` vào `SecurityConfig`, dọn `application.properties` | — | Mọi việc khác dựa vào. Giữ cấu trúc gói hiện tại (Q-17 chưa chốt, nhưng đây là hiện trạng nên không phát sinh việc làm lại). |
-| 3 | Sản phẩm phía backend: CRUD của hộ, công đoạn sản xuất, lọc theo hộ/phân loại, tìm kiếm, phân trang, chi tiết theo slug, giá + cờ công khai/ẩn giá, Admin ẩn sản phẩm | FR-PROD-01..05, FR-ADMIN-05 | Chưa gồm tag (Q-38) và bộ ảnh (Q-13). |
-| 4 | Lô phía backend: CRUD, mốc sản xuất (ngày + ghi chú), công khai/riêng tư, liên kết riêng tạo/thu hồi, endpoint landing page | FR-BATCH-01..03, 05..08 | Ảnh của mốc chờ MEDIA. |
-| 5 | Hồ sơ hộ phía backend: giới thiệu, lịch sử, địa chỉ, liên hệ, Gmail + Facebook, tọa độ; danh sách hộ; endpoint ghim bản đồ (tọa độ + tóm tắt) | FR-WS-01, 02, 04, 06, 07, FR-MAP-01, 02 | Chưa gồm giờ mở cửa/trạng thái (Q-29). |
-| 6 | Tin tức và thống kê phía backend | FR-NEWS-01..03, FR-ADMIN-01, 02 | |
-| 7 | Sinh mã QR cho lô | FR-BATCH-04 | Q-20 chưa chốt nhưng mức ảnh hưởng nhỏ; làm ở backend theo gợi ý, đổi sau không tốn công. |
-| 8 | **Nền frontend** (Q-18, Q-19 đã chốt): tách `main.jsx` theo cấu trúc thư mục, client API, `useApi`/`useMutation`, AuthContext, route guard theo vai trò, bố cục 3 khu vực, design tokens, trang đăng nhập | FR-AUTH-01, 02 | Làm trước khi ba người cùng viết giao diện. |
-| 9 | Giao diện cho các phần backend đã sẵn sàng ở trên (danh mục, chi tiết sản phẩm, hồ sơ hộ, trang lô, bản đồ ghim + popup, báo giá, tin tức, quản trị) | theo từng module | Sau việc 8. Chỗ cần ảnh tạm dùng ảnh tĩnh cho đến khi có MEDIA. Nên có wireframe các màn hình trọng điểm trước. |
-
-### Làm được một phần — vướng một câu hỏi
-
-| Việc | Vướng | Phần làm được trước |
-|---|---|---|
-| Khớp yêu cầu mở theo tag; tag trên sản phẩm | Q-38 | Bảng `tags` và các bảng nối gần như chắc chắn cần; chờ chốt danh sách cố định hay tự do. |
-| Đăng ký Buyer | Q-39 | Form + API đăng ký lưu email/SĐT; bước xác thực để sau. |
-| Trạng thái "đang mở" trên bản đồ | Q-29 | Ghim + popup làm trước. |
-
-### Chưa nên bắt đầu
-
-| Việc | Vướng |
-|---|---|
-| Upload + resize ảnh (FR-MEDIA) | Q-13 (lưu ở đâu) phụ thuộc Q-23 (nơi đặt máy chủ); Q-21 (kích thước, giới hạn). Nên chốt sớm vì mọi module nội dung cần ảnh. |
-| Triển khai Internet (NFR-OPS-03) | Q-23. |
-| Xác thực email/SĐT | Q-39. |
-| Bình luận | Q-37 (gợi ý: không làm). |
+Tám câu hỏi đã có quyết định tại ADR-0005. Không dùng danh sách chờ quyết định ngày 10/11 để chặn lại tag, OTP, QR, media hoặc VPS. Hiện trạng mã và việc thiếu theo bảng ưu tiên phía trên; lịch nâng cao, gate email và giới hạn OTP chưa được cài đặt bởi bản tài liệu này. Q-40 vẫn cần xử lý trước khi thiết kế bảo vệ byte ảnh riêng tư.
 
 ### M1 — Nền tảng dùng chung (chặn mọi việc khác; làm trước khi chia song song)
 
 - [ ] Frontend: tách cấu trúc thư mục, client API, AuthContext, route guard, bố cục 3 khu vực, design tokens, đăng nhập/đăng ký (FR-AUTH-01, 02, 04).
-- [x] Backend: validation, chuẩn hóa lỗi, khung phân trang, `/api/buyer/**` trong `SecurityConfig`, dọn `application.properties` — bản M1 backend ngày 2026-11-12; xem `../03-engineering/m1-backend.md`. MEDIA, nền frontend và deploy chưa hoàn thành.
-- [x] **MEDIA backend**: upload nhiều ảnh + resize + phục vụ ảnh (FR-MEDIA-01..03) — 2026-11-24, theo giả định Q-13/Q-21. Còn giao diện upload và gắn ảnh vào từng module.
-- [ ] Seed tối thiểu (tài khoản mẫu, phân loại, tag, vài hộ/sản phẩm).
+- [x] Backend: validation, chuẩn hóa lỗi, khung phân trang, `/api/buyer/**` trong `SecurityConfig`, dọn `application.properties` — bản M1 backend ngày 2026-11-12; xem `../03-engineering/m1-backend.md`. MEDIA backend đã có; nền frontend và deploy giữ đánh giá tích hợp riêng.
+- [x] **MEDIA backend**: upload nhiều ảnh + resize + phục vụ ảnh (FR-MEDIA-01..03) — 2026-11-24, theo Q-13/Q-21 đã chốt. Backend đã gắn ảnh cho workshop/product/step/batch/milestone/certificate/news; phần giao diện không đánh giá ở lượt này.
+- [x] Seed tối thiểu có trong DemoData/DemoAccounts/DemoQuoteData, catalog.sql/quotes.sql và V5 tag; chưa chạy lại ở phiên này. Không đồng nghĩa dữ liệu demo phong phú đã đủ.
 - [ ] **Triển khai lên Internet ngay sau M1** (bắt buộc — Q-09) để nhóm nhập dữ liệu thật dần qua giao diện; thiết lập sao lưu DB + ảnh.
 
 ### M2 — Ba luồng song song (mỗi người một luồng)
 
 | Luồng | Nội dung | FR |
 |---|---|---|
-| A. Triển lãm | Hồ sơ hộ, danh sách hộ, sản phẩm + công đoạn, danh mục có lọc/tìm/phân trang, trang chủ | FR-WS, FR-PROD, FR-HOME |
-| B. Truy xuất + bản đồ | Lô, mốc sản xuất, landing page, QR, công khai/riêng tư; bản đồ Leaflet | FR-BATCH, FR-MAP |
-| C. Báo giá | Yêu cầu mua sỉ, báo giá, state machine, khóa bản ghi, giao diện Buyer + Artisan | FR-QUOTE |
+| A. Triển lãm — Huy | Hồ sơ hộ, danh sách hộ, sản phẩm + công đoạn, danh mục có lọc/tìm/phân trang, trang chủ | FR-WS, FR-PROD, FR-HOME |
+| B. Truy xuất + bản đồ — Dương | Lô, mốc sản xuất, landing page, QR, công khai/riêng tư; bản đồ Leaflet | FR-BATCH, FR-MAP |
+| C. Báo giá — Thắng | Yêu cầu mua sỉ, báo giá, state machine, khóa bản ghi, giao diện Buyer + Artisan | FR-QUOTE |
 
 Phụ thuộc: B cần `products` và tọa độ xưởng từ A → thống nhất migration cho `workshops`/`products` ngay đầu M2. C cần `categories`, `workshops`, `accounts`, và `tags` + `product_tags` (từ A) cho việc khớp yêu cầu mở.
 
@@ -101,6 +88,12 @@ Phụ thuộc: B cần `products` và tọa độ xưởng từ A → thống nh
 
 ## Thứ tự ưu tiên khi thiếu thời gian
 
+Q-35 đã chốt thứ tự hoãn tại ADR-0005; không xóa chức năng đã có hoặc cắt kiểm quyền/toàn vẹn dữ liệu.
+
 1. Bốn yêu cầu kỹ thuật đề gốc §4.1–4.4 chạy được từ đầu đến cuối (mọi FR `P0`).
 2. Giao diện đẹp cho các màn hình công khai và landing page lô.
 3. `P1`, rồi `P2`.
+
+## Điểm tiếp tục sau bản vá giá
+
+Chạy Postman P0 trên DB test, rồi làm P1 theo bảng. Gate email theo Q-39 đã chốt, search/sort, ảnh RFQ và ẩn tin chưa được triển khai trong gói P0. Không tự đánh dấu P1 hoàn tất.
