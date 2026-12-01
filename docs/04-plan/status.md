@@ -1,5 +1,15 @@
 # Hiện trạng cài đặt
 
+## Chuyển Figma thành giao diện ngày 01/12/2026
+
+Đã triển khai frontend React theo [Figma vCraft](https://www.figma.com/design/BSaGawWPJ6KR50zdyx8GeH): trang chủ, danh mục/tìm kiếm/lọc, nghệ nhân/hồ sơ xưởng, sản phẩm/quy trình, lô/QR/truy xuất, tin tức, bản đồ và các biểu mẫu tài khoản. Có khu Buyer, Artisan, Admin theo vai trò; dùng API client/hooks chung, CSS Modules, font/ảnh cục bộ, hiệu ứng cuộn và giảm chuyển động. Không có tài khoản demo hoặc đăng nhập giả trong UI.
+
+Đã nối các thao tác tương ứng với controller hiện có: nháp/gửi/hủy/chấp nhận báo giá, cập nhật sản xuất/giao hàng; hồ sơ/ảnh/chứng nhận/lịch, sản phẩm/tag/công đoạn, lô/mốc/QR/share token; thống kê/duyệt/khóa/cấp tài khoản/tag/tin/nổi bật/hậu kiểm. Đây là phạm vi **đã viết và tích hợp mã**, chưa nâng toàn bộ FR thành ✅: luồng ghi dữ liệu sau đăng nhập và SMTP thật chưa kiểm đầu-cuối bằng tài khoản thực tế.
+
+Bổ sung đọc giá quản lý đúng cho chủ sở hữu; public/token/nested public vẫn ẩn giá. BatchDetailResponse thêm `priceVisible`, `partnerNote` để biểu mẫu không đoán trạng thái giá hoặc làm mất ghi chú. Không đổi schema/endpoint/dependency ứng dụng. Đích QR `/batches/:code` được giao diện hỗ trợ bên cạnh `/lo/:code`.
+
+Kiểm chứng và giới hạn: [biên bản giao diện](../03-engineering/verification/frontend-figma-2026-12-01.md), [hướng dẫn chạy](../../frontend/README.md). Database QA riêng có 0 tài khoản, không chạy bộ seed demo. Tìm theo tên/sort hiện lọc toàn bộ tập public theo trang size≤50 vì API chưa có keyword/sort. Lịch còn một khung/ngày, chưa GET ngày nghỉ; email gate/OTP rate limit, SMTP error, ảnh RFQ, gỡ công bố tin, Q-40 vẫn là các khoảng trống backend đã nêu trước đó.
+
 > Tài liệu **sống**: cập nhật trong cùng thay đổi mỗi khi một yêu cầu đổi tình trạng. Đây là nơi duy nhất ghi "đã làm đến đâu".
 >
 

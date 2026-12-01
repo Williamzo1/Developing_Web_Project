@@ -1,151 +1,148 @@
-import React, { useEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, NavLink, Route, Routes, useParams } from 'react-router-dom';
-import './styles.css';
-
-function useCatalog(path) {
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch(path, {
-          headers: { Accept: 'application/json' },
-          signal: controller.signal,
-        });
-        if (response.status === 404) {
-          setResult({ path, attempt, missing: true });
-          return;
-        }
-        if (!response.ok) throw new Error('API request failed');
-        const data = await response.json();
-        setResult({ path, attempt, data });
-      } catch (error) {
-        if (error.name !== 'AbortError') setResult({ path, attempt, error: true });
-      }
-    }
-    load();
-    return () => controller.abort();
-  }, [path, attempt]);
-  return {
-    current: result?.path === path && result.attempt === attempt ? result : null,
-    retry: () => setAttempt(value => value + 1),
-  };
-}
-
-function Home() {
-  return (
-    <section className="hero">
-      <div className="hero-copy">
-        <p className="eyebrow">BÁT TRÀNG · TRIỂN LÃM SỐ</p>
-        <h1>Gốm làng nghề</h1>
-        <p>Khám phá những dáng gốm, màu men và câu chuyện từ các xưởng thủ công Việt.</p>
-        <Link className="button" to="/san-pham">Khám phá danh mục <span aria-hidden="true">→</span></Link>
-      </div>
-      <img src="/images/binh-men-lam.svg" alt="Minh họa bình gốm men lam" width="640" height="480" />
-    </section>
-  );
-}
-
-function ResultState({ current, retry }) {
-  if (!current) return <p className="notice" role="status">Đang tải dữ liệu…</p>;
-  if (current.missing) return <p className="notice" role="status">Không tìm thấy sản phẩm.</p>;
-  return (
-    <div className="notice">
-      <p role="alert">Chưa tải được dữ liệu. Vui lòng thử lại.</p>
-      <button className="button" type="button" onClick={retry}>Thử lại</button>
-    </div>
-  );
-}
-
-function ProductImage({ product }) {
-  const [failed, setFailed] = useState(false);
-  if (!product.imageUrl || failed) {
-    return <div className="image-placeholder">Chưa có ảnh minh họa</div>;
+import React, { Component, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { AuthProvider, Guard } from "./Auth";
+import { PublicLayout } from "./Layout";
+import Home from "./Home";
+import Catalog from "./Catalog";
+import {
+  ProductDetail,
+  WorkshopDetail,
+  BatchDetail,
+  NewsDetail,
+  Story,
+  NotFound,
+} from "./Detail";
+import { Login, Register, VerifyEmail } from "./AuthPages";
+import WorkshopMap from "./TileMap";
+import Portal, { Account, ArtisanHome } from "./Portal";
+import QuoteList from "./QuoteList";
+import QuoteEditor from "./QuoteEditor";
+import QuoteDetail from "./QuoteDetail";
+import ArtisanCatalog from "./ArtisanCatalog";
+import ProductEditor from "./ProductEditor";
+import BatchEditor from "./BatchEditor";
+import WorkshopEditor from "./WorkshopEditor";
+import WorkshopHours from "./WorkshopHours";
+import Certificates from "./Certificates";
+import {
+  AdminHome,
+  AdminWorkshops,
+  AdminTags,
+  AdminFeatured,
+  AdminModeration,
+} from "./Admin";
+import { AdminNewsList, AdminNewsEditor } from "./AdminNews";
+import "./styles.css";
+class ErrorBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
   }
-  return <img src={product.imageUrl} alt={product.name} width="640" height="480"
-    onError={() => setFailed(true)} />;
+  render() {
+    return this.state.failed ? (
+      <main className="shell section">
+        <h1>Chưa thể hiển thị trang.</h1>
+        <p>Vui lòng tải lại để tiếp tục sử dụng vCraft.</p>
+        <button onClick={() => window.location.reload()}>Tải lại trang</button>
+      </main>
+    ) : (
+      this.props.children
+    );
+  }
 }
-
-function Catalog() {
-  const [page, setPage] = useState(0);
-  const { current, retry } = useCatalog(`/api/products/page?page=${page}&size=12`);
-  return (
-    <section>
-      <p className="eyebrow">BỘ SƯU TẬP</p>
-      <h1>Danh mục sản phẩm</h1>
-      {!current?.data ? <ResultState current={current} retry={retry} /> :
-        current.data.items.length === 0 ? <p className="notice" role="status">Danh mục hiện chưa có sản phẩm.</p> :
-        <ul className="grid">
-          {current.data.items.map(product => (
-            <li className="card" key={product.id}>
-              <Link to={'/san-pham/' + product.id}>
-                <ProductImage product={product} />
-                <div className="card-copy">
-                  <p className="eyebrow">{product.category}</p>
-                  <h2>{product.name}</h2>
-                  <p>{product.workshop}</p>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>}
-      {current?.data && current.data.totalPages > 0 && (
-        <nav className="pagination" aria-label="Phân trang sản phẩm">
-          <button type="button" disabled={current.data.first} onClick={() => setPage(p => p - 1)}>Trang trước</button>
-          <span aria-live="polite">Trang {page + 1} / {current.data.totalPages} · {current.data.totalElements} sản phẩm</span>
-          <button type="button" disabled={current.data.last} onClick={() => setPage(p => p + 1)}>Trang sau</button>
-        </nav>
-      )}
-    </section>
-  );
+function NavigationEffects() {
+  const location = useLocation();
+  useEffect(() => {
+    document.title = "vCraft · Gốm thủ công, chuyện từ những bàn tay";
+    if (location.hash) {
+      requestAnimationFrame(() =>
+        document
+          .getElementById(decodeURIComponent(location.hash.slice(1)))
+          ?.scrollIntoView(),
+      );
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      document.getElementById("main")?.focus({ preventScroll: true });
+    }
+  }, [location.pathname, location.hash]);
+  return null;
 }
-
-function Detail() {
-  const { id } = useParams();
-  const { current, retry } = useCatalog('/api/products/' + encodeURIComponent(id));
-  const product = current?.data;
-  return (
-    <section>
-      <Link className="back" to="/san-pham">← Về danh mục</Link>
-      {!product ? <ResultState current={current} retry={retry} /> :
-        <article className="detail">
-          <ProductImage key={product.id} product={product} />
-          <div>
-            <p className="eyebrow">{product.category}</p>
-            <h1>{product.name}</h1>
-            <p className="workshop">{product.workshop}</p>
-            <p>{product.description || 'Sản phẩm chưa có mô tả.'}</p>
-          </div>
-        </article>}
-    </section>
-  );
-}
-
 function App() {
   return (
     <BrowserRouter>
-      <header>
-        <div className="shell nav">
-          <Link className="brand" to="/">vCraft<span>.</span></Link>
-          <nav aria-label="Điều hướng chính">
-            <NavLink to="/" end>Trang chủ</NavLink>
-            <NavLink to="/san-pham">Danh mục</NavLink>
-          </nav>
-        </div>
-      </header>
-      <main className="shell">
+      <AuthProvider>
+        <NavigationEffects />
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/san-pham" element={<Catalog />} />
-          <Route path="/san-pham/:id" element={<Detail />} />
-          <Route path="*" element={<section><h1>Không tìm thấy trang</h1><Link to="/">Về trang chủ</Link></section>} />
+          <Route element={<PublicLayout />}>
+            <Route index element={<Home />} />
+            <Route path="san-pham" element={<Catalog type="products" />} />
+            <Route path="san-pham/:slug" element={<ProductDetail />} />
+            <Route path="nghe-nhan" element={<Catalog type="workshops" />} />
+            <Route path="nghe-nhan/:slug" element={<WorkshopDetail />} />
+            <Route path="ho-gia-dinh" element={<Catalog type="workshops" />} />
+            <Route path="ho-gia-dinh/:slug" element={<WorkshopDetail />} />
+            <Route path="lo-mua-si" element={<Catalog type="batches" />} />
+            <Route path="lo-hang" element={<Catalog type="batches" />} />
+            <Route path="lo/:code" element={<BatchDetail />} />
+            <Route path="batches/:code" element={<BatchDetail />} />
+            <Route path="cau-chuyen" element={<Story />} />
+            <Route path="ban-do" element={<WorkshopMap />} />
+            <Route path="tin-tuc" element={<Catalog type="news" />} />
+            <Route path="tin-tuc/:slug" element={<NewsDetail />} />
+            <Route path="dang-nhap" element={<Login />} />
+            <Route path="dang-ky" element={<Register />} />
+            <Route path="xac-thuc-email" element={<VerifyEmail />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+          <Route element={<Guard role="BUYER" />}>
+            <Route path="mua-si" element={<Portal />}>
+              <Route index element={<QuoteList />} />
+              <Route path="yeu-cau" element={<QuoteList />} />
+              <Route path="yeu-cau/moi" element={<QuoteEditor />} />
+              <Route path="yeu-cau/:id" element={<QuoteDetail />} />
+              <Route path="yeu-cau/:id/sua" element={<QuoteEditor />} />
+              <Route path="tai-khoan" element={<Account />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Route>
+          <Route element={<Guard role="ARTISAN" />}>
+            <Route path="xuong" element={<Portal />}>
+              <Route index element={<ArtisanHome />} />
+              <Route path="ho-so" element={<WorkshopEditor />} />
+              <Route path="lich" element={<WorkshopHours />} />
+              <Route path="chung-nhan" element={<Certificates />} />
+              <Route path="san-pham" element={<ArtisanCatalog />} />
+              <Route path="san-pham/moi" element={<ProductEditor />} />
+              <Route path="san-pham/:id" element={<ProductEditor />} />
+              <Route path="lo-hang" element={<ArtisanCatalog batch />} />
+              <Route path="lo-hang/moi" element={<BatchEditor />} />
+              <Route path="lo-hang/:id" element={<BatchEditor />} />
+              <Route path="yeu-cau" element={<QuoteList artisan />} />
+              <Route path="yeu-cau/:id" element={<QuoteDetail artisan />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Route>
+          <Route element={<Guard role="ADMIN" />}>
+            <Route path="quan-tri" element={<Portal />}>
+              <Route index element={<AdminHome />} />
+              <Route path="ho-gia-dinh" element={<AdminWorkshops />} />
+              <Route path="tin-tuc" element={<AdminNewsList />} />
+              <Route path="tin-tuc/moi" element={<AdminNewsEditor />} />
+              <Route path="tin-tuc/:id" element={<AdminNewsEditor />} />
+              <Route path="the" element={<AdminTags />} />
+              <Route path="noi-bat" element={<AdminFeatured />} />
+              <Route path="hau-kiem" element={<AdminModeration />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Route>
         </Routes>
-      </main>
-      <footer className="shell">vCraft · Bản mẫu INT3306 · Sản phẩm và xưởng minh họa</footer>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
-
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById("root")).render(
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>,
+);

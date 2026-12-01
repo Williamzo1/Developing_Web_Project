@@ -1,0 +1,35 @@
+.picker {
+  width: 100%;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--s4);
+  margin-bottom: var(--s5);
+}
+.controls {
+  display: flex;
+  gap: var(--s1);
+  flex-wrap: wrap;
+  margin-top: var(--s2);
+}
+.controls button {
+  font-size: var(--small);
+  padding: var(--s2);
+  min-height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.upload {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.upload > span {
+  font-size: var(--label);
+  font-weight: 500;
+}
+.upload input {
+  max-width: 100%;
+  font-size: var(--label);
+}

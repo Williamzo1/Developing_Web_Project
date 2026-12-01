@@ -1,0 +1,168 @@
+{
+  "design": "https://www.figma.com/design/BSaGawWPJ6KR50zdyx8GeH",
+  "source": "Exported image and vector assets from approved vCraft Figma frames. Dynamic catalog images are supplied by the backend.",
+  "heroPhoto": {
+    "author": "Quino Al / Unsplash",
+    "page": "https://unsplash.com/photos/person-making-pot-vBxlL1xpSdc"
+  },
+  "video": "https://www.pexels.com/video/hands-working-with-clay-on-potters-wheel-5321931/",
+  "referenceTextures": "https://www.gomsuyenlam.vn/",
+  "assets": [
+    {
+      "name": "imgFooterDesktop",
+      "file": "1722b.png"
+    },
+    {
+      "name": "imgNewsImage",
+      "file": "846af.png"
+    },
+    {
+      "name": "imgDiscoveryPhotograph",
+      "file": "62558.png"
+    },
+    {
+      "name": "imgDiuHngKhungNauTruynThng",
+      "file": "20f21.png"
+    },
+    {
+      "name": "imgBanTayLamGm",
+      "file": "8d812.png"
+    },
+    {
+      "name": "imgLiChaoCauChuynLangNgh",
+      "file": "bb109.png"
+    },
+    {
+      "name": "imgDanhMcDiNauTheoMu",
+      "file": "9ff67.png"
+    },
+    {
+      "name": "imgDiscoveryPhotograph1",
+      "file": "717d6.png"
+    },
+    {
+      "name": "imgSearchIcon",
+      "file": "114c1.svg"
+    },
+    {
+      "name": "imgActionLogin",
+      "file": "99a7a.svg"
+    },
+    {
+      "name": "imgActionRegister",
+      "file": "5cf60.svg"
+    },
+    {
+      "name": "imgHeroVideo",
+      "file": "97aed.svg"
+    },
+    {
+      "name": "imgCtaArtisan",
+      "file": "39b40.svg"
+    },
+    {
+      "name": "imgCtaLot",
+      "file": "b668c.svg"
+    },
+    {
+      "name": "imgIntroArtisans",
+      "file": "c1133.svg"
+    },
+    {
+      "name": "imgDiscoveryAllProducts",
+      "file": "fda88.svg"
+    },
+    {
+      "name": "imgProductsAll",
+      "file": "0e79d.svg"
+    },
+    {
+      "name": "imgCtaArtisan1",
+      "file": "f5aef.svg"
+    },
+    {
+      "name": "imgCtaLot1",
+      "file": "bbef7.svg"
+    },
+    {
+      "name": "imgHomeNewsAll",
+      "file": "d0f85.svg"
+    },
+    {
+      "name": "imgCtaContact",
+      "file": "74b0e.svg"
+    },
+    {
+      "name": "imgCtaLot",
+      "file": "970fd.svg"
+    },
+    {
+      "name": "imgCtaContact1",
+      "file": "4ea9c.svg"
+    },
+    {
+      "name": "imgNhMinhHaChunBDt",
+      "file": "ae747.png"
+    },
+    {
+      "name": "imgCtaLot",
+      "file": "1fbd2.svg"
+    },
+    {
+      "name": "imgProcessOpen",
+      "file": "f67ed.svg"
+    },
+    {
+      "name": "imgCtaContact",
+      "file": "46766.svg"
+    },
+    {
+      "name": "imgCtaProduct",
+      "file": "9d2b6.svg"
+    },
+    {
+      "name": "imgCtaRequest1",
+      "file": "820d3.svg"
+    },
+    {
+      "name": "imgIconMenu",
+      "file": "9e551.svg"
+    },
+    {
+      "name": "imgActionLogin",
+      "file": "2242d.svg"
+    },
+    {
+      "name": "imgActionRegister",
+      "file": "1ff29.svg"
+    },
+    {
+      "name": "imgCtaArtisan",
+      "file": "1897c.svg"
+    },
+    {
+      "name": "imgCtaLot",
+      "file": "c50f9.svg"
+    },
+    {
+      "name": "imgRoleBuyer",
+      "file": "58fa8.svg"
+    },
+    {
+      "name": "imgRoleSeller",
+      "file": "79e0c.svg"
+    },
+    {
+      "name": "imgAuthSubmitBuyer",
+      "file": "48e7d.svg"
+    },
+    {
+      "name": "imgPortalLogout",
+      "file": "c32e0.svg"
+    },
+    {
+      "name": "imgActionToYeuCu",
+      "file": "687ea.svg"
+    }
+  ]
+}

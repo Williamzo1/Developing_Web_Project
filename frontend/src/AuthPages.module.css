@@ -1,0 +1,70 @@
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s16);
+  align-items: start;
+}
+.intro {
+  padding-right: var(--s12);
+}
+.intro h1 {
+  font-size: var(--display);
+}
+.intro img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  margin-top: var(--s8);
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: var(--s10);
+}
+.roles {
+  display: flex;
+  margin-bottom: var(--s6);
+  border: 1px solid var(--border);
+}
+.roles button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font-size: var(--label);
+  padding: var(--s3);
+  min-height: var(--control);
+}
+.roles button[aria-pressed="true"] {
+  background: var(--navy);
+  color: var(--inverse);
+}
+.bottom {
+  margin-top: var(--s8);
+  padding-top: var(--s6);
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 1000px) {
+  .layout {
+    gap: var(--s8);
+  }
+  .intro {
+    padding: 0;
+  }
+  .panel {
+    padding: var(--s6);
+  }
+}
+@media (max-width: 700px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .intro img {
+    display: none;
+  }
+  .intro h1 {
+    font-size: var(--h1);
+  }
+  .panel {
+    padding: var(--s5);
+  }
+}

@@ -1,0 +1,237 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control);
+  padding: var(--s2) var(--s6);
+  border: 0;
+  background: transparent url(/design/39b40.svg) center / 100% 100% no-repeat;
+  color: var(--inverse);
+  font: 500 var(--label) / 1.5 var(--font-body);
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    filter 0.2s,
+    transform 0.2s;
+}
+.brown {
+  background-image: url(/design/b668c.svg);
+}
+.button:hover:not(:disabled) {
+  filter: brightness(1.2);
+  transform: translateY(-2px);
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.button:active:not(:disabled) {
+  transform: translateY(0);
+}
+.notice {
+  padding: var(--s8);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-block: var(--s6);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.notice p:last-child {
+  margin-bottom: 0;
+}
+.notice .button {
+  margin-top: var(--s4);
+}
+.success {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  background: var(--soft);
+  margin-block: var(--s4);
+}
+.skeleton {
+  height: var(--s4);
+  width: 65%;
+  background: var(--soft);
+  animation: pulse 1.5s ease infinite;
+  margin-bottom: var(--s4);
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+}
+.field label {
+  font-size: var(--label);
+  font-weight: 500;
+}
+.field small {
+  color: var(--muted);
+  font-size: var(--small);
+}
+.field .fieldError {
+  color: var(--danger);
+}
+.check {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+  min-height: var(--control);
+  font-size: var(--label);
+  cursor: pointer;
+}
+.check input {
+  width: var(--s5);
+  height: var(--s5);
+  flex-shrink: 0;
+  accent-color: var(--navy);
+}
+.photo {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  display: block;
+}
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4/3;
+  background: var(--soft);
+  color: var(--muted);
+}
+.placeholder span {
+  font: 500 var(--h2) / 1.2 var(--font-heading);
+}
+.placeholder small {
+  font-size: var(--small);
+}
+.dialog {
+  border: 1px solid var(--border);
+  padding: var(--s8);
+  width: min(960px, calc(100vw - var(--s8)));
+  max-height: 90dvh;
+  overflow: auto;
+  background: var(--paper) url(/design/1722b.png) repeat;
+  background-size: 100px;
+  color: var(--text);
+}
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+.dialogHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s4);
+  margin-bottom: var(--s6);
+}
+.dialogHeader h2 {
+  font-size: var(--h2);
+  margin: 0;
+}
+.dialogHeader button {
+  font: inherit;
+  font-size: var(--h2);
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  width: var(--control);
+  height: var(--control);
+  cursor: pointer;
+}
+.dialog .photo {
+  max-height: 65dvh;
+  object-fit: contain;
+}
+.gallery {
+  min-width: 0;
+}
+.imageButton {
+  padding: 0;
+  border: 0;
+  width: 100%;
+  background: transparent;
+  cursor: zoom-in;
+}
+.imageButton .photo,
+.imageButton .placeholder {
+  aspect-ratio: 1/1;
+  max-height: 680px;
+}
+.thumbnails {
+  display: flex;
+  gap: var(--s3);
+  margin-top: var(--s4);
+  overflow: auto;
+}
+.thumbnails button {
+  padding: var(--s1);
+  border: 1px solid var(--border);
+  background: transparent;
+  width: var(--s20);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.thumbnails button[aria-pressed="true"] {
+  border: 2px solid var(--accent);
+}
+.thumbnails .photo {
+  aspect-ratio: 1;
+}
+.pagination {
+  display: flex;
+  gap: var(--s6);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin-block: var(--s10);
+  font-size: var(--label);
+}
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(20px);
+}
+.reveal[data-reveal="visible"] {
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal[data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+  .button,
+  .skeleton {
+    transition: none;
+    animation: none;
+  }
+}
+@media (max-width: 600px) {
+  .notice,
+  .dialog {
+    padding: var(--s5);
+  }
+  .pagination {
+    gap: var(--s3);
+  }
+  .pagination span {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+}

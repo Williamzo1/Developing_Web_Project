@@ -1,6 +1,14 @@
 # Giao diện và trải nghiệm
 
-> Trạng thái: **Đề xuất**. Chưa có wireframe; nhóm (người điều phối frontend) duyệt trước khi làm hàng loạt. Giao diện là tiêu chí chấm trực tiếp (đề gốc §4.4), không phải phần trang trí.
+## Bản triển khai Figma ngày 01/12/2026
+
+Theo thiết kế đã được người dùng chốt tại [vCraft Figma](https://www.figma.com/design/BSaGawWPJ6KR50zdyx8GeH), dùng Cormorant Garamond cho tiêu đề và IBM Plex Serif cho nội dung; nâu #624027, xanh #102036, giấy #F0EEE6. CSS variables và CSS Modules, responsive từ 390 px. Có khung trang công khai và khung thao tác riêng theo 3 vai trò. Hướng dẫn/tuyến đường/tình trạng kết nối chi tiết ở [frontend/README.md](../../frontend/README.md).
+
+Các đường dẫn chính hiện dùng `/nghe-nhan`, `/lo-mua-si`, `/lo/:code`, `/cau-chuyen`, `/xac-thuc-email`; vẫn hỗ trợ `/ho-gia-dinh`, `/lo-hang` và đích QR backend `/batches/:code` để tương thích. Tìm sản phẩm nằm cạnh đăng nhập/đăng ký. Video giữ đúng liên kết trong Figma; không có video MP4 nhúng để chuyển thành autoplay.
+
+Cuộn: reveal 400 ms, dịch 20 px, các thẻ trễ 70/140 ms và chỉ xuất hiện một lần; tắt chuyển động khi người dùng yêu cầu. Ảnh chi tiết dùng dialog phóng to có điều hướng. Không có giỏ hàng, thanh toán hoặc tài khoản demo trong giao diện.
+
+> Các phần bên dưới lưu định hướng/đề xuất ban đầu. Kiểu chữ, màu sắc, tuyến đường và chuyển động hiện hành theo bản Figma cùng phần triển khai ngày 01/12/2026 ở trên. Giao diện là tiêu chí chấm trực tiếp (đề gốc §4.4).
 
 ## 1. Định hướng
 

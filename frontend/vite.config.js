@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  server: { proxy: { '/api': 'http://localhost:8080' } },
+  server: { host: '127.0.0.1', proxy: { '/api': 'http://localhost:8080', '/media': 'http://localhost:8080' } },
 });

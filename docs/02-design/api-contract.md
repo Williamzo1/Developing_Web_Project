@@ -118,7 +118,7 @@ Postman: thư mục `M1 steps 1–10` trong collection hiện có. Kiểm thử:
 - POST closures trả 201 không body; chưa có GET closures. Certificates POST trả dữ liệu nhưng chưa có PUT certificate.
 - `GET /api/workshops` chưa tìm tên, openNow luôn null ở list; map/detail tính theo lịch. Map không tự kết hợp acceptsVisitors.
 - DELETE `/api/admin/news/{id}` xóa vật lý và gỡ media_links. PUT publish=false không unpublish bài đã xuất bản; chưa có hide/unhide.
-- BatchDetailResponse chưa trả partnerNote; workshop summary ở landing chưa trả familyHistory. Share token lưu nguyên văn, không tự hết hạn; tạo token mới thay mã cũ.
+- BatchDetailResponse đã trả `partnerNote` và `priceVisible` từ 01/12/2026; workshop summary ở landing chưa trả familyHistory. Share token lưu nguyên văn, không tự hết hạn; tạo token mới thay mã cũ.
 - `/media/**` GET/HEAD công khai với mọi người có URL, không áp token của lô. Admin không có đường đọc riêng toàn bộ lô PRIVATE không cần token.
 - Nghiệp vụ ảnh tham khảo RFQ chưa có trong QuoteRequestInput hoặc CHECK entity_type; không suy từ Buyer upload được thành gắn được ảnh vào RFQ.
 
@@ -171,7 +171,9 @@ Inventory: 88 mapping HTTP trong 18 controller; /media GET/HEAD là resource han
 | API công khai gọi kèm token của chủ xưởng | Vẫn null |
 | Sản phẩm/lô nhúng theo kiểu public trong response khác, kể cả quản lý | Tiếp tục theo priceVisible, không lan quyền từ đối tượng cha |
 
-Giá DB vốn null thì owner cũng nhận null; không tạo giá giả. priceVisible không bị đổi bởi thao tác đọc. ownerView chỉ là tham số mapper private, không nhận từ request/query. Sai chủ vẫn 404, sai vai trò/thiếu token do SecurityConfig xử lý như cũ. Không dùng null của giá trong API quản lý để suy ra giá có đang public không. Product detail có priceVisible, các field khác chưa mở rộng trong bản vá.
+Giá DB vốn null thì owner cũng nhận null; không tạo giá giả. priceVisible không bị đổi bởi thao tác đọc. ownerView chỉ là tham số mapper private, không nhận từ request/query. Sai chủ vẫn 404, sai vai trò/thiếu token do SecurityConfig xử lý như cũ. Không dùng null của giá trong API quản lý để suy ra giá có đang public không. Product detail có priceVisible. Từ 01/12/2026 BatchDetailResponse thêm Boolean `priceVisible` và String `partnerNote` (có thể null), dùng ở biểu mẫu quản lý lô. Giá nhúng của sản phẩm/lô công khai vẫn tuân theo quyền công khai, không kế thừa owner của đối tượng cha.
+
+Kiểm tra đọc phục vụ frontend: `backend/tests/OwnerReadCheck.java` (repository doubles, không DB/tài khoản), chạy bằng `python backend/tests/run_owner_read_check.py` sau Maven package; Postman chỉ đọc: `postman/vCraft-frontend-owner-read.postman_collection.json` dùng token/ID thực tế, không cấp tài khoản.
 Postman hồi quy: postman/vCraft-P0-owner-price.postman_collection.json và environment cùng tên.
 
 ## Mục tiêu thiết kế đã chốt, chưa phải hợp đồng/schema đang có

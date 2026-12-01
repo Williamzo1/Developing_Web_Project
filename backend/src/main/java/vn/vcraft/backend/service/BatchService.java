@@ -57,9 +57,9 @@ public class BatchService {
                 org.springframework.data.domain.PageRequest.of(query.getPage(), query.getSize())).map(this::toSummary));
     }
     public List<BatchSummaryResponse> listMine(Actor actor) {
-        return batchRepo.findByWorkshopId(requireWorkshop(actor)).stream().map(this::toSummary).toList();
+        return batchRepo.findByWorkshopId(requireWorkshop(actor)).stream().map(b -> toSummary(b, true)).toList();
     }
-    public BatchDetailResponse getMine(Actor actor, long id) { return toDetail(ownedBatch(actor,id)); }
+    public BatchDetailResponse getMine(Actor actor, long id) { return toDetail(ownedBatch(actor,id), true); }
 
     public BatchDetailResponse getLandingPage(String code, String token) {
         Batch b = publicBatch(code);
@@ -120,7 +120,7 @@ public class BatchService {
                 input.supplyCapacity(),input.availableFrom(),input.visibility(),input.partnerNote(),input.mediaIds()));
         batchRepo.saveAndFlush(b);
         if (input.mediaIds()!=null) mediaRepo.replaceLinks("BATCH",b.getId(),input.mediaIds());
-        return toDetail(b);
+        return toDetail(b, true);
     }
     @Transactional
     public BatchDetailResponse update(Actor actor,long id,BatchUpdateInput input) {
@@ -130,7 +130,7 @@ public class BatchService {
             throw new ApiException(HttpStatus.CONFLICT,"DATA_CONFLICT","Không thể đổi sản phẩm khi lô đã có mốc sản xuất.");
         apply(b,input); batchRepo.saveAndFlush(b);
         if(input.mediaIds()!=null) mediaRepo.replaceLinks("BATCH",id,input.mediaIds());
-        return toDetail(b);
+        return toDetail(b, true);
     }
     private void apply(Batch b,BatchUpdateInput i) {
         b.setProductId(i.productId()); b.setCode(i.code().strip()); b.setName(i.name());
@@ -168,9 +168,13 @@ public class BatchService {
         var out=new ByteArrayOutputStream(); MatrixToImageWriter.writeToStream(matrix,"PNG",out); return out.toByteArray();
     }
     private BatchSummaryResponse toSummary(Batch b) {
+        return toSummary(b, false);
+    }
+
+    private BatchSummaryResponse toSummary(Batch b, boolean owner) {
         var imgs=mediaRepo.findByEntity("BATCH",b.getId(),baseUrl);
         return new BatchSummaryResponse(b.getId(),b.getPublicCode(),b.getCode(),b.getName(),b.getKind(),b.getQuantity(),
-                b.getUnit(),Boolean.TRUE.equals(b.getPriceVisible()) ? b.getReferencePrice():null,
+                b.getUnit(),owner || Boolean.TRUE.equals(b.getPriceVisible()) ? b.getReferencePrice():null,
                 imgs.isEmpty()?null:imgs.get(0),b.getAvailableFrom());
     }
 
@@ -212,6 +216,11 @@ public class BatchService {
     }
 
     private BatchDetailResponse toDetail(Batch batch) {
+        return toDetail(batch, false);
+    }
+
+    // Chỉ gọi sau ownedBatch: biểu mẫu của chủ xưởng cần đọc lại giá đang ẩn.
+    private BatchDetailResponse toDetail(Batch batch, boolean owner) {
         // 1. Thông tin sản phẩm
         Product product = productRepo.findById(batch.getProductId())
                 .orElse(null);
@@ -272,7 +281,7 @@ public class BatchService {
         List<MediaResponse> images = mediaRepo.findByEntity("BATCH", batch.getId(), baseUrl);
 
         // 5. Giá: ẩn nếu price_visible = false
-        var price = Boolean.TRUE.equals(batch.getPriceVisible())
+        var price = owner || Boolean.TRUE.equals(batch.getPriceVisible())
                 ? batch.getReferencePrice() : null;
 
         return new BatchDetailResponse(
@@ -283,6 +292,7 @@ public class BatchService {
                 batch.getVisibility(),
                 productSummary, workshopSummary,
                 productSteps, milestones, images,
-                batch.getCreatedAt(), batch.getUpdatedAt());
+                batch.getCreatedAt(), batch.getUpdatedAt(),
+                batch.getPriceVisible(), batch.getPartnerNote());
     }
 }

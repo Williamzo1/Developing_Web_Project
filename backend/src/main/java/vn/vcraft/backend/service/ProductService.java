@@ -107,7 +107,7 @@ public class ProductService {
     public List<ProductSummaryResponse> listMine(Actor actor) {
         long workshopId = requireWorkshop(actor);
         return products.findByWorkshopAll(workshopId).stream()
-                .map(this::toSummary).toList();
+                .map(p -> toSummary(p, true)).toList();
     }
 
     @Transactional
@@ -143,7 +143,7 @@ public class ProductService {
 
         return toDetail(products.findById(p.getId())
                 .orElseThrow(() -> new ApiException(INTERNAL_SERVER_ERROR,
-                        "INTERNAL_ERROR", "Lỗi tạo sản phẩm.")));
+                        "INTERNAL_ERROR", "Lỗi tạo sản phẩm.")), true);
     }
 
     @Transactional
@@ -169,7 +169,7 @@ public class ProductService {
             validateMediaOwnership(actor.id(), input.mediaIds());
             mediaRepo.replaceLinks("PRODUCT", p.getId(), input.mediaIds());
         }
-        return toDetail(p);
+        return toDetail(p, true);
     }
 
     /** "Xóa" = ẩn, không xóa DB vì lô có thể tham chiếu sản phẩm */
@@ -220,7 +220,7 @@ public class ProductService {
     // ----------------------------------------------------------------
 
     public ProductDetailResponse getMine(Actor actor, long id) {
-        return toDetail(ownedProduct(actor, id));
+        return toDetail(ownedProduct(actor, id), true);
     }
 
     private long requireWorkshop(Actor actor) {
@@ -263,10 +263,15 @@ public class ProductService {
     }
 
     private ProductDetailResponse toDetail(Product p) {
+        return toDetail(p, false);
+    }
+
+    // Giá đang ẩn chỉ trả cho chủ sở hữu đã được ownedProduct kiểm tra.
+    private ProductDetailResponse toDetail(Product p, boolean owner) {
         List<MediaResponse> images = mediaRepo.findByEntity("PRODUCT", p.getId(), baseUrl);
         List<StepResponse> steps  = stepsOf(p.getId());
         // Giá: ẩn nếu price_visible = false
-        var price = Boolean.TRUE.equals(p.getPriceVisible()) ? p.getReferencePrice() : null;
+        var price = owner || Boolean.TRUE.equals(p.getPriceVisible()) ? p.getReferencePrice() : null;
 
         return new ProductDetailResponse(
                 p.getId(), p.getSlug(), p.getName(),
@@ -285,9 +290,13 @@ public class ProductService {
     }
 
     private ProductSummaryResponse toSummary(Product p) {
+        return toSummary(p, false);
+    }
+
+    private ProductSummaryResponse toSummary(Product p, boolean owner) {
         List<MediaResponse> images = mediaRepo.findByEntity("PRODUCT", p.getId(), baseUrl);
         MediaResponse cover = images.isEmpty() ? null : images.get(0);
-        var price = Boolean.TRUE.equals(p.getPriceVisible()) ? p.getReferencePrice() : null;
+        var price = owner || Boolean.TRUE.equals(p.getPriceVisible()) ? p.getReferencePrice() : null;
         return new ProductSummaryResponse(
                 p.getId(), p.getSlug(), p.getName(),
                 p.getWorkshop().name(), p.getCategory().name(),
