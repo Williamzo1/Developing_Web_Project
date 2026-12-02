@@ -1,0 +1,78 @@
+P0 owner price verification — 30/11/2026
+Base ZIP (4) SHA-256: 3f93ae96c5f35b180cdd653d7ceac52c8cb3034f45fc9dce0379108db35d748f
+Scope: mapper context; no schema/config/dependency change.
+
+1) Full current-source compilation (129 Java files) and service regression harness:
+java --module jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -source 17 -target 17 -cp <90 project dependency jars> -d <temporary classes> <all current sources> <OwnerPriceServiceCheck.java>
+Runtime: OpenJDK 21.0.13.1. Target bytecode/source 17, not a runtime JDK 17 test. No executable javac is needed when compiler module is present.
+
+Baseline compilation:
+warning: [options] system modules path not set in conjunction with -source 17
+Note: <workspace>/backend/src/main/java/vn/vcraft/backend/service/MediaService.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+
+exit=0
+
+Baseline harness (expected failure, reproduces bug):
+OwnerPriceServiceCheck: 37 checks, 12 failures (repository doubles; no HTTP/DB/SMTP).
+FAIL owner product detail: null != 150000.25
+FAIL owner product list: null != 150000.25
+FAIL owner batch detail: null != 200000.75
+FAIL owner batch list: null != 200000.75
+FAIL null flag owner product: null != 150000.25
+FAIL null flag owner batch: null != 200000.75
+FAIL create product echo: null != 321000.15
+FAIL update product echo: null != 322000.35
+FAIL GET after update: null != 322000.35
+FAIL create batch echo: null != 456000.45
+FAIL update batch echo: null != 457000.65
+FAIL GET batch after update: null != 457000.65
+Exception in thread "main" java.lang.AssertionError: Price regression failures: 12
+	at vn.vcraft.backend.service.OwnerPriceServiceCheck.main(OwnerPriceServiceCheck.java:151)
+
+exit=1
+
+Patched compilation:
+warning: [options] system modules path not set in conjunction with -source 17
+Note: <workspace>/backend/src/main/java/vn/vcraft/backend/service/MediaService.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+
+exit=0
+
+Patched harness:
+OwnerPriceServiceCheck: 37 checks, 0 failures (repository doubles; no HTTP/DB/SMTP).
+
+exit=0
+
+2) Packaged Python runner tested against current source; JAR only supplies dependencies:
+python backend/tests/owner_price_service.py --jar <compatible original project JAR> --source-target
+warning: [options] system modules path not set in conjunction with -source 17
+Note: <workspace>/backend/src/main/java/vn/vcraft/backend/service/MediaService.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+OwnerPriceServiceCheck: 37 checks, 0 failures (repository doubles; no HTTP/DB/SMTP).
+Compiled 129 current source files; no HTTP, DB or SMTP calls.
+
+3) Maven offline package attempt:
+bash mvnw -B -o package
+[INFO] Scanning for projects...
+[ERROR] [ERROR] Some problems were encountered while processing the POMs:
+[FATAL] Non-resolvable parent POM for vn.vcraft:backend:0.0.1: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 (absent): Cannot access central (https://repo.maven.apache.org/maven2) in offline mode and the artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 has not been downloaded from it before. and 'parent.relativePath' points at no local POM @ line 4, column 13
+ @ 
+[ERROR] The build could not read 1 project -> [Help 1]
+[ERROR]   
+[ERROR]   The project vn.vcraft:backend:0.0.1 (<workspace>/backend/pom.xml) has 1 error
+[ERROR]     Non-resolvable parent POM for vn.vcraft:backend:0.0.1: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 (absent): Cannot access central (https://repo.maven.apache.org/maven2) in offline mode and the artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 has not been downloaded from it before. and 'parent.relativePath' points at no local POM @ line 4, column 13 -> [Help 2]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException
+[ERROR] [Help 2] http://cwiki.apache.org/confluence/display/MAVEN/UnresolvableModelException
+
+4) Postman collection: 45 request items, 46 scripts. JSON, raw JSON bodies, script syntax (Node V8) and prior variable definitions checked. Generated variables have p0 prefix. HTTP requests NOT executed.
+5) Python AST syntax of current test scripts checked. This is not a functional HTTP test.
+6) No DB/migration, transaction, HTTP Security, SMTP, Docker or frontend test performed. No external email sent.

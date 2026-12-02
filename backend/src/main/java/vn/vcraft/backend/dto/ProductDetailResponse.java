@@ -11,7 +11,7 @@ public record ProductDetailResponse(
     String workshopSlug, String workshopName,
     String categoryName,
     String description,
-    BigDecimal referencePrice,  // null nếu price_visible=false
+    BigDecimal referencePrice,  // Public: null khi ẩn; API quản lý của chủ xưởng trả giá đã lưu.
     Boolean priceVisible,
     List<String> tags,
     List<MediaResponse> images,

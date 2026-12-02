@@ -15,7 +15,7 @@ public record BatchDetailResponse(
     String kind,
     Integer quantity,
     String unit,
-    BigDecimal referencePrice,  // null nếu ẩn giá
+    BigDecimal referencePrice,  // Public: null khi ẩn; API quản lý của chủ xưởng trả giá đã lưu.
     String supplyCapacity,
     LocalDate availableFrom,
     String visibility,
