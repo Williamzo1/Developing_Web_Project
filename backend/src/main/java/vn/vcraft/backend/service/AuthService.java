@@ -1,7 +1,9 @@
 package vn.vcraft.backend.service;
 
 import java.util.UUID;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import vn.vcraft.backend.model.Actor;
 import vn.vcraft.backend.dto.*;
 import vn.vcraft.backend.exception.ApiException;
 import jakarta.validation.Valid;
@@ -23,8 +25,10 @@ public class AuthService {
     private final BCryptPasswordEncoder passwords;
     private final String dummyHash;
     private final OtpService otpService;
+    private final TransactionTemplate tx;
 
-    public AuthService(AccountRepository accounts, BCryptPasswordEncoder passwords, OtpService otpService) {
+    public AuthService(AccountRepository accounts, BCryptPasswordEncoder passwords, OtpService otpService, PlatformTransactionManager manager) {
+        this.tx = new TransactionTemplate(manager);
         this.accounts = accounts;
         this.otpService = otpService;
         this.passwords = passwords;
@@ -47,56 +51,42 @@ public class AuthService {
         BearerTokens.extract(authorization).ifPresent(token -> accounts.revokeSession(BearerTokens.hash(token)));
     }
 
-    // Thêm vào AuthService hiện tại (giữ login/logout cũ)
+    public CurrentUserResponse me(Actor actor) {
+        return accounts.profile(actor.id()).orElseThrow(() -> new ApiException(
+                UNAUTHORIZED, "UNAUTHENTICATED", "Phiên đăng nhập không còn hợp lệ."));
+    }
 
-    @Transactional
-    public RegisterResponse register(RegisterRequest input) {
-        if (accounts.existsByUsername(input.username())) {
-            throw new ApiException(CONFLICT, "DATA_CONFLICT",
-                    "Tên đăng nhập đã được sử dụng.");
-        }
-        if (accounts.existsByEmail(input.email())) {
-            throw new ApiException(CONFLICT, "DATA_CONFLICT",
-                    "Email đã được đăng ký.");
-        }
-
+    public RegisterResponse register(@NotNull @Valid RegisterRequest input, String remoteAddress) {
+        otpService.requireIpPermit(remoteAddress, false);
+        String email = input.email().trim().toLowerCase(java.util.Locale.ROOT);
+        if (accounts.existsByUsername(input.username())) throw new ApiException(CONFLICT,
+                "DATA_CONFLICT", "Tên đăng nhập đã được sử dụng.");
+        if (accounts.existsByEmail(email)) throw new ApiException(CONFLICT,
+                "DATA_CONFLICT", "Email đã được đăng ký.");
         String hash = passwords.encode(input.password());
-        long accountId = accounts.createBuyer(
-                input.username(), hash,
-                input.displayName(), input.email(), input.phone());
-
-        // Gửi OTP xác thực email
-        otpService.sendEmailOtp(accountId, input.email(), "EMAIL_VERIFY");
-
-        return new RegisterResponse(accountId, input.username(), input.displayName(),
-                input.email(), false,
-                "Đăng ký thành công. Vui lòng kiểm tra email để xác thực tài khoản.");
+        Long accountId = tx.execute(status -> accounts.createBuyer(input.username(), hash,
+                input.displayName().trim(), email, input.phone().trim()));
+        if (accountId == null) throw new IllegalStateException("Không tạo được tài khoản.");
+        var delivery = otpService.sendEmailOtp(accountId);
+        return new RegisterResponse(accountId, input.username(), input.displayName().trim(), email,
+                false, "Tạo tài khoản thành công. " + delivery.message(),
+                delivery.emailDeliveryStatus(), delivery.retryAfterSeconds());
     }
 
-    @Transactional
-    public void verifyEmail(VerifyEmailRequest input) {
-        var info = accounts.findEmailInfo(input.username())
-                .orElseThrow(() -> new ApiException(NOT_FOUND, "NOT_FOUND",
-                        "Không tìm thấy tài khoản."));
-
-        if (info.emailVerified()) {
-            throw new ApiException(BAD_REQUEST, "ALREADY_VERIFIED",
-                    "Email đã được xác thực trước đó.");
-        }
-
-        otpService.verifyOtp(info.id(), input.otp(), "EMAIL_VERIFY");
-        accounts.markEmailVerified(info.id());
+    public void verifyEmail(@NotNull @Valid VerifyEmailRequest input, String remoteAddress) {
+        otpService.requireIpPermit(remoteAddress, true);
+        var info = accounts.findEmailInfo(input.username()).orElseThrow(() -> new ApiException(
+                NOT_FOUND, "NOT_FOUND", "Không tìm thấy tài khoản Buyer."));
+        otpService.verifyEmail(info.id(), input.otp());
     }
 
-    @Transactional
-    public void resendOtp(ResendOtpRequest input) {
-        var info = accounts.findEmailInfo(input.username())
-                .orElseThrow(() -> new ApiException(NOT_FOUND, "NOT_FOUND",
-                        "Không tìm thấy tài khoản."));
-        if (info.emailVerified()) {
-            throw new ApiException(BAD_REQUEST, "ALREADY_VERIFIED",
-                    "Email đã được xác thực.");
-        }
-        otpService.sendEmailOtp(info.id(), info.email(), "EMAIL_VERIFY");
+    public OtpDeliveryResponse resendOtp(@NotNull @Valid ResendOtpRequest input, String remoteAddress) {
+        otpService.requireIpPermit(remoteAddress, false);
+        var info = accounts.findEmailInfo(input.username()).orElseThrow(() -> new ApiException(
+                NOT_FOUND, "NOT_FOUND", "Không tìm thấy tài khoản Buyer."));
+        var delivery = otpService.sendEmailOtp(info.id());
+        if ("FAILED".equals(delivery.emailDeliveryStatus())) throw new ApiException(
+                SERVICE_UNAVAILABLE, "OTP_DELIVERY_FAILED", delivery.message());
+        return delivery;
     }
 }

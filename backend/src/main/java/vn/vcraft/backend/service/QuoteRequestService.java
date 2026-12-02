@@ -42,16 +42,26 @@ public class QuoteRequestService {
   private final QuoteRepository quotes;
   private final QuoteEventRepository events;
   private final QuoteMatchingRepository matching;
+  private final AccountRepository accounts;
 
   public QuoteRequestService(
       QuoteRequestRepository requests,
       QuoteRepository quotes,
       QuoteEventRepository events,
-      QuoteMatchingRepository matching) {
+      QuoteMatchingRepository matching,
+      AccountRepository accounts) {
     this.requests = requests;
     this.quotes = quotes;
     this.events = events;
     this.matching = matching;
+    this.accounts = accounts;
+  }
+
+  private void requireVerifiedBuyer(Actor actor) {
+    if (!"BUYER".equals(actor.role())) throw missing();
+    if (!accounts.isEmailVerified(actor.id())) throw new ApiException(
+        org.springframework.http.HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED",
+        "Vui lòng xác thực email trước khi tạo hoặc gửi yêu cầu báo giá.");
   }
 
   private ApiException missing() {
@@ -154,6 +164,7 @@ public class QuoteRequestService {
 
   public QuoteRequestResponse create(Actor actor, @NotNull @Valid QuoteRequestInput input) {
     if (!"BUYER".equals(actor.role())) throw missing();
+    requireVerifiedBuyer(actor);
     QuoteRequest r = new QuoteRequest();
     r.setBuyerAccountId(actor.id());
     r.setStatus(DRAFT);
@@ -181,6 +192,7 @@ public class QuoteRequestService {
 
   public QuoteRequestResponse send(Actor actor, long id, @NotNull @Valid VersionInput input) {
     QuoteRequest r = owned(actor, id, true);
+    requireVerifiedBuyer(actor);
     state(r, DRAFT);
     version(r.getVersion(), input.version());
     require(

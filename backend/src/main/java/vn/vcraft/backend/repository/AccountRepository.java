@@ -4,6 +4,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import vn.vcraft.backend.model.Actor;
+import vn.vcraft.backend.dto.CurrentUserResponse;
 
 @Repository
 public class AccountRepository {
@@ -85,13 +86,13 @@ public class AccountRepository {
 
     public boolean existsByUsername(String username) {
         var c = db.queryForObject(
-                "SELECT COUNT(*) FROM accounts WHERE username = ?", Integer.class, username);
+                "SELECT COUNT(*) FROM accounts WHERE username = ? AND role = 'BUYER'", Integer.class, username);
         return c != null && c > 0;
     }
 
     public boolean existsByEmail(String email) {
         var c = db.queryForObject(
-                "SELECT COUNT(*) FROM accounts WHERE email = ?", Integer.class, email);
+                "SELECT COUNT(*) FROM accounts WHERE lower(email) = lower(?)", Integer.class, email);
         return c != null && c > 0;
     }
 
@@ -100,11 +101,31 @@ public class AccountRepository {
     public Optional<AccountEmailInfo> findEmailInfo(String username) {
         return db.query("""
         SELECT id, email, (email_verified_at IS NOT NULL) AS verified
-        FROM accounts WHERE username = ?
+        FROM accounts WHERE username = ? AND role = 'BUYER'
         """,
                 (rs, r) -> new AccountEmailInfo(rs.getLong("id"), rs.getString("email"),
                         rs.getBoolean("verified")),
                 username).stream().findFirst();
+    }
+
+    /** Khóa parent thống nhất cho resend/verify; luôn gọi bên trong transaction. */
+    public Optional<AccountEmailInfo> lockBuyerEmail(long accountId) {
+        return db.query("""
+            SELECT id,email,(email_verified_at IS NOT NULL) AS verified
+            FROM accounts WHERE id=? AND role='BUYER' FOR UPDATE
+            """, (rs,row) -> new AccountEmailInfo(rs.getLong("id"), rs.getString("email"),
+                rs.getBoolean("verified")), accountId).stream().findFirst();
+    }
+
+    public Optional<CurrentUserResponse> profile(long accountId) {
+        return db.query("""
+            SELECT id,role,workshop_id,username,display_name,email,phone,
+                   (email_verified_at IS NOT NULL) AS verified
+            FROM accounts WHERE id=?
+            """, (rs,row) -> new CurrentUserResponse(rs.getLong("id"), rs.getString("role"),
+                rs.getObject("workshop_id", Long.class), rs.getString("username"),
+                rs.getString("display_name"), rs.getString("email"), rs.getString("phone"),
+                rs.getBoolean("verified")), accountId).stream().findFirst();
     }
 
     public void markEmailVerified(long accountId) {
