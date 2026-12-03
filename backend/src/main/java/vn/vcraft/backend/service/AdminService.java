@@ -93,6 +93,7 @@ public class AdminService {
 
     @Transactional
     public void hideBatch(long batchId) {
+        media.lockMutations();
         if (!batchRepo.existsById(batchId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND",
                     "Không tìm thấy lô hàng.");
@@ -112,6 +113,7 @@ public class AdminService {
 
     @Transactional
     public NewsResponse createNews(Actor actor, NewsCreateInput input) {
+        media.lockMutations();
         String slug = SlugUtils.uniqueSlug(input.title(),
                 newsRepo::existsBySlug);
 
@@ -135,6 +137,7 @@ public class AdminService {
 
     @Transactional
     public NewsResponse updateNews(Actor actor,long id, NewsCreateInput input) {
+        media.lockMutations();
         NewsPost post = newsRepo.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND",
                         "Không tìm thấy tin."));
@@ -155,6 +158,7 @@ public class AdminService {
 
     @Transactional
     public void deleteNews(long id) {
+        media.lockMutations();
         if (!newsRepo.existsById(id)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND",
                     "Không tìm thấy tin.");

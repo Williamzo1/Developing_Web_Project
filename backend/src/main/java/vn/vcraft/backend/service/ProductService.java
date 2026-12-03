@@ -112,6 +112,7 @@ public class ProductService {
 
     @Transactional
     public ProductDetailResponse create(Actor actor, ProductCreateInput input) {
+        mediaRepo.lockMutations();
         long workshopId = requireWorkshop(actor);
 
         String slug = SlugUtils.uniqueSlug(input.name(), products::existsBySlug);
@@ -149,6 +150,7 @@ public class ProductService {
     @Transactional
     public ProductDetailResponse update(Actor actor, long productId,
                                         ProductUpdateInput input) {
+        mediaRepo.lockMutations();
         Product p = ownedProduct(actor, productId);
         p.setName(input.name().strip());
         p.setDescription(input.description());
@@ -175,6 +177,7 @@ public class ProductService {
     /** "Xóa" = ẩn, không xóa DB vì lô có thể tham chiếu sản phẩm */
     @Transactional
     public void hide(Actor actor, long productId) {
+        mediaRepo.lockMutations();
         ownedProduct(actor, productId); // kiểm tra quyền
         products.hide(productId);
     }
@@ -183,6 +186,7 @@ public class ProductService {
     @Transactional
     public List<StepResponse> updateSteps(Actor actor, long productId,
                                           List<StepInput> steps) {
+        mediaRepo.lockMutations();
         Product p = ownedProduct(actor, productId);
 
         stepRepo.findByProductId(p.getId()).forEach(step ->

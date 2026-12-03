@@ -178,6 +178,7 @@ public class WorkshopService {
   @Transactional
   public WorkshopDetailResponse updateProfile(Actor actor,
                                               @NotNull @Valid WorkshopProfileInput input) {
+        mediaRepo.lockMutations();
     long workshopId = requireWorkshopId(actor);
 
     // Kiểm tra cover_media_id thuộc người dùng
@@ -189,6 +190,8 @@ public class WorkshopService {
         throw new ApiException(NOT_FOUND, "NOT_FOUND", "Không tìm thấy tài nguyên.");
       }
     }
+
+    if (input.coverMediaId()!=null) mediaRepo.preparePublicCover(input.coverMediaId());
 
     // Kiểm tra tọa độ — phải có cả hai hoặc không cái nào
     if ((input.latitude() == null) != (input.longitude() == null)) {
@@ -263,6 +266,7 @@ public class WorkshopService {
   @Transactional
   public CertificateResponse addCertificate(Actor actor,
                                             @NotNull @Valid CertificateInput input) {
+        mediaRepo.lockMutations();
     long workshopId = requireWorkshopId(actor);
     var cert = workshops.addCertificate(workshopId, input.name(),
             input.issuer(), input.issuedOn());
@@ -276,6 +280,7 @@ public class WorkshopService {
 
   @Transactional
   public void deleteCertificate(Actor actor, long certId) {
+        mediaRepo.lockMutations();
     long workshopId = requireWorkshopId(actor);
     if (workshops.findCertificates(workshopId).stream().noneMatch(c -> c.id().equals(certId)))
       throw new ApiException(NOT_FOUND,"NOT_FOUND","Không tìm thấy chứng nhận.");

@@ -2,6 +2,15 @@ package vn.vcraft.backend.service;
 
 import static org.springframework.http.HttpStatus.*;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.NoSuchFileException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Objects;
+import java.util.Optional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -26,10 +35,13 @@ public class MediaService {
     private static final Logger log = LoggerFactory.getLogger(MediaService.class);
     private final MediaStorage storage;
     private final MediaRepository media;
+    private final TransactionTemplate cleanupTx;
     @Value("${media.max-file-size-mb:5}") private int maxFileSizeMb;
     @Value("${media.max-files-per-request:10}") private int maxFilesPerRequest;
 
-    public MediaService(MediaStorage storage, MediaRepository media) {
+    public MediaService(MediaStorage storage, MediaRepository media, PlatformTransactionManager manager) {
+        this.cleanupTx = new TransactionTemplate(manager);
+        cleanupTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.storage = storage;
         this.media = media;
     }
@@ -37,6 +49,7 @@ public class MediaService {
 
     @Transactional
     public List<MediaResponse> upload(Actor actor, List<MultipartFile> files) {
+        if (actor == null) throw new ApiException(UNAUTHORIZED,"UNAUTHENTICATED","Vui lòng đăng nhập.");
         if (files == null || files.isEmpty())
             throw new ApiException(BAD_REQUEST, "NO_FILES", "Vui lòng chọn ít nhất một ảnh.");
         if (files.size() > maxFilesPerRequest)
@@ -73,17 +86,21 @@ public class MediaService {
                 save(large, image.large(), written);
                 long id = media.create(actor.id(), p.name(), "image/jpeg", p.inputSize(), image.width(), image.height(), thumb, medium, large);
                 // URL tương đối hoạt động qua cả backend trực tiếp và Nginx.
-                result.add(new MediaResponse(id, "/media/" + thumb, "/media/" + medium, "/media/" + large, image.width(), image.height()));
+                result.add(new MediaResponse(id, "/api/media/" + id + "/thumb", "/api/media/" + id + "/medium", "/api/media/" + id + "/large", image.width(), image.height()));
             }
             return result;
         } catch (RuntimeException ex) {
-            cleanup(written);
+            // Synchronization dọn khi transaction rollback, kể cả commit DB thất bại.
             throw ex;
         }
     }
     private void save(String key, byte[] data, List<String> written) {
-        written.add(key); // dọn cả tệp ghi dở nếu save thất bại
-        storage.save(key, data);
+        try { storage.save(key, data); }
+        catch (MediaStorage.IncompleteWrite ex) {
+            written.add(key); // chỉ tệp do lần save này tạo, không phải collision CREATE_NEW.
+            throw ex;
+        }
+        written.add(key);
     }
     private String safeName(String original) {
         if (original == null || original.isBlank()) return "image";
@@ -94,21 +111,91 @@ public class MediaService {
     }
     private void cleanup(List<String> keys) {
         for (String key : keys) {
-            try { storage.delete(key); }
-            catch (RuntimeException ex) { log.warn("Không xóa được biến thể ảnh khi dọn tệp."); }
+            // Hàng đợi tồn tại sau commit/rollback, không giữ FK tới media đã xóa.
+            try { cleanupTx.executeWithoutResult(status -> media.enqueueDeletion(key)); }
+            catch (RuntimeException ex) { log.warn("Không ghi được hàng đợi dọn ảnh; cần kiểm tra lưu trữ."); }
+            try {
+                storage.delete(key);
+                cleanupTx.executeWithoutResult(status -> media.completeDeletion(key));
+            } catch (RuntimeException ex) {
+                try { cleanupTx.executeWithoutResult(status -> media.failedDeletion(key)); }
+                catch (RuntimeException ignored) { log.warn("Không cập nhật được trạng thái dọn ảnh."); }
+                log.warn("Chưa dọn được biến thể ảnh; giữ hàng đợi để thử lại.");
+            }
         }
     }
+
     @Transactional
     public void delete(Actor actor, long id) {
-        var row = media.findById(id).filter(m -> m.ownerAccountId() == actor.id())
-                .orElseThrow(() -> new ApiException(NOT_FOUND, "NOT_FOUND", "Không tìm thấy ảnh."));
-        if (media.isLinked(id))
-            throw new ApiException(CONFLICT, "DATA_CONFLICT", "Ảnh đang được sử dụng, không thể xóa.");
+        media.lockMutations();
+        var row=media.findById(id).filter(m -> actor!=null && m.ownerAccountId()==actor.id())
+                .orElseThrow(this::missing);
+        if (media.isLinked(id)) throw new ApiException(CONFLICT,"DATA_CONFLICT","Ảnh đang được sử dụng, không thể xóa.");
+        List<String> keys=List.of(row.pathThumb(),row.pathMedium(),row.pathLarge());
+        keys.forEach(media::enqueueDeletion); // cùng commit với xóa DB
         media.delete(id);
-        List<String> keys = List.of(row.pathThumb(), row.pathMedium(), row.pathLarge());
-        // Chỉ xóa tệp khi DB đã commit.
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCommit() { cleanup(keys); }
         });
+    }
+
+    public record CleanupResult(int attempted) {}
+    public CleanupResult retryCleanup(Actor actor) {
+        if (actor==null || !"ADMIN".equals(actor.role())) throw new ApiException(FORBIDDEN,"FORBIDDEN","Bạn không có quyền dọn ảnh.");
+        var keys=media.pendingDeletions(100);
+        cleanup(keys);
+        // attempted không có nghĩa mọi file đã xóa; lỗi còn trong queue.
+        return new CleanupResult(keys.size());
+    }
+
+    private ApiException missing() { return new ApiException(NOT_FOUND,"NOT_FOUND","Không tìm thấy ảnh."); }
+
+    @Transactional(readOnly=true)
+    public byte[] read(Actor actor,long id,String variant,String batchCode,String token) {
+        var row=media.findById(id).orElseThrow(this::missing);
+        requireRead(actor,row,batchCode,token);
+        String key=switch(variant) {
+            case "thumb" -> row.pathThumb();
+            case "medium" -> row.pathMedium();
+            case "large" -> row.pathLarge();
+            default -> throw missing();
+        };
+        return bytes(key);
+    }
+
+    @Transactional(readOnly=true)
+    public byte[] readLegacy(Actor actor,String key,String batchCode,String token) {
+        var row=media.findByStorageKey(key).orElseThrow(this::missing);
+        requireRead(actor,row,batchCode,token);
+        return bytes(key);
+    }
+
+    private byte[] bytes(String key) {
+        try { return storage.read(key); }
+        catch (UncheckedIOException ex) {
+            if (ex.getCause() instanceof NoSuchFileException) throw missing();
+            throw new ApiException(SERVICE_UNAVAILABLE,"MEDIA_STORAGE_UNAVAILABLE","Chưa đọc được ảnh, vui lòng thử lại sau.");
+        } catch (IllegalArgumentException ex) { throw missing(); }
+    }
+
+    private void requireRead(Actor actor,MediaRepository.MediaRow row,String code,String token) {
+        if (actor!=null && actor.id()==row.ownerAccountId()) return;
+        var uses=media.uses(row.id());
+        if (actor!=null && "ADMIN".equals(actor.role()) && !uses.isEmpty()) return;
+        var privateUses=uses.stream().filter(u -> "PRIVATE".equals(u.visibility())).toList();
+        if(privateUses.isEmpty()) {
+            if(uses.stream().anyMatch(MediaRepository.MediaUse::active)) return;
+            throw missing(); // unlinked/draft/hidden: chỉ chủ hoặc Admin kiểm duyệt linked
+        }
+        // Legacy mixed scope hoặc nhiều lô riêng tư: fail closed cho mọi share/public.
+        if(privateUses.size()!=uses.size() || privateUses.stream().map(MediaRepository.MediaUse::batchId).distinct().count()!=1)
+            throw missing();
+        if(code==null || token==null || code.length()>40 || token.length()>128) throw missing();
+        for(var use:privateUses) {
+            if(use.active() && Objects.equals(code,use.publicCode()) && use.shareToken()!=null
+                    && MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
+                        use.shareToken().getBytes(StandardCharsets.UTF_8))) return;
+        }
+        throw missing();
     }
 }

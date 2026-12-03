@@ -41,7 +41,7 @@ class SecurityConfig {
                     auth ->
                             auth.requestMatchers(
                                             HttpMethod.GET,
-                                            "/api/home", "/api/workshops/**", "/api/batches/**", "/api/news/**", "/media/**",
+                                            "/api/media/*/*", "/api/home", "/api/workshops/**", "/api/batches/**", "/api/news/**", "/media/**",
                                             "/api/health",
                                             "/api/health/**",
                                             "/api/products/**",
@@ -50,7 +50,10 @@ class SecurityConfig {
                                     .permitAll()
                                     .requestMatchers(HttpMethod.POST, "/api/login", "/api/register", "/api/register/verify-email", "/api/register/resend-otp")
                                     .permitAll()
-                                    // Ảnh upload là tệp tĩnh công khai (FR-MEDIA-03).
+                                    // Cho qua filter tới controller; quyền byte ảnh được service kiểm ở cả GET/HEAD.
+                                    .requestMatchers(HttpMethod.HEAD, "/api/media/*/*")
+                                    .permitAll()
+                                    // Legacy URL đi qua MediaFileController, không có static handler.
                                     .requestMatchers(HttpMethod.GET, "/media/**")
                                     .permitAll()
                                     .requestMatchers(HttpMethod.HEAD, "/media/**")

@@ -83,6 +83,10 @@ public final class OwnerPriceServiceCheck {
         ProcessStepRepository steps=proxy(ProcessStepRepository.class,(o,m,a)->m.getName().equals("findByProductId")?List.of():unhandled(m));
         BatchMilestoneRepository milestones=proxy(BatchMilestoneRepository.class,(o,m,a)->m.getName().equals("findByBatchId")?List.of():unhandled(m));
         MediaRepository media=new MediaRepository(null) {
+            // Harness chỉ kiểm mapper giá; quyền media/khóa DB được kiểm ở suite riêng.
+            @Override public void lockMutations() {}
+            @Override public void assertVisibilityChange(long id,String next,List<Long> replacement) {}
+            @Override public void recordBatchPublicUse(long id) {}
             @Override public List<MediaResponse> findByEntity(String type,long id,String base){return List.of();}
         };
         ProductTagRepository tags=new ProductTagRepository(null) {

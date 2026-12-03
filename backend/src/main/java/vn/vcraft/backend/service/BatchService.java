@@ -66,7 +66,11 @@ public class BatchService {
         if ("PRIVATE".equals(b.getVisibility()) && (token == null || b.getShareToken() == null ||
                 !java.security.MessageDigest.isEqual(token.getBytes(java.nio.charset.StandardCharsets.UTF_8),
                         b.getShareToken().getBytes(java.nio.charset.StandardCharsets.UTF_8)))) throw notFound();
-        return toDetail(b);
+        return toDetail(b,false,token);
+    }
+    public BatchDetailResponse getForModeration(Actor actor,long id) {
+        if(actor==null || !"ADMIN".equals(actor.role())) throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Bạn không có quyền kiểm duyệt.");
+        return toDetail(batchRepo.findById(id).orElseThrow(this::notFound),false);
     }
     private Batch publicBatch(String code) {
         Batch b = batchRepo.findByPublicCode(code).orElseThrow(this::notFound);
@@ -107,6 +111,7 @@ public class BatchService {
     }
     @Transactional
     public BatchDetailResponse create(Actor actor, BatchCreateInput input) {
+        mediaRepo.lockMutations();
         validateProduct(actor,input.productId());
         validateMedia(actor,input.mediaIds());
         Batch b = new Batch();
@@ -124,12 +129,15 @@ public class BatchService {
     }
     @Transactional
     public BatchDetailResponse update(Actor actor,long id,BatchUpdateInput input) {
+        mediaRepo.lockMutations();
         Batch b=ownedBatch(actor,id);
         validateProduct(actor,input.productId()); validateMedia(actor,input.mediaIds());
         if (!input.productId().equals(b.getProductId()) && !milestoneRepo.findByBatchId(id).isEmpty())
             throw new ApiException(HttpStatus.CONFLICT,"DATA_CONFLICT","Không thể đổi sản phẩm khi lô đã có mốc sản xuất.");
+        mediaRepo.assertVisibilityChange(id,input.visibility()==null ? "PUBLIC" : input.visibility(),input.mediaIds());
         apply(b,input); batchRepo.saveAndFlush(b);
         if(input.mediaIds()!=null) mediaRepo.replaceLinks("BATCH",id,input.mediaIds());
+        mediaRepo.recordBatchPublicUse(id);
         return toDetail(b, true);
     }
     private void apply(Batch b,BatchUpdateInput i) {
@@ -143,12 +151,14 @@ public class BatchService {
     }
     @Transactional
     public String generateShareToken(Actor actor,long id) {
+        mediaRepo.lockMutations();
         Batch b=ownedBatch(actor,id); b.setShareToken(randomCode(32)); b.setUpdatedAt(Instant.now());
         batchRepo.save(b);
         return frontendUrl+"/batches/"+b.getPublicCode()+"?token="+b.getShareToken();
     }
     @Transactional
     public void revokeShareToken(Actor actor,long id) {
+        mediaRepo.lockMutations();
         Batch b=ownedBatch(actor,id); b.setShareToken(null); b.setUpdatedAt(Instant.now()); batchRepo.save(b);
     }
     public byte[] generatePublicQr(String code) throws Exception {
@@ -180,6 +190,7 @@ public class BatchService {
     /** PUT /api/artisan/batches/{id}/milestones — thay toàn bộ mốc */
     @Transactional
     public void updateMilestones(Actor actor, long batchId, List<MilestoneInput> inputs) {
+        mediaRepo.lockMutations();
         var batch = ownedBatch(actor, batchId);
 
         for (MilestoneInput input : inputs) {
@@ -220,6 +231,16 @@ public class BatchService {
 
     /** Chỉ bật cho luồng chủ xưởng đã qua ownedBatch/validateProduct. */
     private BatchDetailResponse toDetail(Batch batch, boolean ownerView) {
+        return toDetail(batch,ownerView,null);
+    }
+    private List<MediaResponse> sharedImages(List<MediaResponse> images,Batch batch,String token) {
+        if(!"PRIVATE".equals(batch.getVisibility()) || token==null) return images;
+        String query="?batch="+java.net.URLEncoder.encode(batch.getPublicCode(),java.nio.charset.StandardCharsets.UTF_8)
+                +"&token="+java.net.URLEncoder.encode(token,java.nio.charset.StandardCharsets.UTF_8);
+        return images.stream().map(i -> new MediaResponse(i.id(),i.thumbUrl()+query,i.mediumUrl()+query,
+                i.largeUrl()+query,i.width(),i.height())).toList();
+    }
+    private BatchDetailResponse toDetail(Batch batch, boolean ownerView,String shareToken) {
         // 1. Thông tin sản phẩm
         Product product = productRepo.findById(batch.getProductId())
                 .orElse(null);
@@ -269,7 +290,7 @@ public class BatchService {
                                 .map(ProcessStep::getName).orElse(null);
                     }
                     List<MediaResponse> mImages =
-                            mediaRepo.findByEntity("BATCH_MILESTONE", m.getId(), baseUrl);
+                            sharedImages(mediaRepo.findByEntity("BATCH_MILESTONE", m.getId(), baseUrl),batch,shareToken);
                     return new MilestoneResponse(
                             m.getId(), m.getTitle(), m.getNote(),
                             m.getHappenedOn(), m.getProcessStepId(), stepName, mImages);
@@ -277,7 +298,7 @@ public class BatchService {
                 .toList();
 
         // 4. Ảnh lô
-        List<MediaResponse> images = mediaRepo.findByEntity("BATCH", batch.getId(), baseUrl);
+        List<MediaResponse> images = sharedImages(mediaRepo.findByEntity("BATCH", batch.getId(), baseUrl),batch,shareToken);
 
         // 5. Giá nội bộ chỉ ở luồng quản lý; các đối tượng public lồng nhau giữ quy tắc cũ.
         var price = ownerView || Boolean.TRUE.equals(batch.getPriceVisible())
