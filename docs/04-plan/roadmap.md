@@ -21,24 +21,25 @@ Chưa chạy được build/HTTP trong phiên; xem testing.md.
 | Ưu tiên | Hạng mục | Căn cứ | Việc cần làm | Phụ thuộc | Nghiệm thu |
 |---|---|---|---|---|---|
 | P0 đã sửa | Đọc lại giá quản lý | FR-PROD-01, phần giá FR-BATCH-01 | Mapper theo ngữ cảnh đã sửa; cần HTTP test | Không đổi DB | 37 service checks đạt; public vẫn null |
-| P1 | Gate email trước mua sỉ | FR-AUTH-04; Q-39 đã chốt; ADR-0005 | Kiểm verified ở create và send; test draft cũ | Q-39 đã chốt; chuẩn bị Buyer test verified | Chưa verify 403, đã verify tạo/gửi được |
+| Đã triển khai, chờ test | Gate email trước mua sỉ | FR-AUTH-04; Q-39 đã chốt; ADR-0005 | Kiểm verified ở create và send; test draft cũ | Q-39 đã chốt; chuẩn bị Buyer test verified | Chưa verify 403, đã verify tạo/gửi được |
 | P2 | Giữ liên kết công đoạn và mốc | Đề xuất giữ liên kết lịch sử; SET NULL là hành vi DDL hiện có | Giữ ID ổn định khi sửa hoặc snapshot theo quyết định nhóm | Chọn yêu cầu giữ lịch sử, thêm migration mới nếu cần | Sửa công đoạn không làm mốc mất liên kết ngoài ý muốn |
 | P1 | Tìm tên xưởng và sản phẩm, sort | FR-WS-06 P0; FR-PROD-04 P1 | DTO query whitelist, search predicate và phân trang | Index GIN tên sản phẩm đã có; đo EXPLAIN | Lọc kết hợp đúng, sort ổn định, input xấu 400 |
 | P1 | Ảnh tham khảo yêu cầu | FR-QUOTE-01 | DTO/link ảnh, kiểm Buyer owner và quyền Artisan | Migration V7+ nếu mở entity_type hoặc bảng nối | Upload→gắn→đọc đúng quyền, không lộ ảnh cho người khác |
 | P1 | Ẩn tin và rút xuất bản | FR-NEWS-01 | API/service set hidden; publish=false xử lý rõ | Schema hidden/published_at đã có | Ẩn khỏi public; Admin đọc/hiện lại được theo chính sách |
 | P1 | Dữ liệu xưởng cho xác minh Admin | FR-WS-04, roles-permissions | Response trạng thái duyệt và Admin đọc hồ sơ | Chốt field/endpoint không lộ giao dịch | Admin đủ dữ liệu duyệt; người sai vai trò 403 |
 | P1 | Giá trị partnerNote và câu chuyện lô | FR-BATCH-01/02/08 | DTO quản lý trả partnerNote; landing trả dữ liệu chuyện hộ | Schema đã có | Tạo→đọc→sửa không mất note; landing trả familyHistory cần thiết |
-| P1 | Bảo mật media và quyền Admin lô riêng | NFR-SEC-03; ma trận quyền; Q-40 | Chốt ảnh private; API/đường phục vụ phù hợp; admin read riêng | Q-40; không bật toàn bộ quyền Admin vào Artisan | Không bypass owner; ảnh riêng bị chặn nếu chính sách yêu cầu |
+| Đã triển khai, chờ test trước public VPS | Bảo vệ byte ảnh private | NFR-SEC-03, Q-40/ADR-0006 | Kiểm media từng request, không có static bypass, kiểm token/thu hồi và mọi biến thể | Đọc lại đường media/cache hiện có; migration mới nếu cần | URL biết trước, sai chủ/token, token thu hồi đều không đọc được; chủ/token hợp lệ đọc đúng phạm vi |
+| Đã triển khai, chờ test | Quyền Admin đọc lô riêng | Ma trận quyền hiện có | Endpoint đọc kiểm duyệt riêng, không trao quyền giao dịch | Không bật toàn bộ quyền Admin vào Artisan | Admin đọc đúng phạm vi; không sửa thay chủ |
 | P2 | WebP tùy chọn | Q-21/ADR-0005: BTL JPEG/PNG | Chỉ thêm codec nếu được giao sau; không chặn nghiệm thu JPEG/PNG | Kiểm tài nguyên/codec | Hợp đồng, mã và test đồng nhất |
 | P1 | Loại N+1 endpoint danh sách | NFR-PERF-02 | Batch ảnh/lịch theo ids, projection và đo SQL | Seed DB thử | Số query không tăng tuyến tính theo số item |
 | P1 | Kiểm chứng vận hành DB và CI | NFR-OPS-01..04; NFR-DATA-01 | CI DB riêng/HTTP suite; SMTP env; migration/backup/restore; domain HTTPS | JDK đầy đủ, Maven deps, PostgreSQL, hạ tầng thử | Build/test có log mới; restore DB+ảnh được; không gửi email thật trong CI |
-| P2 | Trạng thái giao thư và chẩn đoán OTP | Quan sát OtpService catch; cải thiện trải nghiệm | Phân biệt accountCreated/mailDelivery; after-commit/retry nếu chọn | Thiết kế phản hồi gửi lỗi | SMTP giả lập lỗi có kết quả rõ; không log OTP/secret |
-| P1 | Giới hạn gửi/thử OTP | Q-39/ADR-0005 đã chốt | 60 giây/lần gửi, 5 lần/giờ/tài khoản, 5 lần sai/mã; kiểm request song song | Lưu ngưỡng nguyên tử, migration mới nếu cần | Vượt ngưỡng bị chặn, không lách bằng resend |
+| Đã triển khai, chờ test | Trạng thái giao thư và chẩn đoán OTP | Quan sát OtpService catch; cải thiện trải nghiệm | Phân biệt accountCreated/mailDelivery; after-commit/retry nếu chọn | Thiết kế phản hồi gửi lỗi | SMTP giả lập lỗi có kết quả rõ; không log OTP/secret |
+| Đã triển khai, chờ test | Giới hạn gửi/thử OTP | Q-39/ADR-0005 đã chốt | 60 giây/lần gửi, 5 lần/giờ/tài khoản, 5 lần sai/mã; kiểm request song song | Lưu ngưỡng nguyên tử, migration mới nếu cần | Vượt ngưỡng bị chặn, không lách bằng resend |
 | P1 | Lịch xưởng chi tiết | Q-29/ADR-0005 | Nhiều khung/thứ, giờ ngoại lệ theo ngày, API quản lý, sửa openNow | Migration mới sau V6, dữ liệu cũ | Kiểm đầu/cuối khoảng, ngày nghỉ và thay giờ, xưởng không nhận khách |
 | P2 | API danh sách ngày nghỉ và trả ID | Hỗ trợ WS-05 quản lý lịch | GET closures owner; POST RETURNING | Bảng/unique đã có | Không cần truy DB để xóa; xóa chéo 404 |
 | P2 | Đổi mật khẩu và báo cáo vi phạm | FR-AUTH-06, FR-ADMIN-04 đều P2 | API/DTO/test; reports schema nếu làm | Sau luồng chính | Quyền và luồng đầy đủ; không nhầm hide với report |
 
-Cả nhóm: họp lần 2 chốt các câu 🔴 còn mở (xem M0).
+Các Q kỹ thuật còn lại đã chốt tại ADR-0006; ngày bảo vệ thực tế cần bổ sung khi có, không chặn triển khai.
 
 ## Giai đoạn
 
@@ -47,14 +48,15 @@ Cả nhóm: họp lần 2 chốt các câu 🔴 còn mở (xem M0).
 - [ ] Nhóm đọc và duyệt `01-requirements/`, đặc biệt bảng lệch đề gốc/đặc tả trong `overview.md`.
 - [x] Họp nhóm lần 1 (2026-11-10): đã chốt 18 câu nghiệp vụ (nhóm A và phần lớn nhóm B).
 - [x] 2026-11-30: chốt Q-13, Q-17, Q-20, Q-21, Q-23, Q-25, Q-29, Q-35, Q-38, Q-39 — ADR-0005.
-- [ ] Các Q còn lại không tự động đóng, gồm Q-16, Q-26 và Q-40.
+- [x] 2026-12-02: Q-16/22/24/26/27/28/34/36/37/40 đã có quyết định — ADR-0006.
+- [ ] Bổ sung ngày nộp/bảo vệ thực tế cho Q-26; dùng G1–G5 trước khi có ngày.
 - [ ] Gửi giảng viên các điểm nhóm làm khác/diễn giải đề gốc §4.1–4.2 (bản nháp tin nhắn có sẵn trong `open-questions.md`).
-- [ ] Duyệt `conventions.md`, `git-workflow.md` (Q-27, Q-28).
+- [x] Chốt Q-27/Q-28 tại ADR-0006: review PR, merge commit khi được yêu cầu; không tự Git ghi dữ liệu.
 - [ ] Wireframe 5 màn hình trọng điểm (`02-design/ui-ux.md`).
 
 ## Điều kiện tiếp tục sau khi chốt
 
-Tám câu hỏi đã có quyết định tại ADR-0005. Không dùng danh sách chờ quyết định ngày 10/11 để chặn lại tag, OTP, QR, media hoặc VPS. Hiện trạng mã và việc thiếu theo bảng ưu tiên phía trên; lịch nâng cao, gate email và giới hạn OTP chưa được cài đặt bởi bản tài liệu này. Q-40 vẫn cần xử lý trước khi thiết kế bảo vệ byte ảnh riêng tư.
+Tám câu hỏi đã có quyết định tại ADR-0005. Không dùng danh sách chờ quyết định ngày 10/11 để chặn lại tag, OTP, QR, media hoặc VPS. Hiện trạng mã và việc thiếu theo bảng ưu tiên phía trên; lịch nâng cao, gate email và giới hạn OTP chưa được cài đặt bởi bản tài liệu này. Q-40 đã chốt bảo vệ cả byte ảnh tại ADR-0006; triển khai còn cần kiểm quyền, static serving, cache và tình huống thu hồi.
 
 ### M1 — Nền tảng dùng chung (chặn mọi việc khác; làm trước khi chia song song)
 
@@ -97,3 +99,23 @@ Q-35 đã chốt thứ tự hoãn tại ADR-0005; không xóa chức năng đã 
 ## Điểm tiếp tục sau bản vá giá
 
 Chạy Postman P0 trên DB test, rồi làm P1 theo bảng. Gate email theo Q-39 đã chốt, search/sort, ảnh RFQ và ẩn tin chưa được triển khai trong gói P0. Không tự đánh dấu P1 hoàn tất.
+
+## Mốc nghiệm thu Q-26
+
+Theo ADR-0006: G1 quyền dữ liệu/P0 → G2 OTP và lịch → G3 tích hợp A/B/C + P1 → G4 vận hành/kiểm thử → G5 đóng băng/demo. Có ngày bảo vệ T thì mục tiêu đóng băng T−7 ngày; hiện chưa có T. Đây là thứ tự công việc, không phải cam kết thời lượng.
+
+## Thứ tự có hiệu lực sau chỉ đạo mới ngày 2026-12-02
+
+Theo ADR-0007, ưu tiên hoàn thiện chức năng rồi mới kiểm thử tổng thể/sửa lỗi. Trong lúc triển khai vẫn kiểm biên dịch, migration bị ảnh hưởng khi môi trường cho phép; không tự đánh dấu test đạt.
+
+1. Tài khoản/phân quyền/OTP — mã bước 1 đã bổ sung, chờ kiểm thử.
+2. Media và ảnh riêng tư — bước 2 đã bổ sung mã/V8, chưa kiểm thử tổng thể.
+3. Hồ sơ và lịch xưởng.
+4. Sản phẩm và tra cứu.
+5. Lô, mốc, truy xuất, QR.
+6. RFQ/báo giá, trạng thái và đồng thời.
+7. Quản trị/tin tức/trang chủ.
+8. Kiểm thử tổng thể, sửa lỗi, rà DB/hiệu năng.
+9. VPS/CI/SMTP thật, backup/restore và bàn giao.
+
+Bảng ưu tiên cũ vẫn mô tả rủi ro/phần thiếu; không còn yêu cầu hoàn thành HTTP P0 trước khi viết chức năng khác. Lỗi chặn build hoặc toàn vẹn ở phần đang làm vẫn phải xử lý; bảo mật ảnh private vẫn là điều kiện trước public VPS.

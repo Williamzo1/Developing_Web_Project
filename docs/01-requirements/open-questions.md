@@ -12,7 +12,11 @@
 
 ## Quyết định bổ sung ngày 2026-11-30
 
-Mười mã Q liên quan tám câu hỏi đã chốt tại [ADR-0005](../decisions/0005-chot-pham-vi-backend-m2.md). Các gợi ý cũ dưới mỗi câu được giữ để tra cứu; dòng Nhóm chốt mới là quyết định có hiệu lực. Chốt thiết kế không đồng nghĩa mã đã đáp ứng. AI không tự commit, push hoặc merge; chỉ thực hiện khi người dùng yêu cầu. Các Q ngoài nhóm này chưa tự động được đóng.
+Mười mã Q liên quan tám câu hỏi đã chốt tại [ADR-0005](../decisions/0005-chot-pham-vi-backend-m2.md). Các gợi ý cũ dưới mỗi câu được giữ để tra cứu; dòng Nhóm chốt mới là quyết định có hiệu lực. Chốt thiết kế không đồng nghĩa mã đã đáp ứng. AI không tự commit, push hoặc merge; chỉ thực hiện khi người dùng yêu cầu. Các Q ngoài nhóm này được chốt tiếp tại ADR-0006 ngày 2026-12-02; nội dung phần này ghi nhận lịch sử ngày 30/11.
+
+## Kết luận ngày 2026-12-02
+
+Nhóm đã ủy quyền ChatGPT tự quyết phương án phù hợp. Q-16/22/24/26/27/28/34/36/37/40 có quyết định tại [ADR-0006](../decisions/0006-chot-cac-quyet-dinh-con-lai.md). Q-26 đã chốt cách lập mốc nhưng chưa có ngày nộp/bảo vệ thực tế. Không cần xác nhận lại các lựa chọn kỹ thuật; không đánh đồng chốt với đã triển khai. Gợi ý lịch sử giữ để tra cứu; quyết định mới nhất có hiệu lực.
 
 ## Đề xuất thứ tự bàn
 
@@ -43,27 +47,27 @@ Mười mã Q liên quan tám câu hỏi đã chốt tại [ADR-0005](../decisio
 | Q-31 | Sửa/rút/từ chối báo giá | B | 🟡 | Hộ sửa được báo giá | Đã chốt |
 | Q-32 | Kiểm duyệt nội dung trước hay sau | B | 🟡 | Hậu kiểm | Đã chốt |
 | Q-33 | Hộ tự đăng ký hay Admin cấp | B | 🟡 | Admin cấp | Đã chốt |
-| Q-34 | Ai quản lý phân loại | B | 🟢 | Seed cố định | Mở |
+| Q-34 | Ai quản lý phân loại | B | 🟢 | Seed cố định | Đã chốt |
 | Q-35 | Cắt gì khi thiếu thời gian | B | 🟡 | Danh sách cắt theo thứ tự | Đã chốt |
-| Q-37 | Có chức năng bình luận không | B | 🟡 | Không làm | Mở |
+| Q-37 | Có chức năng bình luận không | B | 🟡 | Không làm | Đã chốt |
 | Q-38 | Tổ chức tag sản phẩm thế nào | B | 🔴 | Danh sách tag do Admin quản lý, nhiều tag mỗi sản phẩm | Đã chốt |
 | Q-13 | Lưu ảnh ở đâu | C | 🔴 | Đĩa cục bộ qua volume, sau interface | Đã chốt |
-| Q-16 | Giữ token DB hay đổi JWT | C | 🔴 | Giữ token DB | Mở |
+| Q-16 | Giữ token DB hay đổi JWT | C | 🔴 | Giữ token DB | Đã chốt |
 | Q-17 | Cấu trúc gói backend | C | 🔴 | Giữ theo lớp | Đã chốt |
 | Q-19 | Lấy dữ liệu ở frontend | C | 🔴 | Hook tự viết + client chung | Đã chốt |
 | Q-20 | Sinh QR ở backend hay frontend | C | 🟡 | Backend trả PNG | Đã chốt |
 | Q-21 | Resize ảnh: thư viện, kích thước, giới hạn | C | 🟡 | Thumbnailator, 3 cỡ, JPEG | Đã chốt |
-| Q-22 | Công cụ kiểm thử | C | 🟡 | Python cho HTTP + JUnit cho logic | Mở |
+| Q-22 | Công cụ kiểm thử | C | 🟡 | Python cho HTTP + JUnit cho logic | Đã chốt |
 | Q-23 | Phương án demo/triển khai | C | 🔴 | Triển khai Internet là bắt buộc (Q-09); chọn nơi đặt máy chủ | Đã chốt |
-| Q-40 | Phạm vi bảo mật ảnh của lô riêng tư | C | 🔴 | URL media hiện công khai; cần chốt bảo vệ byte ảnh | Mở |
+| Q-40 | Phạm vi bảo mật ảnh của lô riêng tư | C | 🔴 | Bảo vệ cả byte ảnh, kiểm quyền/share token từng request | Đã chốt |
 | Q-39 | Xác thực email và SĐT bằng cách nào | C | 🔴 | Email bằng mã OTP; SĐT chỉ kiểm định dạng | Đã chốt |
 | Q-18 | CSS thuần hay thư viện UI | D | 🔴 | CSS thuần + CSS Modules | Đã chốt |
-| Q-24 | Nguồn ảnh và dữ liệu demo | D | 🟡 | Ảnh giấy phép tự do, ghi nguồn | Mở |
-| Q-36 | Ngôn ngữ giao diện | D | 🟢 | Chỉ tiếng Việt | Mở |
+| Q-24 | Nguồn ảnh và dữ liệu demo | D | 🟡 | Ảnh giấy phép tự do, ghi nguồn | Đã chốt |
+| Q-36 | Ngôn ngữ giao diện | D | 🟢 | Chỉ tiếng Việt | Đã chốt |
 | Q-25 | Chia việc theo tính năng | E | 🔴 | Ba luồng A/B/C | Đã chốt |
-| Q-26 | Mốc thời gian | E | 🔴 | Đếm ngược từ ngày thi | Mở |
-| Q-27 | Review và merge | E | 🟡 | PR + 1 review, squash | Mở |
-| Q-28 | Cách dùng AI trong nhóm | E | 🟡 | Một phiên một FR, người giao đọc diff | Mở |
+| Q-26 | Mốc thời gian | E | 🔴 | Đếm ngược từ ngày thi | Chốt mốc; thiếu ngày thực tế |
+| Q-27 | Review và merge | E | 🟡 | PR + 1 review, squash | Đã chốt |
+| Q-28 | Cách dùng AI trong nhóm | E | 🟡 | Một phiên một FR, người giao đọc diff | Đã chốt |
 
 ---
 
@@ -207,7 +211,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 ### Q-34 🟢 Ai quản lý danh sách phân loại?
 
 - **Gợi ý:** Seed cố định cho gốm (cốc chén, bình lọ, đĩa bát, tượng trang trí, đồ thờ, quà tặng theo đơn…). Admin thêm/sửa là P2.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Categories là danh mục seed cố định trong BTL; không bổ sung Admin CRUD category ở giai đoạn này. Admin CRUD tag theo Q-38 vẫn bắt buộc trong phạm vi đã chốt. Không xóa API category đang có; chỉ không mở rộng thêm CRUD. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
 
 ### Q-35 🟡 Thiếu thời gian thì cắt gì trước?
 
@@ -229,7 +233,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 - **Bối cảnh:** Kết quả Q-01 ghi khách chưa đăng nhập "không được comment". Đề gốc và đặc tả không có chức năng bình luận nào.
 - **Phương án:** (a) Không làm bình luận; câu ở Q-01 chỉ mang nghĩa "khách không tương tác được". (b) Người đã đăng nhập bình luận được trên sản phẩm/lô/tin tức.
 - **Gợi ý:** (a). Bình luận kéo theo kiểm duyệt, báo cáo vi phạm, chống spam — không được chấm. Nếu muốn tăng cảm giác "có người dùng thật" thì luồng yêu cầu/báo giá và tin tức đã đủ.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Không triển khai bình luận. Không thêm bảng/API kiểm duyệt bình luận; tập trung triển lãm, truy xuất, bản đồ và báo giá. Quyết định này không xóa yêu cầu báo cáo vi phạm đã có trong thứ tự ưu tiên Q-35. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
 
 ---
 
@@ -248,7 +252,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 
 - **Bối cảnh:** Mã đang dùng token ngẫu nhiên, DB lưu mã băm. Bản đánh giá v0 trong ghi chú nhóm gợi ý JWT.
 - **Gợi ý:** Giữ nguyên. Đang chạy, có test, đăng xuất và khóa hộ có hiệu lực ngay. JWT không đem lại gì ở quy mô này mà phải viết lại. Chi tiết: ADR-0002.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Giữ token ngẫu nhiên hiện tại, chỉ lưu mã băm và thời hạn trong account_sessions; logout thu hồi phiên. Không chuyển JWT hoặc viết lại cơ chế xác thực. Khóa tài khoản phải được kiểm ở request tiếp theo; đây là tiêu chí cần kiểm thử, không suy ra từ loại token. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
 
 ### Q-17 🔴 Backend chia gói theo lớp hay theo module?
 
@@ -287,7 +291,7 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 
 - **Phương án:** (a) Tiếp tục script Python gọi HTTP (đang có `phase02.py`). (b) Chuyển hết sang JUnit + Spring test. (c) Cả hai: Python cho phân quyền/luồng đầu-cuối, JUnit cho logic thuần (bảng chuyển trạng thái, tính giờ mở cửa).
 - **Gợi ý:** (c). Script Python đã có nền, viết nhanh, kiểm được cả ca hai request song song. Mỗi module một file `backend/tests/<module>.py`.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Python cho kiểm thử HTTP đầu-cuối, phân quyền, sai chủ sở hữu và thao tác song song; JUnit cho logic thuần/state machine/lịch mở cửa. Kiểm tích hợp PostgreSQL riêng cho Flyway, repository, transaction và khóa. Không dùng H2 để kết luận khóa/constraint PostgreSQL đúng. CI dùng DB và email giả lập, không gửi thư thật. Giữ test đang có, không chuyển toàn bộ sang framework mới. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
 
 ### Q-23 🟡 Demo và triển khai theo phương án nào?
 
@@ -312,12 +316,12 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 - **Bối cảnh:** Hiện chỉ có 3 ảnh SVG minh họa. Giao diện image-centric cần ảnh thật, chất lượng tốt.
 - **Gợi ý:** Ưu tiên ảnh tự chụp (đi Bát Tràng một buổi nếu được) hoặc ảnh giấy phép tự do (Wikimedia Commons, Unsplash, Pexels), ghi nguồn trong một file danh sách. **Cập nhật 2026-11-10 (chỉ dẫn chung của nhóm):** dữ liệu phải trông như có người dùng thật — nhóm tự tạo tài khoản Admin/Buyer/hộ và thao tác qua giao diện trên bản đã triển khai (đăng bài, tạo lô, gửi yêu cầu, chào giá). Vì vậy seed chỉ nên là bộ khung tối thiểu; phần còn lại nhập tay qua web và **sao lưu** để không mất. Mục tiêu: 6–8 hộ có tọa độ thật ở Bát Tràng, 60–100 sản phẩm thật + sinh thêm để đủ vài trăm cho bài toán hiệu năng, 4–5 lô có mốc sản xuất, 5–6 tin tức, vài yêu cầu ở các trạng thái khác nhau. Giao một người phụ trách.
 - **Cập nhật 2026-11-24:** Đã lọc 189 ảnh ứng viên (98 từ Wikimedia Commons, 91 từ Flickr qua Openverse; 99 ảnh sản phẩm) cho 6 hộ giả lập và 3 loại sản phẩm (bình lọ chum chậu · ấm chén bát đĩa · tượng & trang trí) — xem `04-plan/demo-image-sources.md`. **Đề xuất**, chưa nhập vào hệ thống. Nhóm chốt: giả định ảnh do các hộ tự chuẩn bị; không cần ghi nguồn ảnh trong hệ thống hay trên web. Còn mở: thêm phân loại thứ 3, bổ sung ảnh để đủ số lượng.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Seed bộ khung và tài khoản thử; mục tiêu dữ liệu demo theo tài liệu hiện có: 6–8 xưởng, 60–100 sản phẩm, 4–5 lô, 5–6 tin và yêu cầu/báo giá ở các trạng thái; bộ hiệu năng riêng ít nhất 300 sản phẩm. Dùng ảnh nhóm có quyền sử dụng, ưu tiên tự chụp hoặc giấy phép cho phép; lưu bằng chứng nguồn/giấy phép trong tài liệu nội bộ, không bắt buộc thêm màn hình ghi nguồn ngoài điều kiện giấy phép. Xưởng giả lập phải ghi rõ là dữ liệu demo; không trình bày tọa độ giả là địa chỉ thật. Mỗi thành viên chuẩn bị dữ liệu của luồng mình, dùng chung quy tắc định danh; sao lưu DB và ảnh sau khi nhập. Không tự gán thêm một người phụ trách chung. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
 
 ### Q-36 🟢 Giao diện chỉ tiếng Việt?
 
 - **Gợi ý:** Chỉ tiếng Việt. Đa ngôn ngữ không được yêu cầu.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Chỉ tiếng Việt cho giao diện, thông báo lỗi và báo cáo BTL. Giữ định danh mã/API và thuật ngữ kỹ thuật tiếng Anh. Không thêm hệ thống đa ngôn ngữ. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
 
 ---
 
@@ -337,21 +341,21 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 
 - **Bối cảnh:** Chưa rõ ngày thi vấn đáp; kế hoạch 8 tuần trong ghi chú nhóm chưa gắn ngày.
 - **Gợi ý:** Xác định ngày thi rồi đếm ngược: đóng băng tính năng trước thi 1 tuần (chỉ sửa lỗi, seed, tập demo); M2 xong trước đó 1 tuần; M1 gói trong 1 tuần kể từ khi chốt tài liệu. Điền ngày cụ thể vào `04-plan/roadmap.md`.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Chốt thứ tự theo mốc nghiệm thu: G1 kiểm HTTP P0 và khóa rò rỉ dữ liệu; G2 hoàn thiện email/OTP và lịch; G3 tích hợp A/B/C và P1 bắt buộc; G4 kiểm thử toàn hệ thống, VPS và khôi phục; G5 đóng băng tính năng, chỉ sửa lỗi và tập demo. Khi có ngày bảo vệ T, mục tiêu đóng băng tại T−7 ngày; không có T thì tiếp tục theo G1→G5, không dừng triển khai hoặc tự bịa deadline. Ngày lịch thực tế là dữ liệu còn thiếu, không phải quyết định kỹ thuật còn mở. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
 
 ### Q-27 🟡 Quy trình review và merge?
 
 - **Gợi ý:** Mỗi việc một nhánh + PR vào `master`; cần một người khác xem; squash merge; bật bảo vệ nhánh `master` trên GitHub. PR nhỏ (dưới vài trăm dòng) để review kịp. Ai thêm migration thì báo số trong nhóm chat để tránh trùng. Chi tiết: `03-engineering/git-workflow.md`.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Một nhánh cho một chức năng, PR có ít nhất một thành viên khác review. Với luồng backend Spring đang dùng, nhánh tích hợp là backend_v1; trước thao tác phải kiểm tra repo/nhánh đích thực tế. Dùng merge commit sau review để giữ các commit theo chức năng và lịch sử merge hiện có; không tự squash/rebase/force-push. Không tạo master chỉ vì gợi ý cũ nhắc tới. Số migration mới được phối hợp trước khi tạo; không sửa migration đã áp dụng. Mọi thao tác Git ghi dữ liệu chỉ khi người dùng yêu cầu. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
 
 ### Q-28 🟡 Dùng AI trong nhóm theo quy tắc nào?
 
 - **Gợi ý:** Cả nhóm dùng chung `AGENTS.md` và `docs/` làm ngữ cảnh. Mỗi phiên AI làm một FR hoặc một nhóm FR cùng module, trên nhánh riêng. Người giao việc đọc toàn bộ diff trước khi mở PR và phải giải thích được mã đó khi vấn đáp. AI không tự commit/push. Tài liệu lệch mã thì sửa ngay trong PR đó.
-- **Nhóm chốt:** _chưa_
+- **Nhóm chốt:** Dùng chung AGENTS.md, requirements, ADR, status và checkpoint. Mỗi phiên xử lý một chức năng hoặc một mốc kiểm chứng được; đọc mã thực tế, không tự đánh dấu xong từ tài liệu. Dừng ở checkpoint rõ khi bị chặn: base nguồn, file đã đổi, lệnh/kết quả thật, phần còn lại và bước tiếp. Chỉ hỏi khi thiếu dữ liệu thực tế hoặc thay đổi phạm vi đã chốt; chủ động quyết chi tiết có thể đảo ngược trong phạm vi. Không tự add/commit/push/merge hoặc gửi thông điệp cho người khác. Người nhận bàn giao review diff và phải giải thích được mã khi bảo vệ. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
 
 ## Q-40 — Phạm vi bảo mật ảnh của lô riêng tư
 
-- Bằng chứng rà soát 30/11/2026: BatchService kiểm share token cho JSON/QR của lô; SecurityConfig cho GET/HEAD /media/** công khai. URL UUID khó đoán không thay thế phân quyền.
-- Cần làm rõ NFR-SEC-03 có yêu cầu bảo vệ cả byte ảnh của lô PRIVATE khi người khác đã biết URL hay chỉ bảo vệ trang/API lô.
-- Đề xuất, chưa chốt: bảo vệ ảnh private bằng đường có quyền hoặc URL giới hạn; không đổi quyền ảnh public. Không sửa schema/mã ở lần rà soát tài liệu này.
-- Nhóm chốt: chưa có.
+- **Bằng chứng trước triển khai:** rà soát 30/11/2026 thấy JSON/QR có kiểm token nhưng GET/HEAD /media/** công khai. Cần kiểm tra lại mã mới trước khi sửa.
+- **Nhóm chốt:** Bảo vệ cả JSON/QR và byte ảnh riêng tư, gồm mọi biến thể ảnh, thumbnail và ảnh mốc lô. Người không có quyền dù biết URL vẫn không đọc được. Giữ share token hiện có của lô làm quyền đọc có thể thu hồi, kiểm lại trên từng request media; không chỉ dựa UUID hoặc URL đã ký sống lâu. Chủ sở hữu dùng phiên đăng nhập; người được chia sẻ dùng token còn hiệu lực đúng lô; Admin chỉ đọc theo quyền kiểm duyệt đã chốt, không có quyền giao dịch thay Buyer/Artisan. Ảnh private lưu ngoài đường tĩnh công khai; Nginx không được alias/proxy tắt kiểm quyền. Response private dùng Cache-Control: private, no-store; token không được ghi access log. Ảnh chưa gắn dữ liệu chỉ chủ upload đọc được. Không cho cùng media ID gắn đồng thời dữ liệu công khai và lô PRIVATE; nếu cần tái sử dụng thì upload bản riêng. Bản đã công khai trước đây không thể được bảo đảm thu hồi các bản tải xuống/cache bên ngoài. Chuyển public sang private phải bảo đảm URL công khai cũ không còn truy cập nguồn, xóa cache do hệ thống quản lý; nếu không bảo đảm được thì chặn chuyển và yêu cầu ảnh mới. Bảo mật private là điều kiện nghiệm thu trước public VPS, không phải chức năng tùy chọn. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
+- **Triển khai:** lần này chỉ cập nhật tài liệu; chưa sửa media hoặc chứng minh quyền truy cập thực tế.
+

@@ -9,6 +9,22 @@ Ký hiệu: ✅ xong (API + giao diện) · 🟡 một phần · ⬜ chưa làm.
 
 Tám câu hỏi đã chốt tại [ADR-0005](../decisions/0005-chot-pham-vi-backend-m2.md). Đây là thay đổi tài liệu, không nâng trạng thái tính năng. Còn cần triển khai gate và giới hạn OTP, phản hồi gửi lỗi, nhiều khung giờ/ngày và giờ ngoại lệ ngày; VPS/SMTP thật vẫn cần kiểm chứng vận hành. Giữ các kết quả kiểm tra bản vá P0 bên dưới. Không thực hiện commit/push/merge.
 
+## Chốt các Q còn lại ngày 2026-12-02
+
+ADR-0006 đã chốt chính sách kỹ thuật và phối hợp; Q-26 còn thiếu ngày bảo vệ thực tế. Không sửa mã hoặc chạy lại build/HTTP/DB/SMTP ở phiên chốt này. Bảo vệ byte ảnh private chưa được đánh dấu hoàn thành; phải kiểm mã hiện tại và triển khai trước public VPS. Kết quả kiểm thử cũ bên dưới được giữ nguyên ngày/phạm vi, không phải kết quả mới.
+
+## Bước 1 tài khoản và OTP — 2026-12-02
+
+**Đã triển khai, chờ kiểm thử tổng thể.** Buyer đăng ký/login/logout/me; phản ánh SMTP SENT/FAILED; gate email tại create/send RFQ; cooldown/quota theo account và IP; 5 lần sai/mã; verify một lần, resend vô hiệu mã cũ; salt hash; V7 và dữ liệu profile /me. Giữ kiểm xưởng approved/unlocked ở login/session, không thêm chức năng khóa Buyer ngoài yêu cầu.
+
+Kiểm tra tối thiểu: 131 Java source hiện tại biên dịch bằng compiler module, source/target 17 trên OpenJDK 21. Maven offline package bị chặn do thiếu parent POM 4.1.2 trong cache. Chưa chạy ứng dụng/Flyway/HTTP/SMTP hoặc suite nghiệp vụ. Không nâng thành “đã kiểm thử đạt”. Theo chỉ đạo mới, hoàn thiện chức năng trước, kiểm thử tổng thể sau; xem ADR-0007 và step1-auth-otp.md.
+
+## Bước 2 Media/ảnh riêng tư — 2026-12-02
+
+**Đã triển khai, chờ kiểm thử tổng thể.** Bỏ static filesystem handler; GET/HEAD canonical và legacy đều qua kiểm quyền. Landing private cấp URL ảnh đúng lô/token, thu hồi được trên request tiếp theo; cache no-store và log không ghi query/Referer. Guard dùng chung chặn mixed scope và ảnh từng public chuyển private; cleanup queue/retry Admin, endpoint Admin đọc lô để kiểm duyệt. Nginx là thay đổi tích hợp backend, không sửa component frontend.
+
+V8 đã viết, chưa áp PostgreSQL. Biên dịch 135 main Java sources bằng source/target 17 trên runtime 21. Chưa chạy HTTP/DB/Nginx/concurrency/storage integration hoặc suite tổng thể. Không tuyên bố ảnh đã cache/tải trước đây bị thu hồi. Các kết quả lịch sử bên dưới giữ nguyên ngày/phạm vi.
+
 ## Tóm tắt
 
 ## Rà soát backend và database ngày 30/11/2026
@@ -42,7 +58,7 @@ Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và ch�
 
 | Module | Triển khai backend | Phần cần làm tiếp |
 |---|---|---|
-| AUTH | Một phần | OTP có mã/hash/expiry/resend/verify; SMTP lỗi vẫn trả thành công. Chưa gate verified email cho create/send mua sỉ; Q-39 chưa chốt SMS. |
+| AUTH | Đã triển khai trong phạm vi bước 1, chờ kiểm thử | Gate email, OTP salt/expiry/resend/quota/attempt/IP/delivery status và me bổ sung. Chưa kiểm HTTP/DB/SMTP; SMS ngoài phạm vi đã chốt. |
 | WS | Một phần | Hồ sơ/lịch/chứng nhận có đủ xử lý; chưa tìm tên, chưa GET closures/POST trả id, payload xác minh Admin còn thiếu. |
 | PROD | Một phần | CRUD/filter/tag/steps có; thiếu search/sort, P0 đã sửa owner đọc giá ẩn, HTTP/DB còn cần chạy. |
 | BATCH | Một phần | Lô/mốc/QR/private/share có; P0 đã sửa giá owner; partnerNote/familyHistory chưa trả đủ; không có Artisan DELETE lô. |
@@ -50,8 +66,8 @@ Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và ch�
 | MAP | Có API theo giả định | Ghim/detail/ghi tọa độ có; Q-29 còn mở, openNow và acceptsVisitors tách riêng, list openNow null. |
 | NEWS | Một phần | Có nháp/publish/update/delete; DELETE xóa vật lý, chưa có hide/unpublish. |
 | HOME / ADMIN | Đã có các luồng chính | Home/featured/stats/tag/provision/approve/lock/hide có; reports P2 chưa có, quyền Admin đọc lô riêng chưa có đường riêng. |
-| MEDIA | Đã triển khai JPEG/PNG | Có resize/ownership/cleanup; WebP chưa hỗ trợ theo NFR-SEC-04; phạm vi riêng tư ảnh cần Q-40. |
-| DB / OPS | Một phần kiểm chứng | 21 bảng/29 FK V1–V6; CI build/Compose/backup có; chưa chạy migration/validate/restore trong phiên, Compose thiếu SMTP env. |
+| MEDIA | Bước 2 đã triển khai, chờ test | JPEG/PNG resize, quyền byte ảnh/HEAD/legacy, token scoped/revoke, chống mixed scope, queue dọn tệp; V8 chưa chạy. WebP ngoài phạm vi BTL đã chốt. |
+| DB / OPS | Một phần kiểm chứng | Nền V1–V6 có 21 bảng/29 FK; V7 mới thêm IP events/OTP limits/email index, chưa chạy Flyway. CI/Compose/backup có; chưa kiểm vận hành, Compose chưa truyền SMTP env. |
 
 Các mục sau giữ nguyên thông tin frontend/tích hợp của bản trước; không dùng bảng này để kết luận backend chưa có API.
 

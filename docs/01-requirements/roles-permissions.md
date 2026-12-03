@@ -7,7 +7,7 @@
 | Vai trò | Cách có tài khoản | Ghi chú |
 |---|---|---|
 | Khách (guest) | Không cần | Xem toàn bộ nội dung công khai, quét QR. Không gửi yêu cầu/báo giá. |
-| `BUYER` | Tự đăng ký, xác thực email + SĐT (cách xác thực: Q-39) | Tạo yêu cầu mua sỉ, xem báo giá gửi cho mình. |
+| `BUYER` | Tự đăng ký, OTP email; SĐT kiểm định dạng (Q-39 đã chốt) | Tạo yêu cầu mua sỉ, xem báo giá gửi cho mình. |
 | `ARTISAN` | Admin cấp, phải được duyệt mới đăng nhập được (đã có trong mã) | Gắn đúng 1 xưởng. Chỉ thao tác trên dữ liệu của xưởng mình. |
 | `ADMIN` | Tạo sẵn bằng seed | Quản trị nền tảng; không tham gia giao dịch. |
 
@@ -46,4 +46,8 @@ Ký hiệu: ✔ được phép · ✖ không · "của mình" = chỉ bản ghi 
 
 ## Đối chiếu triển khai 30/11/2026
 
-Ma trận trên là yêu cầu/quyết định, không tự chứng minh đã cài. Thực tế POST /api/media cho mọi tài khoản đăng nhập, gồm Buyer, upload được; chỉ chủ ảnh xóa được kể cả Admin không xóa thay. Admin chưa có endpoint đọc chi tiết lô PRIVATE không cần share token, dù ma trận cho quyền kiểm duyệt. Chức năng report chưa có. Các chênh lệch phải được xử lý hoặc nhóm chốt lại, không tự đổi ma trận yêu cầu. Xác thực SĐT mới kiểm định dạng theo giả định Q-39.
+Ma trận trên là yêu cầu/quyết định, không tự chứng minh đã cài. Ở bản rà soát cũ POST /api/media cho mọi tài khoản đăng nhập, gồm Buyer, upload được; chỉ chủ ảnh xóa được kể cả Admin không xóa thay. Ở bản cũ Admin chưa có endpoint đọc chi tiết lô PRIVATE; bước 2 đã bổ sung /api/admin/batches/{id}, chờ kiểm thử. Chức năng report chưa có. Các chênh lệch phải được xử lý hoặc nhóm chốt lại, không tự đổi ma trận yêu cầu. SĐT chỉ kiểm định dạng theo Q-39 đã chốt.
+
+## Làm rõ quyền media ở bước 2 (2026-12-02)
+
+Giữ Buyer upload để chuẩn bị ảnh tham khảo RFQ theo FR-QUOTE-01, không coi upload là quyền public ảnh: orphan chỉ chủ đọc; chưa có liên kết RFQ trong schema hiện tại. Artisan/Admin upload như trước. Admin chỉ đọc ảnh đã gắn dữ liệu để kiểm duyệt, không mặc nhiên đọc orphan của người khác và không xóa ảnh thay chủ. Admin mới có GET lô, không thêm quyền ghi/giao dịch. Private share chỉ đúng lô còn hiệu lực, public eligibility theo trạng thái parent. Xem ADR-0008 và API contract; triển khai chưa được kiểm thử HTTP.

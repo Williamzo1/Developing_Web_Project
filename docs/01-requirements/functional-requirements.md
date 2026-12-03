@@ -117,3 +117,7 @@ Chi tiết trạng thái và khóa bản ghi: [../02-design/quote-state-machine.
 | FR-MEDIA-02 | Backend kiểm tra loại tệp và dung lượng, tạo các biến thể đã resize/nén (thumbnail, cỡ vừa, cỡ lớn). | P0 | ĐG 4.4 | Chốt |
 | FR-MEDIA-03 | Trang danh sách chỉ tải thumbnail; dùng lazy loading và kích thước ảnh cố định để không giật layout. | P0 | ĐG 4.4 | Chốt |
 | FR-MEDIA-04 | Sắp xếp lại, chọn ảnh bìa, xóa ảnh trong bộ ảnh. | P1 | N | Chốt |
+
+## Làm rõ các quyết định bổ sung (2026-12-02)
+
+[ADR-0006](../decisions/0006-chot-cac-quyet-dinh-con-lai.md) chốt: categories seed cố định, Admin CRUD tag giữ nguyên; không bổ sung bình luận hoặc đa ngôn ngữ. Liên kết riêng cho lô phải bảo vệ cả byte ảnh theo NFR-SEC-03. Không thêm mã FR mới cho chức năng bị loại khỏi phạm vi. Các yêu cầu còn lại giữ nguyên.

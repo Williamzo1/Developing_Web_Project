@@ -40,3 +40,9 @@ ADR đã chốt thì không sửa nội dung; muốn đổi thì viết ADR mớ
 | [0004](0004-backend-foundation.md) | Hợp đồng lỗi, validation, phân trang và cấu hình M1 backend | Đã áp dụng |
 
 | [0005](0005-chot-pham-vi-backend-m2.md) | Chốt backend M2: OTP, VPS, lịch, tag, thư viện và phân vai | Đã chốt |
+
+| [0006](0006-chot-cac-quyet-dinh-con-lai.md) | Token DB, bảo mật media riêng tư, kiểm thử, dữ liệu demo và cách làm việc | Đã chốt; ngày lịch chờ dữ liệu |
+
+| [0007](0007-uu-tien-trien-khai-chuc-nang.md) | Hoàn thiện chức năng trước, kiểm thử tổng thể sau | Đã chốt |
+
+| [0008](0008-media-access-and-file-lifecycle.md) | Quyền media theo ngữ cảnh, cache/token và vòng đời tệp | Đã triển khai, chờ kiểm thử |

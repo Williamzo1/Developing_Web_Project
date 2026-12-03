@@ -1,6 +1,6 @@
 # Mô hình dữ liệu
 
-## 1. Hiện trạng theo migration V1–V6
+## 1. Nền schema V1–V6 (V7 mới ở mục bổ sung cuối file)
 
 Đối chiếu ZIP (4) ngày 30/11/2026: **21 bảng nghiệp vụ, 29 REFERENCES/FK khai báo** (không tính Flyway history). Đây là đọc DDL, chưa thực thi migration/catalog hoặc Hibernate validate trong phiên này. Không dùng entity/tên bảng trong tài liệu cũ để giả định schema đã tồn tại.
 
@@ -90,8 +90,38 @@ JPA entity có cho Workshop/Product/Batch/BatchMilestone/ProcessStep/NewsPost/Qu
 
 ## 4. Việc tiếp theo
 
-Không sửa V1–V6. Mọi bổ sung (ảnh RFQ, báo cáo, giới hạn OTP nếu lưu DB, chính sách private media) cần migration mới khi thật sự đổi schema. Q-29/Q-38/Q-39 đã chốt tại ADR-0005; Q-40 còn mở. Lịch nhiều khung/ngoại lệ ngày và giới hạn OTP phải thiết kế migration mới khi cần; không chuyển proposal thành schema đang có.
+Không sửa V1–V6. Mọi bổ sung (ảnh RFQ, báo cáo, giới hạn OTP nếu lưu DB, chính sách private media) cần migration mới khi thật sự đổi schema. Q-29/Q-38/Q-39 đã chốt tại ADR-0005; Q-40 đã chốt tại ADR-0006. Giới hạn OTP đã có DDL V7 chưa chạy; lịch nhiều khung/ngoại lệ ngày cần migration tiếp theo; không chuyển proposal thành schema đang có.
 
 ## Mục tiêu thiết kế đã chốt, chưa phải hợp đồng/schema đang có
 
 Xem [ADR-0005](../decisions/0005-chot-pham-vi-backend-m2.md): OTP email thật, chặn Buyer chưa verified ở create/send RFQ; lịch nhiều khung theo thứ và ngoại lệ theo ngày; Admin CRUD tag; VPS/local MediaStorage, ZXing và Thumbnailator. Bản này không bổ sung endpoint, field hoặc migration. Thiết kế và triển khai phải cập nhật đồng thời contract/schema/test trước khi đánh dấu hoàn thành.
+
+## Quyết định bổ sung ADR-0006 (2026-12-02)
+
+Giữ token ngẫu nhiên lưu băm trong DB. Bảo vệ cả byte ảnh private, thumbnail và ảnh mốc bằng quyền chủ/share token còn hiệu lực; không để đường tĩnh công khai hoặc cache bypass. Không dùng chung media ID giữa dữ liệu public và lô private. Xem [ADR-0006](../decisions/0006-chot-cac-quyet-dinh-con-lai.md). Đây là mục tiêu cần triển khai; endpoint/DTO/schema hiện có không thay đổi trong bản tài liệu này. Nếu cần đổi DB, chỉ thêm migration mới sau khi đối chiếu nguồn thực tế.
+
+## V7 — email OTP, giới hạn và trạng thái gửi (2026-12-02)
+
+File mới: `backend/src/main/resources/db/migration/V7__email_otp_limits_and_delivery.sql`. V1–V6 giữ nguyên checksum. DDL đã viết, chưa chạy trên PostgreSQL ở phiên này.
+
+- email_otps thêm otp_salt VARCHAR(32), failed_attempts SMALLINT CHECK 0..5, delivery_status CHECK PENDING/SENT/FAILED; hash mới là SHA-256(salt + ':' + otp).
+- UNIQUE một OTP chưa dùng/account/purpose; index account/purpose/created_at/id cho latest, cooldown và quota giờ.
+- Migration vô hiệu OTP cũ chưa dùng trước khi tạo unique index. Người dùng chưa verify phải yêu cầu mã mới; tài khoản không bị xóa.
+- UNIQUE index accounts(lower(email)) cho email khác hoa/thường. Nếu dữ liệu cũ trùng, migration dừng; không tự gộp/xóa account. Chạy preflight trước.
+- auth_otp_ip_events: id identity PK, ip_hash CHAR(64), operation CHECK SEND/VERIFY, created_at TIMESTAMPTZ. Index (ip_hash,operation,created_at), created_at để đếm/dọn. Chỉ lưu băm IP, dọn bản ghi quá 24 giờ khi có permit mới.
+- PostgreSQL advisory transaction lock theo operation+ip_hash bảo vệ quota IP. SELECT accounts FOR UPDATE bảo vệ phát/verify OTP cho cùng Buyer; thời gian lấy clock_timestamp() từ DB. Consume OTP và markEmailVerified cùng transaction.
+- Counter nhập sai được commit trước khi ném ApiException ngoài transaction. SMTP nằm ngoài transaction; reserve PENDING đã commit, gửi thư, rồi chốt SENT/FAILED. Nếu process chết giữa các bước, có thể resend sau cooldown; không tuyên bố có outbox/retry worker.
+- Không có entity JPA email_otps; repository JDBC là nguồn truy vấn. Không đổi account_sessions hoặc token format.
+
+## V8 — Media privacy và hàng đợi dọn tệp (2026-12-02)
+
+`backend/src/main/resources/db/migration/V8__media_privacy_and_cleanup.sql`; không sửa V1–V7.
+
+- media.ever_public BOOLEAN NOT NULL DEFAULT FALSE, backfill TRUE cho toàn bộ media cũ vì URL tĩnh trước đây công khai. Sticky khi gắn vào nội dung public-class; không reset khi unlink/ẩn.
+- Unique index riêng path_thumb/path_medium/path_large; preflight kiểm cả trùng chéo cột để tránh lookup mơ hồ. Lookup legacy thấy nhiều hơn một row sẽ fail closed.
+- media_file_deletions(storage_key PK, created_at, attempts CHECK>=0, last_attempt_at). Không FK tới media để còn dọn sau khi xóa row/rollback upload. Queue commit cùng delete DB; file chỉ xóa sau commit; rollback upload dọn file qua synchronization và transaction riêng. API Admin thử lại queue.
+- MediaRepository.uses truy vấn 7 loại media_links và workshops.cover_media_id, join parent để lấy visibility/hidden/approved/locked/published. Polymorphic entity_id vẫn không có FK tới từng parent; không tuyên bố V8 đã thêm FK này.
+- Ràng buộc không dùng chung scope và lịch sử ever_public được service/repository giữ dưới global advisory transaction lock 8643200261202. Không có trigger DB tự áp cho SQL trực tiếp bên ngoài app; các thay đổi schema/seed sau này phải giữ quy tắc. Cấm bỏ qua repo guard khi viết module mới.
+- Không có entity JPA media nên V8 bổ sung cột qua JDBC. Không chuyển toàn bộ persistence sang ORM.
+
+V8 chưa được chạy PostgreSQL trong phiên triển khai; migration/schema/concurrency còn chờ kiểm chứng. Upload crash hoặc DB không khả dụng khi ghi queue có thể để lại file mồ côi cần kiểm tra vận hành; queue không phải giải pháp giao dịch phân tán file/DB.

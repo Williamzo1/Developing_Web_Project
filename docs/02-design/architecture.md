@@ -85,3 +85,7 @@ frontend/src/
 - Chạy backend local với profile local: application.properties hiện đặt spring.profiles.active=local; application-local.properties dùng VCRAFT_DB_URL/USER/PASSWORD. Không có mật khẩu mặc định; xem README về biến môi trường/file private.
 - Profile `local`/`demo` nạp `db/seed/catalog.sql` rồi tạo tài khoản mẫu (`DemoData`, `DemoAccounts`).
 - Biến/cấu hình đã dùng: APP_BASE_URL, APP_FRONTEND_URL (QR), MEDIA_STORAGE_PATH (ảnh), MAIL_USERNAME/MAIL_PASSWORD (SMTP). Compose chưa truyền hai biến SMTP; cần cấu hình riêng khi deploy. Bí mật của bản triển khai chỉ đặt trong `.env` trên máy chủ, không commit.
+
+## Quyết định bổ sung ADR-0006 (2026-12-02)
+
+Giữ token ngẫu nhiên lưu băm trong DB. Bảo vệ cả byte ảnh private, thumbnail và ảnh mốc bằng quyền chủ/share token còn hiệu lực; không để đường tĩnh công khai hoặc cache bypass. Không dùng chung media ID giữa dữ liệu public và lô private. Xem [ADR-0006](../decisions/0006-chot-cac-quyet-dinh-con-lai.md). Đây là mục tiêu cần triển khai; endpoint/DTO/schema hiện có không thay đổi trong bản tài liệu này. Nếu cần đổi DB, chỉ thêm migration mới sau khi đối chiếu nguồn thực tế.

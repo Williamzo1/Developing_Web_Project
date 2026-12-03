@@ -2,6 +2,10 @@
 
 Ngày 30/11/2026. Chỉ tài liệu được sửa; source/config/seed/migration/Postman được giữ nguyên. Bằng chứng file/dòng ứng với ZIP (4), không áp cho thay đổi ngoài ZIP. DDL là hiện trạng mã, chưa phải catalog DB đang chạy.
 
+## Sau mốc rà soát
+
+Bản vá P0 sửa phần owner-price của FR-PROD-01/FR-BATCH-01: 37 service checks đạt, 129 source biên dịch bằng compiler module. Bảng dưới giữ **ảnh chụp ZIP (4) trước bản vá** và số dòng nguồn để truy vết. Trạng thái mới xem status.md và p0-owner-price.md. Word rà soát trước cũng là snapshot, không phải báo cáo nghiệm thu source mới. Các thiếu sót khác chưa được sửa.
+
 ## Phân loại hai chiều
 
 Triển khai: Đã triển khai / Một phần / Chưa triển khai / Cần làm rõ. Kiểm chứng được ghi riêng, không suy từ thiếu môi trường thành chưa triển khai. Các chức năng dùng giả định Q-29/Q-38/Q-39 vẫn ghi rõ phần chờ chốt.
