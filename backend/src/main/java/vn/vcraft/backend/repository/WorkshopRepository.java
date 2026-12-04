@@ -119,7 +119,7 @@ public class WorkshopRepository {
                 w.contact_email, w.phone, w.facebook_url,
                 w.accepts_visitors, w.created_at, w.updated_at,
                 m.path_thumb, m.path_medium, m.path_large,
-                m.width, m.height
+                m.width, m.height, w.approved, w.locked_at, w.cover_media_id
             FROM workshops w
             LEFT JOIN media m ON m.id = w.cover_media_id
             WHERE w.slug = ? AND w.approved = TRUE AND w.locked_at IS NULL
@@ -136,7 +136,9 @@ public class WorkshopRepository {
                     (rs.getTimestamp("created_at") == null ? null : rs.getTimestamp("created_at").toInstant()),
                     (rs.getTimestamp("updated_at") == null ? null : rs.getTimestamp("updated_at").toInstant()),
                     rs.getString("path_thumb"), rs.getString("path_medium"),
-                    rs.getString("path_large"), rs.getInt("width"), rs.getInt("height")),
+                    rs.getString("path_large"), rs.getInt("width"), rs.getInt("height"),
+                    rs.getBoolean("approved"),rs.getTimestamp("locked_at")==null ? null : rs.getTimestamp("locked_at").toInstant(),
+                    rs.getObject("cover_media_id",Long.class)),
             slug).stream().findFirst();
   }
 
@@ -148,7 +150,7 @@ public class WorkshopRepository {
                    w.contact_email, w.phone, w.facebook_url,
                    w.accepts_visitors, w.created_at, w.updated_at,
                    m.path_thumb, m.path_medium, m.path_large,
-                   m.width, m.height
+                   m.width, m.height, w.approved, w.locked_at, w.cover_media_id
             FROM workshops w
             LEFT JOIN media m ON m.id = w.cover_media_id
             WHERE w.id = ?
@@ -165,7 +167,9 @@ public class WorkshopRepository {
                     (rs.getTimestamp("created_at") == null ? null : rs.getTimestamp("created_at").toInstant()),
                     (rs.getTimestamp("updated_at") == null ? null : rs.getTimestamp("updated_at").toInstant()),
                     rs.getString("path_thumb"), rs.getString("path_medium"),
-                    rs.getString("path_large"), rs.getInt("width"), rs.getInt("height")),
+                    rs.getString("path_large"), rs.getInt("width"), rs.getInt("height"),
+                    rs.getBoolean("approved"),rs.getTimestamp("locked_at")==null ? null : rs.getTimestamp("locked_at").toInstant(),
+                    rs.getObject("cover_media_id",Long.class)),
             workshopId).stream().findFirst();
   }
 
@@ -300,7 +304,12 @@ public class WorkshopRepository {
           String contactEmail, String phone, String facebookUrl,
           boolean acceptsVisitors, Instant createdAt, Instant updatedAt,
           String pathThumb, String pathMedium, String pathLarge,
-          int width, int height) {}
+          int width, int height, boolean approved, Instant lockedAt, Long coverMediaId) {}
+
+  public boolean updateCertificate(long workshopId,long certId,String name,String issuer,LocalDate issuedOn) {
+    return db.update("UPDATE certificates SET name=?,issuer=?,issued_on=? WHERE id=? AND workshop_id=?",
+        name,issuer,issuedOn,certId,workshopId)>0;
+  }
 
   public record WorkshopAdminRow(
           long id, String name, String slug, boolean approved,

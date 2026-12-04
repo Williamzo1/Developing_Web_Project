@@ -18,28 +18,32 @@ public class HomeService {
     private final BatchRepository batchRepo;
     private final NewsRepository newsRepo;
     private final MediaRepository mediaRepo;
+    private final WorkshopHourRepository hourRepo;
 
     @Value("${app.base-url:http://localhost:8080}")
     private String baseUrl;
 
     public HomeService(WorkshopRepository workshopRepo, ProductRepository productRepo,
                        BatchRepository batchRepo, NewsRepository newsRepo,
-                       MediaRepository mediaRepo) {
+                       MediaRepository mediaRepo,WorkshopHourRepository hourRepo) {
         this.workshopRepo = workshopRepo;
         this.productRepo  = productRepo;
         this.batchRepo    = batchRepo;
         this.newsRepo     = newsRepo;
         this.mediaRepo    = mediaRepo;
+        this.hourRepo=hourRepo;
     }
 
     public HomeResponse getHomeData() {
         // 3 xưởng nổi bật
+        var featured=workshopRepo.listFeatured(baseUrl).stream().limit(3).toList();
+        var open=featured.isEmpty() ? java.util.Map.<Long,Boolean>of() : hourRepo.openNowByWorkshop(
+                featured.stream().map(WorkshopSummaryResponse::id).toList(),hourRepo.now());
         List<WorkshopSummaryResponse> workshops =
-                workshopRepo.listFeatured(baseUrl).stream()
-                        .limit(3)
+                featured.stream()
                         .map(w -> new WorkshopSummaryResponse(
                                 w.id(), w.slug(), w.name(), w.description(),
-                                w.coverImage(), w.acceptsVisitors(), null))
+                                w.coverImage(), w.acceptsVisitors(), open.getOrDefault(w.id(),false)))
                         .toList();
 
         // 6 sản phẩm nổi bật

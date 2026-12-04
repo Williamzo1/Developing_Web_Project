@@ -102,7 +102,9 @@ public final class OwnerPriceServiceCheck {
             default -> unhandled(m);
         });
         ProductService ps=new ProductService(pr,steps,media,tags,em,br);
-        BatchService bs=new BatchService(br,media,milestones,steps,workshops,pr);
+        BatchService bs=new BatchService(br,media,milestones,steps,workshops,pr,new WorkshopHourRepository(null) {
+            @Override public Boolean isOpenNow(long id) { return false; }
+        });
         // Public methods still mask; privileged methods require ownership before selecting owner mapping.
         check("owner product detail",ps.getMine(owner,100).referencePrice(),p.getReferencePrice());
         check("owner product list",ps.listMine(owner).get(0).referencePrice(),p.getReferencePrice());

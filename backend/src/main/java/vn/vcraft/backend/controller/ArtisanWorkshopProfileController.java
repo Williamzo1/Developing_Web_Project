@@ -1,4 +1,5 @@
 package vn.vcraft.backend.controller;
+import org.springframework.format.annotation.DateTimeFormat;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.validation.annotation.Validated;
@@ -42,10 +43,10 @@ void updateHours(
 
 @PostMapping("/closures")
 @ResponseStatus(HttpStatus.CREATED)
-void addClosure(
+WorkshopClosureResponse addClosure(
         @AuthenticationPrincipal Actor actor,
         @Valid @RequestBody WorkshopClosureInput input) {
-    workshopService.addClosure(actor, input);
+    return workshopService.addClosure(actor, input);
 }
 
 @DeleteMapping("/closures/{id}")
@@ -71,6 +72,44 @@ CertificateResponse addCertificate(
 @ResponseStatus(HttpStatus.NO_CONTENT)
 void deleteCertificate(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
     workshopService.deleteCertificate(actor, id);
+}
+
+@GetMapping("/hours")
+List<WorkshopHourResponse> hours(@AuthenticationPrincipal Actor actor) { return workshopService.getHours(actor); }
+
+@GetMapping("/closures")
+List<WorkshopClosureResponse> closures(@AuthenticationPrincipal Actor actor,
+        @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate from,@RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate to) {
+    return workshopService.closures(actor,from,to);
+}
+@GetMapping("/schedule")
+WorkshopScheduleResponse schedule(@AuthenticationPrincipal Actor actor,
+        @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate from,@RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate to) {
+    return workshopService.mySchedule(actor,from,to);
+}
+@GetMapping("/schedule/exceptions")
+List<WorkshopScheduleExceptionResponse> exceptions(@AuthenticationPrincipal Actor actor,
+        @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate from,@RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate to) {
+    return workshopService.scheduleExceptions(actor,from,to);
+}
+@GetMapping("/schedule/exceptions/{date}")
+WorkshopScheduleExceptionResponse exception(@AuthenticationPrincipal Actor actor,@PathVariable @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate date) {
+    return workshopService.scheduleException(actor,date);
+}
+@PutMapping("/schedule/exceptions/{date}")
+WorkshopScheduleExceptionResponse putException(@AuthenticationPrincipal Actor actor,@PathVariable @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate date,
+        @Valid @RequestBody WorkshopScheduleExceptionInput input) {
+    return workshopService.putScheduleException(actor,date,input);
+}
+@DeleteMapping("/schedule/exceptions/{date}")
+@ResponseStatus(HttpStatus.NO_CONTENT)
+void deleteException(@AuthenticationPrincipal Actor actor,@PathVariable @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate date) {
+    workshopService.deleteScheduleException(actor,date);
+}
+@PutMapping("/certificates/{id}")
+CertificateResponse updateCertificate(@AuthenticationPrincipal Actor actor,@PathVariable long id,
+        @Valid @RequestBody CertificateInput input) {
+    return workshopService.updateCertificate(actor,id,input);
 }
 
 }

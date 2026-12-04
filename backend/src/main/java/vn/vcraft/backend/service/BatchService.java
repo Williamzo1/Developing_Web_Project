@@ -31,6 +31,7 @@ public class BatchService {
     private final ProcessStepRepository stepRepo;
     private final WorkshopRepository workshopRepo;
     private final ProductRepository productRepo;
+    private final WorkshopHourRepository hourRepo;
 
     public BatchService(
             BatchRepository batchRepo,
@@ -38,7 +39,8 @@ public class BatchService {
             BatchMilestoneRepository milestoneRepo,
             ProcessStepRepository stepRepo,
             WorkshopRepository workshopRepo,
-            ProductRepository productRepo) {
+            ProductRepository productRepo,
+            WorkshopHourRepository hourRepo) {
 
         this.batchRepo = batchRepo;
         this.mediaRepo = mediaRepo;
@@ -46,6 +48,7 @@ public class BatchService {
         this.stepRepo = stepRepo;
         this.workshopRepo = workshopRepo;
         this.productRepo = productRepo;
+        this.hourRepo = hourRepo;
     }
 
 
@@ -275,7 +278,7 @@ public class BatchService {
                                     row.width(), row.height());
                     return new WorkshopSummaryResponse(
                             row.id(), row.slug(), row.name(), row.description(),
-                            cover, row.acceptsVisitors(), null);
+                            cover, row.acceptsVisitors(), hourRepo.isOpenNow(row.id()));
                 })
                 .orElse(null);
 
