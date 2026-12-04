@@ -17,7 +17,8 @@ public record ProductDetailResponse(
     List<MediaResponse> images,
     List<StepResponse> steps,
     List<BatchSummaryResponse> publicBatches,
-    String imageUrl
+    String imageUrl,
+    Long categoryId, List<Long> tagIds, Boolean hidden
 ) {
     @com.fasterxml.jackson.annotation.JsonProperty("workshop") public String workshop() { return workshopName; }
     @com.fasterxml.jackson.annotation.JsonProperty("category") public String category() { return categoryName; }

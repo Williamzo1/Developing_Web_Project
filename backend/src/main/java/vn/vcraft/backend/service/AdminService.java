@@ -61,6 +61,7 @@ public class AdminService {
 
     @Transactional
     public void setFeatured(FeaturedInput input) {
+        media.lockMutations();
         // Reset tất cả
         workshopRepo.clearAllFeatured();
         productRepo.clearAllFeatured();
@@ -84,6 +85,7 @@ public class AdminService {
 
     @Transactional
     public void hideProduct(long productId) {
+        media.lockMutations();
         if (!productRepo.existsById(productId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND",
                     "Không tìm thấy sản phẩm.");

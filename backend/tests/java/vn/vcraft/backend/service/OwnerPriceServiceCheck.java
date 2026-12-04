@@ -91,6 +91,7 @@ public final class OwnerPriceServiceCheck {
         };
         ProductTagRepository tags=new ProductTagRepository(null) {
             @Override public List<String> names(long id){return List.of();}
+            @Override public List<Long> ids(long id){return List.of();}
         };
         var row=workshopRow();
         WorkshopRepository workshops=new WorkshopRepository(null) {
@@ -101,7 +102,7 @@ public final class OwnerPriceServiceCheck {
             case "find", "getReference" -> a[0]==Category.class?category:workshop;
             default -> unhandled(m);
         });
-        ProductService ps=new ProductService(pr,steps,media,tags,em,br);
+        ProductService ps=new ProductService(pr,steps,media,tags,em,br,new CatalogRepository(null));
         BatchService bs=new BatchService(br,media,milestones,steps,workshops,pr,new WorkshopHourRepository(null) {
             @Override public Boolean isOpenNow(long id) { return false; }
         });

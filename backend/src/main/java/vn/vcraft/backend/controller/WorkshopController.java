@@ -18,8 +18,8 @@ public class WorkshopController {
     }
 
     @GetMapping
-    PageResponse<WorkshopSummaryResponse> list(@Valid @ModelAttribute PageQuery page) {
-        return workshopService.listPublic(page);
+    PageResponse<WorkshopSummaryResponse> list(@Valid @ModelAttribute WorkshopSearchQuery page) {
+        return workshopService.searchPublic(page);
     }
 
     @GetMapping("/map")

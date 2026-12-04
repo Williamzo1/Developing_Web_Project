@@ -26,6 +26,7 @@ import java.util.List;
 public class WorkshopService {
 
   private final WorkshopRepository workshops;
+  private final CatalogRepository catalog;
   private final AccountRepository accounts;
   private final BCryptPasswordEncoder passwords;
   private final WorkshopHourRepository hourRepo;
@@ -38,8 +39,9 @@ public class WorkshopService {
 
   public WorkshopService(WorkshopRepository workshops, AccountRepository accounts,
                          BCryptPasswordEncoder passwords,
-                         WorkshopHourRepository hourRepo, MediaRepository mediaRepo, ProductService products, BatchService batches) {
+                         WorkshopHourRepository hourRepo, MediaRepository mediaRepo, ProductService products, BatchService batches, CatalogRepository catalog) {
     this.workshops = workshops;
+    this.catalog = catalog;
     this.accounts  = accounts;
     this.passwords = passwords;
     this.hourRepo  = hourRepo;
@@ -140,6 +142,17 @@ public class WorkshopService {
         w.id(),w.slug(),w.name(),w.description(),w.coverImage(),w.acceptsVisitors(),
         open.getOrDefault(w.id(),false))).toList();
     return PageResponse.of(items, query.getPage(), limit, total);
+  }
+
+  public PageResponse<WorkshopSummaryResponse> searchPublic(WorkshopSearchQuery query) {
+    PageResponse<WorkshopSummaryResponse> page;
+    try { page=catalog.workshops(query,baseUrl); }
+    catch(IllegalArgumentException ex) { throw new ApiException(BAD_REQUEST,"INVALID_INPUT",ex.getMessage()); }
+    var open=page.items().isEmpty()?java.util.Map.<Long,Boolean>of():hourRepo.openNowByWorkshop(
+        page.items().stream().map(WorkshopSummaryResponse::id).toList(),hourRepo.now());
+    var items=page.items().stream().map(w -> new WorkshopSummaryResponse(w.id(),w.slug(),w.name(),w.description(),
+        w.coverImage(),w.acceptsVisitors(),open.getOrDefault(w.id(),false))).toList();
+    return PageResponse.of(items,page.page(),page.size(),page.totalElements());
   }
 
   public WorkshopDetailResponse getBySlug(String slug) {

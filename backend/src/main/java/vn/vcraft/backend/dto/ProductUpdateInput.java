@@ -8,10 +8,12 @@ import java.time.*;
 
 public record ProductUpdateInput(
     @NotBlank @Size(max=160) String name,
-    @NotNull Long categoryId,
+    @NotNull @Positive Long categoryId,
     @Size(max=5000) String description,
-    @DecimalMin(value="0", inclusive=false) BigDecimal referencePrice,
+    @DecimalMin(value="0", inclusive=false) @Digits(integer=13,fraction=2) BigDecimal referencePrice,
     Boolean priceVisible,
-    List<@NotNull @Positive Long> tagIds,
-    List<@NotNull @Positive Long> mediaIds
-) {}
+    @Size(max=20) List<@NotNull @Positive Long> tagIds,
+    @Size(max=10) List<@NotNull @Positive Long> mediaIds
+) {
+    public ProductUpdateInput { name=name==null?null:name.trim(); }
+}

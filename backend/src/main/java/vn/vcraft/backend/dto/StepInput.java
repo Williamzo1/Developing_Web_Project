@@ -9,5 +9,8 @@ import java.time.*;
 public record StepInput(
     @NotBlank @Size(max=200) String name,
     @Size(max=2000) String description,
-    List<@NotNull @Positive Long> mediaIds
-) {}
+    @Size(max=10) List<@NotNull @Positive Long> mediaIds,
+    @Positive Long id
+) {
+    public StepInput(String name,String description,List<Long> mediaIds){this(name,description,mediaIds,null);}
+}
