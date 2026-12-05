@@ -119,7 +119,7 @@ Postman: thư mục `M1 steps 1–10` trong collection hiện có. Kiểm thử:
 - DELETE `/api/admin/news/{id}` xóa vật lý và gỡ media_links. PUT publish=false không unpublish bài đã xuất bản; chưa có hide/unhide.
 - Bước 5: BatchDetailResponse đã trả partnerNote và workshopFamilyHistory cùng productId/priceVisible/hidden. Share token vẫn lưu nguyên văn, không tự hết hạn; sinh lại thay mã cũ, đổi visibility xóa token. Chưa kiểm thử HTTP.
 - Bước 2: `/media/**` GET/HEAD đi qua media guard kiểm quyền; Admin có GET /api/admin/batches/{id} đọc kiểm duyệt PRIVATE. Chưa nghiệm thu HTTP/DB/Nginx; không coi biết URL là đủ quyền.
-- Nghiệp vụ ảnh tham khảo RFQ chưa có trong QuoteRequestInput hoặc CHECK entity_type; không suy từ Buyer upload được thành gắn được ảnh vào RFQ.
+- Bước6 đã bổ sung mediaIds/referenceImages qua bảng FK quote_request_media (V10), không đổi CHECK entity_type media_links. Byte ảnh theo quyền RFQ, chưa HTTP/DB.
 
 ### API yêu cầu và báo giá hiện có
 
@@ -300,4 +300,19 @@ Hiện trạng source, chưa xác nhận HTTP/DB. Các route đã có được g
 | GET /api/admin/batches/{id} | Admin | Đọc kiểm duyệt kể cả private/ẩn, che giá private, không thay quyền sửa của Artisan |
 
 Giá DTO NUMERIC(15,2), tối đa10 media; quantity nếu có>=1. Mã nội bộ code trim/notblank120, không UNIQUE; publicCode do server sinh UNIQUE. partnerNote là nội dung truy xuất được chia sẻ, không phải ghi chú bí mật. Đổi sản phẩm khi còn mốc409 DATA_CONFLICT; công đoạn sai sản phẩm400, mốc ID khác lô404, ID mốc lặp400. PUT giữ mặc định cũ visibility null=PUBLIC/priceVisible null=true, nên client gửi rõ cả hai. Giữ guard media private bước2, không coi chuyển visibility là cơ chế thu hồi dữ liệu đã công khai.
+
+
+## Bước 6 — RFQ ảnh tham khảo và badge (2026-12-05)
+
+Source bổ sung, chưa HTTP/DB; bắt buộc Flyway V10. Flow/payload/version và giới hạn đầy đủ tại [step6-quote-workflow](../03-engineering/step6-quote-workflow.md).
+
+| API | Quyền | Bổ sung |
+|---|---|---|
+| POST/PUT /api/buyer/quote-requests[/{id}] | Buyer verified khi create/send; owner+DRAFT khi sửa | mediaIds tùy chọn tối đa10 ID dương không trùng, thuộc Buyer. null giữ/[] gỡ; sai sở hữu404, từng public/mixed scope409 MEDIA_PRIVACY_CONFLICT |
+| GET detail RFQ Buyer/Artisan | Quyền RFQ như state machine | referenceImages: MediaResponse[], chỉ metadata; GET/HEAD byte cần Bearer và quyền RFQ |
+| GET /api/artisan/quote-requests/badge | Artisan approved/unlocked |200 {count}; đếm RFQ chưa đọc, chưa từng báo giá, SENT/BIDDING chưa hết hạn và có quyền xem |
+| POST /api/artisan/quote-requests/{id}/read | Artisan có quyền RFQ |204 idempotent theo xưởng, không body/version; sai chủ/không visibility404; GET detail không tự mark |
+| GET/HEAD /api/media/{id}/{variant}, /media/** legacy | Chủ ảnh hoặc người có quyền RFQ nếu ảnh RFQ | RFQ DRAFT chỉ Buyer chủ; Artisan theo quyền xem RFQ, Admin/guest/batch share token không cấp quyền giao dịch. Mixed scope fail closed cho người ngoài chủ |
+
+Hợp đồng quote cũ giữ nguyên: accept dùng quoteVersion; send/cancel/start/deliver/delete dùng requestVersion. Deadline chỉ chặn submit/resubmit, không tự đóng request hoặc cấm accept/edit/withdraw của quote đã có. Gate email create/send từ bước1 vẫn áp dụng. QuoteMatching thống nhất visibility cho list/detail/media và loại workshop khóa; phone toàn khoảng trắng không đáp ứng send. no-store/no-referrer ở route RFQ/quotes. Chưa có giao diện badge/Blob ảnh trong phạm vi backend này.
 

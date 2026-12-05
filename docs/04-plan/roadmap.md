@@ -24,7 +24,8 @@ Chưa chạy được build/HTTP trong phiên; xem testing.md.
 | Đã triển khai, chờ test | Gate email trước mua sỉ | FR-AUTH-04; Q-39 đã chốt; ADR-0005 | Kiểm verified ở create và send; test draft cũ | Q-39 đã chốt; chuẩn bị Buyer test verified | Chưa verify 403, đã verify tạo/gửi được |
 | Đã bổ sung API giữ ID/chặn xóa, chờ test | Giữ liên kết công đoạn và mốc | Đề xuất giữ liên kết lịch sử; SET NULL là hành vi DDL hiện có | Giữ ID ổn định khi sửa hoặc snapshot theo quyết định nhóm | Chọn yêu cầu giữ lịch sử, thêm migration mới nếu cần | Sửa công đoạn không làm mốc mất liên kết ngoài ý muốn |
 | Đã triển khai source, chờ test | Tìm tên xưởng và sản phẩm, sort | FR-WS-06 P0; FR-PROD-04 P1 | DTO query whitelist, search predicate và phân trang | Index GIN tên sản phẩm đã có; đo EXPLAIN | Lọc kết hợp đúng, sort ổn định, input xấu 400 |
-| P1 | Ảnh tham khảo yêu cầu | FR-QUOTE-01 | DTO/link ảnh, kiểm Buyer owner và quyền Artisan | Migration V7+ nếu mở entity_type hoặc bảng nối | Upload→gắn→đọc đúng quyền, không lộ ảnh cho người khác |
+| Đã triển khai source, chờ test | Ảnh tham khảo yêu cầu | FR-QUOTE-01 P0 | mediaIds/referenceImages, kiểm Buyer owner/quyền Artisan cả byte | V10 quote_request_media đã viết, chưa áp DB | Upload→gắn→đọc đúng quyền, không lộ ảnh cho người khác |
+| Đã triển khai source, chờ test | Badge yêu cầu mới | FR-QUOTE-10 | GET badge và POST read idempotent theo xưởng | V10 quote_request_reads | Count đúng scope/hạn, đọc không đếm lại; không email |
 | P1 | Ẩn tin và rút xuất bản | FR-NEWS-01 | API/service set hidden; publish=false xử lý rõ | Schema hidden/published_at đã có | Ẩn khỏi public; Admin đọc/hiện lại được theo chính sách |
 | Đã bổ sung hồ sơ/trạng thái, chờ test | Dữ liệu xưởng cho xác minh Admin | FR-WS-04, roles-permissions | Response trạng thái duyệt và Admin đọc hồ sơ | Chốt field/endpoint không lộ giao dịch | Admin đủ dữ liệu duyệt; người sai vai trò 403 |
 | Đã triển khai, chờ test | Giá trị partnerNote và câu chuyện lô | FR-BATCH-01/02/08 | Detail trả partnerNote/workshopFamilyHistory và ID/flags; cần kiểm round-trip/landing | Schema đã có | Tạo→đọc→sửa không mất note; landing trả familyHistory cần thiết |
@@ -123,3 +124,10 @@ Bảng ưu tiên cũ vẫn mô tả rủi ro/phần thiếu; không còn yêu c�
 ## Checkpoint bước 5 — 2026-12-05
 
 Lô/mốc/truy xuất/QR đã bổ sung source, chưa nghiệm thu build/DB/HTTP. Kế tiếp bước6 báo giá/state machine theo ADR-0007; sau đó7 quản trị/tin tức/trang chủ, rồi tích hợp và kiểm thử tổng thể. Ca bắt buộc còn lại: share rotate/revoke và đổi visibility, QR decode trên đúng domain, media private GET/HEAD/legacy, mốc sai sở hữu/rollback, public không lộ giá/private, Admin read-only, transaction/concurrency. Không coi 60 request đã chuẩn bị là test đã đạt.
+
+## Checkpoint bước 6 — 2026-12-05
+
+RFQ ảnh tham khảo và badge đã bổ sung source theo FR-QUOTE-01/10; V10 chưa áp DB. Giữ báo giá/state machine/khóa từ V4, cần kiểm chứng tất cả nhánh khi chạy tích hợp. Các mục ảnh tham khảo/badge không còn “chưa triển khai”; chuyển sang “đã viết, chờ test”.
+
+Bước tiếp7: Admin/tin tức/trang chủ, đối chiếu source thực để hoàn thiện nhánh chưa đủ (ví dụ hide/unpublish tin) trong phạm vi đã chốt; không làm lại tag/featured/stats đã có chỉ vì báo cáo cũ. Sau chức năng chạy full build/Flyway/HTTP/private media/concurrent accept/backup-restore trên DB thử. Không triển khai VPS trước khi quyền byte ảnh Q-40 và RFQ được nghiệm thu.
+

@@ -143,3 +143,14 @@ Private thiếu/sai/rotate/revoke token404; PUBLIC không sinh private share409,
 
 Chưa chạy SQL/HTTP/QR decode/đồng thời/SMTP. Không gán kết quả tài liệu cũ cho phiên mới. Không có migration Step5 để áp, không chạy sửa DB thật.
 
+
+## Bước 6 — Kịch bản cần chạy
+
+Collection Step6 có83 requests:53main (TARGETED, OPEN, stale version, withdraw/resubmit, accept→production→delivered, cancel, draftdelete),14 lỗi/quyền,14 ảnh cần chọn file,2 race dùng thay accept main. Chưa chạy; không Run all khi chưa chọn file/chuẩn bị token hoặc đã accept trước race. Điều kiện/side effects/điểm dừng ở step6-quote-workflow.md. Buyer verified và2 Artisan khác xưởng duyệt/unlocked, V1–V10 +seed category/tag trên DB thử riêng. Ca quyền cần Buyer khác/Admin/Buyer unverified.
+
+Bắt buộc kiểm thêm: ảnh DRAFT/SENT/OPEN/closed theo quyền RFQ; GET/HEAD mọi variant và legacy; Admin/guest/share-token lô không đọc được byte; owner ảnh/ownerRFQ, mixed/public/ever_public bị chặn hai chiều, delete linked409, null/[]/replace semantics; rollback tạo RFQ nếu ảnh invalid không để orphanparent/event. V10 FK/UNIQUE/CHECK và row cleanup khi deleteDRAFT. Badge baseline/markRead idempotent/expired/quote cũ/unmatched/locked/unapproved; không đổi requestVersion khi mark.
+
+Đồng thời: accept A/B đúng1success và1conflict; submit-vs-cancel/accept; edit/withdraw-vs-accept; hai resubmit cùng version; held-lock parent trước quote, stale entity không dùng lại; attach/delete media và DRAFTwriter-vs-send không deadlock (advisory trước parent chỉ ở media writers). Đọc cùng snapshot, riêng tư qua events/quotes/detail/byte ảnh; hồi quy bước2–5 sau V10. Deadline vượt ngưỡng chỉ chặn submit/resubmit, edit/withdraw/accept existing vẫn được; không scheduler.
+
+Chưa chạy build toàn ứng dụng/HTTP/PostgreSQL/V10/concurrency/SMTP trong phiên. Log thật và lệnh tại verification/step6-quote-build.txt; parser cú pháp không thay full compile.
+

@@ -1,5 +1,7 @@
 # Kiểm thử backend báo giá
 
+> Cập nhật đối chiếu 2026-12-05: nội dung/kết quả bên dưới là snapshot 13/11, không phải nghiệm thu bước6. Gate email, quản trị tag, ảnh RFQ và badge đã bổ sung trong source các bước sau; hiện trạng xem status.md và step6-quote-workflow.md, log mới tại verification/step6-quote-build.txt. Không sửa hay tái sử dụng kết quả cũ như test vừa chạy.
+
 Ngày 2026-11-13, source vCraft-Quote-backend. Không tác động database của người dùng. Kết quả dưới đây đã chạy thật, không suy ra từ đọc code.
 
 | Kiểm tra | Kết quả | Môi trường/bằng chứng |

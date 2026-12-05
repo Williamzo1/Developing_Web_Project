@@ -45,6 +45,12 @@ Base là exact ZIP Step3 đã bàn giao; không cập nhật source từ HEAD kh
 
 Base exact ZIP bước4 + remote lịch sử trong manifest, không đồng bộ HEAD mới hay Git của người dùng. Đã parse cú pháp148 Java sources và JSON/JS/Python, chưa resolve/type-check cả backend. Maven offline package exit1 do thiếu parentPOM4.1.2. 60 request Postman chỉ chuẩn bị, chưa chạy HTTP/DB/migration/QR decode/concurrency/media. Không tự commit/push; kèm lệnh Git cho người dùng. Xem [flow bước5](../03-engineering/step5-batch-trace-qr.md) và verification/step5-batch-build.txt. Bước tiếp theo6 báo giá theo ADR-0007.
 
+## Bước 6 RFQ/báo giá — 2026-12-05
+
+**Đã bổ sung source, chờ kiểm thử tổng thể.** Ảnh tham khảo Buyer (mediaIds/referenceImages), V10 hai bảng FK RFQ-media/read; byte ảnh theo quyền RFQ, Admin/guest/token lô không bypass. Badge count và POST read idempotent theo xưởng. QuoteMatching dùng chung visibility, approved+unlocked; sửa điều kiện phone rỗng ở send, read snapshot và no-store/no-referrer. Giữ state machine/parent lock/@Version/unique1ACCEPTED của V4, không tuyên bố viết mới hay vừa kiểm thử đạt chúng.
+
+Đã parse cú pháp149 Java sources (148 main+1 harness), Python/JSON/JS; Maven offline package bị chặn parent4.1.2, chưa full compile/type-check/HTTP/DB/V10/held-lock/concurrency/media. Collection83 request là kịch bản chưa chạy (53 chính+14 lỗi/quyền+14 ảnh+2 race). ZIP/lệnh Git tích lũy, không tự commit/push. Kế tiếp7 quản trị/tin tức/trang chủ rồi kiểm thử tổng thể. Xem step6-quote-workflow.md và verification/step6-quote-build.txt.
+
 ## Tóm tắt
 
 ## Rà soát backend và database ngày 30/11/2026
@@ -82,12 +88,12 @@ Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và ch�
 | WS | Bước 3 đã triển khai trong phạm vi hồ sơ/lịch, chờ test | Đã thêm nhiều khung/ngoại lệ, GET closures/POST trả ID, sửa chứng nhận và Admin profile/status; tìm tên đã bổ sung bước 4; HTTP/DB chưa kiểm chứng. |
 | PROD | Bước 4 đã bổ sung, chờ test | CRUD/giá/tag/ảnh/công đoạn, tìm tên/lọc/sort/page public, giữ ID step và chặn xóa còn reference; HTTP/DB chưa kiểm chứng. |
 | BATCH | Bước 5 đã bổ sung, chờ test | Note/câu chuyện/ID/flags, mốc giữ ID, share/QR/thu hồi và validation; chưa kiểm HTTP/DB/QR decode/media đồng thời. Không thêm Artisan DELETE ngoài FR đã chốt. |
-| QUOTE | Một phần | Máy trạng thái, version, khóa cha, privacy, lịch sử/deadline có; thiếu ảnh tham khảo; gate email đã bổ sung bước 1, chưa HTTP. Badge chưa có khái niệm unread. |
+| QUOTE | Bước 6 đã bổ sung, chờ test | Giữ state machine/khóa/version/privacy/deadline; gate email bước1; thêm ảnh tham khảo được bảo vệ và unread badge theo xưởng. V10/HTTP/DB/accept đồng thời chưa kiểm chứng. |
 | MAP | Backend bước 3 đã cập nhật, chờ test | Ghim/detail/ghi tọa độ; lọc openNow/acceptsVisitors, lịch tuần/ngoại lệ; chưa kiểm tích hợp frontend. |
 | NEWS | Một phần | Có nháp/publish/update/delete; DELETE xóa vật lý, chưa có hide/unpublish. |
 | HOME / ADMIN | Đã có các luồng chính | Home/featured/stats/tag/provision/approve/lock/hide có; reports P2 chưa có, Admin đọc lô riêng đã có endpoint kiểm duyệt bước 2, chưa HTTP. |
 | MEDIA | Bước 2 đã triển khai, chờ test | JPEG/PNG resize, quyền byte ảnh/HEAD/legacy, token scoped/revoke, chống mixed scope, queue dọn tệp; V8 chưa chạy. WebP ngoài phạm vi BTL đã chốt. |
-| DB / OPS | Một phần kiểm chứng | Nền V1–V6 có 21 bảng/29 FK; V7 thêm OTP/IP, V8 media lifecycle, V9 lịch chi tiết; chưa chạy Flyway trong các phiên bước 3–5. CI/Compose/backup có; chưa kiểm vận hành, Compose chưa truyền SMTP env. |
+| DB / OPS | Một phần kiểm chứng | Nền V1–V6 có 21 bảng/29 FK; V7 thêm OTP/IP, V8 media lifecycle, V9 lịch chi tiết, V10 RFQ media/read; chưa chạy Flyway trong các phiên bước 3–5. CI/Compose/backup có; chưa kiểm vận hành, Compose chưa truyền SMTP env. |
 
 Các mục sau giữ nguyên thông tin frontend/tích hợp của bản trước; không dùng bảng này để kết luận backend chưa có API.
 

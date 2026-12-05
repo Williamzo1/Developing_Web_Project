@@ -138,3 +138,15 @@ Mã dưới backend/src/main/java/vn/vcraft/backend/. Postman `postman/vCraft-St
 | FR-BATCH-04,06 | QR/share-token → BatchService.generateArtisanQr/generateShareToken/revokeShareToken → BatchRepository; V5 token | PRIVATE QR cần token, xoay/thu hồi/đổi visibility xóa token; chờ decode và quyền byte ảnh |
 | FR-BATCH-05,07 | GET list/landing → BatchRepository.findPublicFiltered → V5 public/hidden/workshop | Filter validation, id tie-break, giữ loại trừ private; chờ HTTP/DB |
 
+
+## Truy vết bước 6 (2026-12-05)
+
+Các lớp dưới backend/src/main/java/vn/vcraft/backend/. Collection Step6 có83 requests chuẩn bị, CHƯA chạy; không thay kết quả lịch sử.
+
+| FR | API → service → repository/schema | Trạng thái backend |
+|---|---|---|
+| FR-QUOTE-01 | Buyer create/update → QuoteRequestService.apply/response → MediaRepository.replaceReferenceMedia/referenceImages → V10 quote_request_media +V5 media | Đã bổ sung ảnh riêng tư, chờ kiểm build/DB/HTTP |
+| FR-QUOTE-02,03,05 | detail/list/media → QuoteRequestService.visible +QuoteMatchingRepository.canView/canReadRequest/eligibilityPredicate → V4 request/tags/quotes/workshops | Thống nhất scope, xưởng phải unlocked; chờ test quyền/byte ảnh |
+| FR-QUOTE-04,06,07,08,09,11,12 | Các route quote/state/events đã có → QuoteRequestService.transition/parentOf/accept → lockById/@Version/V4 constraints | Giữ luồng cũ, bổ sung Postman đường chính/stale/state/privacy/race; chưa chạy đồng thời |
+| FR-QUOTE-10 | GET badge, POST read → QuoteRequestService.badge/markRead → QuoteMatchingRepository.unreadCount/markRead → V10 quote_request_reads | Đã bổ sung backend, chưa HTTP/DB; không gửi email |
+

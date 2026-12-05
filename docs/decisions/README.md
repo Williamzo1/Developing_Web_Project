@@ -52,3 +52,5 @@ ADR đã chốt thì không sửa nội dung; muốn đổi thì viết ADR mớ
 | [0010](0010-product-catalog-and-step-identity.md) | Tra cứu public, che giá khi sort và công đoạn giữ ID | Đã triển khai source, chờ kiểm thử |
 
 - [0011 — Nội dung truy xuất và danh tính mốc lô](0011-batch-trace-content-and-milestone-identity.md): source bước5, chờ kiểm thử.
+
+- [0012 — Ảnh RFQ và badge theo xưởng](0012-quote-reference-media-and-workshop-unread.md): V10/source bước6, chờ kiểm thử.

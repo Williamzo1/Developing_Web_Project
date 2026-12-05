@@ -90,7 +90,7 @@ JPA entity có cho Workshop/Product/Batch/BatchMilestone/ProcessStep/NewsPost/Qu
 
 ## 4. Việc tiếp theo
 
-Không sửa V1–V6. Mọi bổ sung (ảnh RFQ, báo cáo, giới hạn OTP nếu lưu DB, chính sách private media) cần migration mới khi thật sự đổi schema. Q-29/Q-38/Q-39 đã chốt tại ADR-0005; Q-40 đã chốt tại ADR-0006. Giới hạn OTP đã có DDL V7 chưa chạy; lịch nhiều khung/ngoại lệ ngày cần migration tiếp theo; không chuyển proposal thành schema đang có.
+Không sửa V1–V6. Mọi bổ sung (ảnh RFQ, báo cáo, giới hạn OTP nếu lưu DB, chính sách private media) cần migration mới khi thật sự đổi schema. Q-29/Q-38/Q-39 đã chốt tại ADR-0005; Q-40 đã chốt tại ADR-0006. Giới hạn OTP có V7, media private có V8, lịch nhiều khung/ngoại lệ có V9 và RFQ media/read có V10; các migration mới chưa được áp DB trong phiên bước3–6; không chuyển proposal thành schema đang có.
 
 ## Mục tiêu thiết kế đã chốt, chưa phải hợp đồng/schema đang có
 
@@ -158,4 +158,18 @@ Không thêm migration, không sửa V1–V9/entity/schema/seed. BatchDetailResp
 BatchService.updateMilestones giữ PK/created_at khi input có id thuộc đúng batch; xóa hàng và media_links của mục bị bỏ, mới tạo mới. FK process_step_id vẫn ON DELETE SET NULL; API bước4 chặn xóa step còn mốc. Date timeline +id là thứ tự ổn định. Transaction và media advisory lock đã có tiếp tục bảo vệ writer qua API; không có version/ETag hay snapshot nhật ký bất biến. BatchRepository thêm id tie-break, không thêm index khi chưa đo.
 
 share_token vẫn VARCHAR(64) UNIQUE nullable/plaintext, không expiry; POST xoay và DELETE thu hồi, đổi visibility xóa. Không ghi token thực tế vào tài liệu. Public read detail dùng REPEATABLE_READ để nội dung cùng snapshot, không hứa hủy request đang gửi khi token bị thu hồi. Index V5 batches_product_idx/batches_workshop_idx và batch_milestones_batch_idx giữ nguyên, chưa EXPLAIN.
+
+
+## V10 — Ảnh tham khảo RFQ và đã đọc (2026-12-05)
+
+Đã viết migration V10__quote_reference_media_and_reads.sql, chưa áp DB. V1–V9 unchanged. Hai bảng dùng JDBC, không thêm entity hay thay bảng quotes/quote_requests.
+
+| Bảng | Cột và ràng buộc | Căn cứ |
+|---|---|---|
+| quote_request_media | request_id FK quote_requests ON DELETE CASCADE; media_id FK media RESTRICT; position SMALLINT CHECK0..9; PK(request_id,media_id); UNIQUE(media_id); UNIQUE(request_id,position) | FR-QUOTE-01: tối đa10 ảnh/request, không cùng ảnh giữa RFQ hoặc scope public/lô; FK thật, không đổi CHECK entity_type media_links |
+| quote_request_reads | request_id FK CASCADE; workshop_id FK workshops CASCADE; first_read_at TIMESTAMPTZ NOT NULL DEFAULT now(); PK(request_id,workshop_id) | FR-QUOTE-10: trạng thái đọc theo xưởng, idempotent, không đổi requestVersion |
+
+MediaRepository.isLinked tính cả RFQ để chặn xóa ảnh đang dùng. Guard cả chiều attach RFQ và public/batch/cover; ảnh từng public bị từ chối RFQ. Xóa DRAFT cascade links/read, không tự xóa bytes media. Unique(media_id) phục vụ tra quyền file; PK(request_id,workshop_id) phục vụ NOT EXISTS từng request khi count badge; chưa đo EXPLAIN, không thêm index tùy ý.
+
+Giữ V4 partial unique quotes_one_accepted_per_request và composite FK accepted_quote_belongs_to_request, @Version/lock cha. DRAFT writer lấy advisory media trước RFQ row; quote transition không lấy advisory. Hai bảng này không đảm bảo toàn bộ rule owner/scope chỉ bằng FK: service/guard kiểm bổ sung, SQL trực tiếp ngoài API vẫn cần kiểm integrity bằng step6_schema_checks.sql.
 

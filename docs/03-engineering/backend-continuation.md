@@ -54,3 +54,10 @@ Khôi phục base từ remote ef3ea2bd1334a345fcfb308851df2d4907992871 và exact
 
 Source đã viết, parse Java/JSON/JS/Python; Maven thiếu parent4.1.2, chưa build/type-check/HTTP/DB/ZXing decode/concurrency. Lệnh Git theo file kèm gói, không chạy tự động. Dùng exact patch mới và review diff máy người dùng khi tiếp tục. Kế tiếp6 báo giá: đọc quote-state-machine, requirements và code thực; rà nhánh chuyển trạng thái/phân quyền/khóa trước khi bổ sung, không làm lại lô/OTP hoặc chạy suite rộng trước chức năng nếu không phát hiện lỗi chặn.
 
+
+## Checkpoint bước 6 — 2026-12-05
+
+Base exact patchStep5 (manifest SHA256), remote lịch sử ef3ea2b, không cập nhật HEAD mới. Bổ sung mediaIds/referenceImages và bảng quote_request_media FK riêng, guard byte RFQ+reverse mixed scope+isLinked; badge/read theo xưởng trong quote_request_reads. V10 mới, không sửa V1–V9. Giữ parent-first quote mutation; DRAFT writer advisory media trước parent, transitions không lấy advisory.
+
+Source đã viết, parse149 Java, 83 Postman requests mới chuẩn bị. Maven parent4.1.2 absent, chưa type-check/DB/V10/HTTP/race/QR/media hồi quy. Không chạy SMTP/DB thật/Git mutation; kèm lệnh add/commit A/B. Kế tiếp7 quản trị/tin tức/trang chủ theo ADR-0007, đọc requirements/source hiện tại và giữ diff của nhóm. Full kiểm thử sau chức năng; không dùng log cũ thay kết quả mới.
+

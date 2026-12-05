@@ -6,7 +6,7 @@ Ngày 2026-11-13. Nguồn triển khai: bản vCraft-M1-backend.zip. Giữ Sprin
 
 1. Giải nén ZIP thành thư mục mới, mở backend/pom.xml trong IntelliJ và Reload Maven.
 2. Copy backend/application-local-private.properties.example thành backend/application-local-private.properties, nằm **ngang pom.xml**, ngoài src/resources.
-3. Điền VCRAFT_DB_URL, VCRAFT_DB_USER, VCRAFT_DB_PASSWORD đúng PostgreSQL của bạn. Database đã chạy M1 và có Flyway V1–V3 dùng tiếp được; ứng dụng hiện tự chạy V4–V6 còn thiếu, không chỉ V4. Nếu DB từng tạo tay, không có Flyway history, hãy sao lưu và dùng DB mới trống; không xóa DB cũ hoặc bật baseline bừa.
+3. Điền VCRAFT_DB_URL, VCRAFT_DB_USER, VCRAFT_DB_PASSWORD đúng PostgreSQL của bạn. Database đã chạy M1 và có Flyway V1–V3 dùng tiếp được; source tích lũy bước6 có Flyway V1–V10; ứng dụng áp các migration còn thiếu, không chỉ V4–V6. V10 chưa kiểm trên DB trong phiên AI. Nếu DB từng tạo tay, không có Flyway history, hãy sao lưu và dùng DB mới trống; không xóa DB cũ hoặc bật baseline bừa.
 4. Trong terminal tại backend chạy `.\run-local.cmd` (Windows) hoặc `sh ./run-local.sh` (Linux). Script tự đặt profile local và Working directory về backend; cần JDK 17/JAVA_HOME đúng. Không cần Run → Edit Configurations. Có thể dùng cách Run Configuration trong README nếu muốn chạy nút Run IntelliJ; hai cách dùng cùng cấu hình backend.
 5. Gọi GET http://localhost:8080/api/health/db. Mở React như trước: tại frontend, npm ci rồi npm run dev. UI hiện chỉ có trang chủ/danh mục/chi tiết; báo giá kiểm thử bằng Postman.
 
@@ -18,7 +18,7 @@ Profile local/demo giữ buyer, admin, xuong-men-lam, xuong-dat-nung; thêm buye
 
 Seed thêm ba tag gom-thu-cong, men-lam, dat-nung và product_tags cho hai hộ hiện có; không seed yêu cầu/báo giá để tránh giả hoàn thành trạng thái. Liên hệ hộ là địa chỉ example.test và số demo, không phải thông tin thật. Hộ có API PATCH /api/artisan/workshops/{id}/contact để cập nhật email/phone của chính mình.
 
-Giả định Q-38: tag seed cố định, khớp đúng ít nhất một tag; category vẫn riêng. Điều kiện khớp nằm **duy nhất trong QuoteMatchingRepository.eligibilityPredicate()**, dùng lại cho danh sách và quyền tham gia. CRUD tag backend đã có qua /api/admin/tags; Admin UI và matching gần đúng không đánh giá ở đây. Rút báo giá tạm theo gợi ý Q-31 đã ghi trong tài liệu gốc.
+Q-38 đã chốt Admin quản lý tag, khớp ít nhất một tag; category vẫn riêng. Điều kiện khớp nằm **duy nhất trong QuoteMatchingRepository.eligibilityPredicate()**, dùng lại cho danh sách và quyền tham gia. CRUD tag backend đã có qua /api/admin/tags; Admin UI và matching gần đúng không đánh giá ở đây. Rút báo giá tạm theo gợi ý Q-31 đã ghi trong tài liệu gốc.
 
 ## 3. Luồng chính và quyền
 
@@ -54,7 +54,7 @@ Mọi ghi dữ liệu qua QuoteRequestService, transaction READ_COMMITTED. Mọi
 4. Ghi trạng thái, acceptedQuoteId và event trong cùng transaction; exception rollback toàn bộ.
 5. Unique index một phần quotes_one_accepted_per_request chặn hai quote ACCEPTED ngay tại PostgreSQL. Composite FK bảo đảm acceptedQuoteId thuộc đúng request.
 
-Thứ tự khóa luôn cha trước, rồi con. Khi nhận quoteId ở endpoint sửa/rút, bước đầu chỉ query scalar requestId, không nạp quote entity cũ trước lúc chờ khóa. Nhờ vậy dữ liệu được đọc lại sau transaction trước commit. Không dùng synchronized Java: hai instance backend vẫn cần cùng khóa database.
+Thứ tự khóa quote transition luôn cha trước, rồi con. Bước6 writer DRAFT có ảnh thêm advisory media trước parent; transitions không lấy advisory, xem step6-quote-workflow.md. Khi nhận quoteId ở endpoint sửa/rút, bước đầu chỉ query scalar requestId, không nạp quote entity cũ trước lúc chờ khóa. Nhờ vậy dữ liệu được đọc lại sau transaction trước commit. Không dùng synchronized Java: hai instance backend vẫn cần cùng khóa database.
 
 @Version trên QuoteRequest và Quote là chốt phát hiện dữ liệu cũ; client cũng gửi version. Body `{version: ...}` trong accept dùng **version báo giá**, còn send/cancel/start/deliver/delete dùng **version yêu cầu**. Sửa/gửi/rút báo giá có thể làm requestVersion đổi, nên Buyer phải GET lại trước hủy. Version không phải token và không phải số tiền.
 
@@ -124,3 +124,7 @@ Query HAVING phải rỗng. Các API giữ mã lỗi chuẩn của M1; thêm STA
 - CRUD tag/Q-38, badge FR-QUOTE-10, UI báo giá/đăng nhập, đăng ký/xác minh Buyer, liên kết lô/QR, thanh toán, hợp đồng và giao hàng thực tế không thuộc chặng này.
 - Có API tiến độ nhưng chưa có UI; không đánh dấu module QUOTE hoàn thành cả frontend/backend.
 - Hộ tự điều phối ngoài nền tảng; BQL không tham gia transaction. Câu hỏi giảng viên về phân bổ đơn lớn trong tài liệu gốc vẫn giữ nguyên.
+
+## Cập nhật bước6 (2026-12-05)
+
+Ảnh tham khảo mediaIds/referenceImages và badge/read đã viết, V10 mới; xem step6-quote-workflow.md làm hợp đồng hiện tại. API/flow cũ phía trên vẫn áp dụng trừ phần được checkpoint mới thay thế. Kiểm chứng ở tài liệu cũ là lịch sử, chưa có fullbuild/DB/HTTP/concurrency mới.
