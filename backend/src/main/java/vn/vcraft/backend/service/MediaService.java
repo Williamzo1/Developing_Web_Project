@@ -28,6 +28,7 @@ import vn.vcraft.backend.dto.MediaResponse;
 import vn.vcraft.backend.exception.ApiException;
 import vn.vcraft.backend.model.Actor;
 import vn.vcraft.backend.repository.MediaRepository;
+import vn.vcraft.backend.repository.QuoteMatchingRepository;
 
 /** Ghép liên kết ảnh M1 với bộ xử lý JPEG/PNG từ nhánh chung. */
 @Service
@@ -35,15 +36,17 @@ public class MediaService {
     private static final Logger log = LoggerFactory.getLogger(MediaService.class);
     private final MediaStorage storage;
     private final MediaRepository media;
+    private final QuoteMatchingRepository matching;
     private final TransactionTemplate cleanupTx;
     @Value("${media.max-file-size-mb:5}") private int maxFileSizeMb;
     @Value("${media.max-files-per-request:10}") private int maxFilesPerRequest;
 
-    public MediaService(MediaStorage storage, MediaRepository media, PlatformTransactionManager manager) {
+    public MediaService(MediaStorage storage, MediaRepository media, PlatformTransactionManager manager, QuoteMatchingRepository matching) {
         this.cleanupTx = new TransactionTemplate(manager);
         cleanupTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.storage = storage;
         this.media = media;
+        this.matching=matching;
     }
     private record Prepared(String name, int inputSize, ImageVariants.Result image) {}
 
@@ -181,6 +184,12 @@ public class MediaService {
     private void requireRead(Actor actor,MediaRepository.MediaRow row,String code,String token) {
         if (actor!=null && actor.id()==row.ownerAccountId()) return;
         var uses=media.uses(row.id());
+        var references=media.referenceRequests(row.id());
+        if(!references.isEmpty()) {
+            // Không cho Admin/public/share-token của lô vượt quyền RFQ, mixed scope fail closed.
+            if(uses.isEmpty() && references.size()==1 && matching.canReadRequest(actor,references.get(0))) return;
+            throw missing();
+        }
         if (actor!=null && "ADMIN".equals(actor.role()) && !uses.isEmpty()) return;
         var privateUses=uses.stream().filter(u -> "PRIVATE".equals(u.visibility())).toList();
         if(privateUses.isEmpty()) {

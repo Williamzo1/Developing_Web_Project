@@ -43,7 +43,7 @@ public class MediaRepository {
 
     public boolean isLinked(long mediaId) {
         var count = db.queryForObject(
-                "SELECT (SELECT COUNT(*) FROM media_links WHERE media_id = ?) + (SELECT COUNT(*) FROM workshops WHERE cover_media_id = ?)", Integer.class, mediaId, mediaId);
+                "SELECT (SELECT COUNT(*) FROM media_links WHERE media_id = ?) + (SELECT COUNT(*) FROM workshops WHERE cover_media_id = ?) + (SELECT COUNT(*) FROM quote_request_media WHERE media_id = ?)", Integer.class, mediaId, mediaId, mediaId);
         return count != null && count > 0;
     }
 
@@ -118,8 +118,8 @@ public class MediaRepository {
     public void preparePublicCover(long id) {
         lockMutations();
         if (findById(id).isEmpty()) throw conflict("Ảnh không tồn tại.");
-        if (uses(id).stream().anyMatch(u -> "PRIVATE".equals(u.visibility())))
-            throw conflict("Ảnh đang gắn lô riêng tư. Hãy upload bản khác cho nội dung công khai.");
+        if (!referenceRequests(id).isEmpty() || uses(id).stream().anyMatch(u -> "PRIVATE".equals(u.visibility())))
+            throw conflict("Ảnh đang gắn nội dung riêng tư. Hãy upload bản khác cho nội dung công khai.");
         markPublic(id);
     }
     private void markPublic(long id) { db.update("UPDATE media SET ever_public=TRUE WHERE id=?",id); }
@@ -143,6 +143,7 @@ public class MediaRepository {
     private void compatible(long mediaId,Long targetBatch,boolean retainedPrivate) {
         if (findById(mediaId).isEmpty()) throw conflict("Ảnh không tồn tại hoặc đã bị xóa.");
         var uses=uses(mediaId);
+        if(!referenceRequests(mediaId).isEmpty()) throw conflict("Ảnh tham khảo RFQ không dùng chung nội dung khác.");
         if (targetBatch==null) {
             if (uses.stream().anyMatch(u -> "PRIVATE".equals(u.visibility())))
                 throw conflict("Không dùng chung ảnh của lô riêng tư với nội dung công khai.");
@@ -180,6 +181,7 @@ public class MediaRepository {
             WHERE ml.entity_type='BATCH_MILESTONE' AND bm.batch_id=?
             """,Long.class,batchId));
         for(Long mediaId:ids) {
+            if(!referenceRequests(mediaId).isEmpty()) throw conflict("Ảnh đang thuộc yêu cầu báo giá riêng tư.");
             var otherUses=uses(mediaId).stream().filter(u -> !java.util.Objects.equals(u.batchId(),batchId)).toList();
             if("PRIVATE".equals(next)) {
                 if(wasPublic(mediaId) || !otherUses.isEmpty()) throw conflict(
@@ -197,6 +199,34 @@ public class MediaRepository {
                     WHERE ml.entity_type='BATCH_MILESTONE' AND bm.batch_id=?)
               AND EXISTS(SELECT 1 FROM batches WHERE id=? AND visibility='PUBLIC')
             """,batchId,batchId,batchId);
+    }
+
+    /** Mỗi ảnh tham khảo thuộc tối đa một RFQ qua UNIQUE(media_id) của V10. */
+    public List<Long> referenceRequests(long mediaId) {
+        return db.queryForList("SELECT request_id FROM quote_request_media WHERE media_id=?",Long.class,mediaId);
+    }
+    public void replaceReferenceMedia(long requestId,long ownerId,List<Long> ids) {
+        lockMutations();
+        if(ids==null || ids.size()>10 || new HashSet<>(ids).size()!=ids.size() || ids.stream().anyMatch(x->x==null||x<=0))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_INPUT","Tối đa 10 ảnh tham khảo không trùng.");
+        for(Long mediaId:ids) {
+            if(findById(mediaId).filter(m->m.ownerAccountId()==ownerId).isEmpty())
+                throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Không tìm thấy ảnh.");
+            var references=referenceRequests(mediaId);
+            if(wasPublic(mediaId) || !uses(mediaId).isEmpty() || references.stream().anyMatch(id->id!=requestId))
+                throw conflict("Ảnh tham khảo cần bản riêng chưa công khai và không thuộc nội dung khác.");
+        }
+        db.update("DELETE FROM quote_request_media WHERE request_id=?",requestId);
+        for(int i=0;i<ids.size();i++) db.update("INSERT INTO quote_request_media(request_id,media_id,position) VALUES (?,?,?)",requestId,ids.get(i),i);
+    }
+    public List<MediaResponse> referenceImages(long requestId,String baseUrl) {
+        return db.query("""
+            SELECT m.id,m.width,m.height FROM quote_request_media rm JOIN media m ON m.id=rm.media_id
+            WHERE rm.request_id=? ORDER BY rm.position
+            """,(rs,row)-> {
+                long id=rs.getLong("id");String prefix=baseUrl.replaceAll("/+$","")+"/api/media/"+id+"/";
+                return new MediaResponse(id,prefix+"thumb",prefix+"medium",prefix+"large",rs.getInt("width"),rs.getInt("height"));
+            },requestId);
     }
 
     public void enqueueDeletion(String key) {

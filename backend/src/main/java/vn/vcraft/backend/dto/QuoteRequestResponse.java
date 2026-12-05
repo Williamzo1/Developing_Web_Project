@@ -23,4 +23,5 @@ public record QuoteRequestResponse(
     Instant createdAt,
     Instant updatedAt,
     ContactResponse buyerContact,
-    List<QuoteResponse> quotes) {}
+    List<QuoteResponse> quotes,
+    List<MediaResponse> referenceImages) {}
