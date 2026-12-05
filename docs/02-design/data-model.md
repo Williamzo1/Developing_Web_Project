@@ -125,3 +125,37 @@ File mới: `backend/src/main/resources/db/migration/V7__email_otp_limits_and_de
 - Không có entity JPA media nên V8 bổ sung cột qua JDBC. Không chuyển toàn bộ persistence sang ORM.
 
 V8 chưa được chạy PostgreSQL trong phiên triển khai; migration/schema/concurrency còn chờ kiểm chứng. Upload crash hoặc DB không khả dụng khi ghi queue có thể để lại file mồ côi cần kiểm tra vận hành; queue không phải giải pháp giao dịch phân tán file/DB.
+
+## V9 — Lịch nhiều khung và ngoại lệ ngày (2026-12-03)
+
+File `V9__workshop_schedule_intervals_and_exceptions.sql`. V1–V8 giữ nguyên. Chưa chạy trên PostgreSQL ở phiên này.
+
+- workshop_hours bỏ UNIQUE(workshop_id,day_of_week), thay bằng UNIQUE(workshop_id,day_of_week,open_time). CHECK open_time<close_time cũ giữ; CHECK mới yêu cầu chính xác phút và open_time<24:00. TIME PostgreSQL lưu được close_time=24:00.
+- workshop_closures giữ tên/PK/id/closed_on/unique(workshop_id,closed_on)/FK cũ. Thêm mode OPEN/CLOSED, default CLOSED để bảo toàn nghĩa ngày nghỉ cũ. Bảng này nay là parent ngoại lệ theo ngày. Không có bảng holiday hoặc luật lặp hàng năm.
+- workshop_exception_hours: PK(exception_id,open_time), exception_mode default OPEN với CHECK chỉ OPEN; FK (exception_id,exception_mode) tới UNIQUE(id,mode) của workshop_closures, ON DELETE CASCADE. Vì vậy CLOSED không thể có child giờ. CHECK giờ tăng/chính xác phút, mở trước 24:00.
+- Overlap, tối đa khung và OPEN có >=1 giờ là quy tắc service, không phải EXCLUDE/trigger DB. Writer cùng workshop SELECT FOR UPDATE trước validate/replace; toàn bộ DELETE/INSERT tuần hoặc ngoại lệ ở một transaction để tránh trộn khung giữa request song song. Không cần extension/dependency mới. SQL trực tiếp ngoài app phải giữ quy tắc này.
+- Unique tuần/ngày và PK child phục vụ truy vấn xưởng-thứ/ngày-giờ; không thêm index trùng. WorkshopHourRepository.openNowByWorkshop dùng một SQL theo nhóm IDs và cùng mốc thời gian từ DB, Asia/Ho_Chi_Minh.
+- Chứng nhận sửa các cột sẵn có, trạng thái duyệt/lockedAt/coverMediaId đã có trong schema: chỉ bổ sung DTO/query, không migration thêm cột đó.
+
+Preflight SELECT ở backend/tests/sql/step3_preflight.sql: giờ có giây lẻ/khung sai/overlap, tên constraint cũ và version Flyway. Không tự sửa dữ liệu cũ hoặc đổi checksum để ép V9 qua.
+
+## Bước 4 — Chỉ query/validation, không migration (2026-12-03)
+
+Giữ nguyên V1–V9. ProductDetailResponse.categoryId/tagIds/hidden dùng các cột/bảng đã có, Category thêm getter ID không đổi mapping/schema. StepInput.id là PK process_steps đã có, không thêm cột.
+
+CatalogRepository dùng products/workshops/categories, EXISTS product_tags/tags, LATERAL media_links/media; điều kiện hidden/approved/locked và che giá nằm trong SQL public. Count và data chung predicate, service đọc REPEATABLE_READ. ORDER BY chỉ lấy biểu thức từ CatalogQueryRules, thêm id làm tie-break, price dùng giá public/null.
+
+ILIKE '%q%' có escape literal không tự dùng products_name_search_idx (GIN to_tsvector simple). Không thêm pg_trgm/unaccent hoặc index phỏng đoán. Index filter và FK hiện có hỗ trợ các truy vấn liên quan; script step4_catalog_explain.sql chuẩn bị EXPLAIN trên DB thử trước quyết định tối ưu.
+
+Update quy trình giữ entity ID, chỉ xóa mục bị bỏ nếu không có BatchMilestone tham chiếu. Count reference và sửa/xóa trong transaction, cùng advisory lock với writer Step2 cho mốc lô. FK ON DELETE SET NULL vẫn giữ khi SQL ngoài app xóa step; không tuyên bố schema đã đổi hành vi đó. Chuẩn thứ tự chỉ được service bảo đảm, không thêm unique position/exclusion ở DB.
+
+Bước 4: đổi thứ tự công đoạn qua hai pha trong cùng transaction: chuyển các ID giữ lại vào vị trí SMALLINT không âm còn trống, flush, rồi gán vị trí cuối 0..n−1. Cách này giữ `UNIQUE(product_id, position)` và `CHECK(position >= 0)` của V5, không sửa migration. Cần chạy ca hoán đổi hai công đoạn trên PostgreSQL để xác nhận tích hợp.
+
+## Đối chiếu bước 5 (2026-12-05)
+
+Không thêm migration, không sửa V1–V9/entity/schema/seed. BatchDetailResponse đọc partnerNote từ batches.partner_note, workshopFamilyHistory từ workshops.family_history; productId/priceVisible/hidden đều cột hiện hữu. partner_note là văn bản hộ cộng tác, không thêm bảng quan hệ nhiều chủ.
+
+BatchService.updateMilestones giữ PK/created_at khi input có id thuộc đúng batch; xóa hàng và media_links của mục bị bỏ, mới tạo mới. FK process_step_id vẫn ON DELETE SET NULL; API bước4 chặn xóa step còn mốc. Date timeline +id là thứ tự ổn định. Transaction và media advisory lock đã có tiếp tục bảo vệ writer qua API; không có version/ETag hay snapshot nhật ký bất biến. BatchRepository thêm id tie-break, không thêm index khi chưa đo.
+
+share_token vẫn VARCHAR(64) UNIQUE nullable/plaintext, không expiry; POST xoay và DELETE thu hồi, đổi visibility xóa. Không ghi token thực tế vào tài liệu. Public read detail dùng REPEATABLE_READ để nội dung cùng snapshot, không hứa hủy request đang gửi khi token bị thu hồi. Index V5 batches_product_idx/batches_workshop_idx và batch_milestones_batch_idx giữ nguyên, chưa EXPLAIN.
+

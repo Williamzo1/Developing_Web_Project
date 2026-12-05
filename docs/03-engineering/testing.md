@@ -104,3 +104,42 @@ Cần kiểm: cả 3 biến thể, GET và HEAD, orphan owner/guest/Admin, publi
 Kiểm write: upload rỗng/sai loại/file giả JPEG/quá dung lượng/quá số/bom pixel; lỗi ở file thứ N rollback cả DB và file; collision CREATE_NEW không xóa tệp cũ; giả lập không xóa được file tạo queue rồi Admin retry; linked delete 409; delete/attach/visibility/resend token đồng thời trên PostgreSQL và nhiều instance. Đo tác động khóa media global khi có nhiều write; chưa hứa performance.
 
 Đổi PUBLIC→PRIVATE: thay batch media bằng ảnh mới, tháo/thay ảnh mốc từng public; không thể bảo đảm bí mật với người đã tải/cache trước đó. Thử Nginx không có alias/static bypass, không cache proxy và log thật không ghi token (bao gồm cả log upstream/gateway riêng). Nginx -t/runtime chưa chạy trong môi trường phiên này.
+
+## Bước 3 — Kiểm chứng để dành cho đợt tổng thể
+
+Collection postman/vCraft-Step3-Workshop-Schedule.postman_collection.json gồm 38 request thủ công, trên DB riêng có V1–V9 và Artisan approved/unlocked. Luồng sửa profile/lịch tuần, nên không chạy trên DB thật. Token Admin/Buyer và ID chứng nhận xưởng khác chỉ dùng ở ca riêng; không có thông tin đăng nhập thật trong ZIP. Phiên triển khai chưa gửi request.
+
+Cần kiểm: một/nhiều khung; liền nhau vs overlap/trùng/zero-length; 24:00 chỉ đóng; 22:00–02:00 phải tách; thứ 0/6; ranh giới mở gồm/đóng không gồm; không lịch false; nghỉ cả ngày ưu tiên tuần; OPEN override thay TOÀN BỘ lịch ngày; xóa fallback; acceptsVisitors=false hoặc chưa duyệt/khóa luôn false; múi giờ/đổi ngày/năm nhuận. from/to tối đa 366 ngày, không mô phỏng clock.
+
+Kiểm atomic/concurrency: hai PUT tuần, PUT OPEN↔CLOSED, legacy POST closure vs PUT exception cùng ngày, profile tắt nhận khách trong lúc sửa lịch; không có child ở CLOSED hoặc partial DELETE. SQL service lock là bằng chứng thiết kế, chưa phải test song song đạt.
+
+Kiểm quyền/schema: Guest 401, Buyer sai khu 403, certificate/closure sai chủ 404; public xưởng pending/locked 404; Admin GET profile đọc được pending/locked nhưng không ghi thay. Public calendar không có reason nội bộ. V9 bảo toàn id/ngày nghỉ cũ, minute CHECK không âm thầm cắt giây lẻ. Kiểm hồ sơ PUT đọc-trước-sửa-sau, vị trí thiếu một tọa độ 400, Facebook URL không phải http(s) bị từ chối, bìa/gallery giữ policy media.
+
+Đo SQL list/map/home: lịch tính theo nhóm, không query lịch từng item; không suy ra các N+1 ảnh/chứng nhận khác đã hết. Chạy Maven package/JDK17 và PostgreSQL migration thật khi môi trường đủ; lần này syntax parse không thay type-check.
+
+## Bước 4 — Kế hoạch kiểm chứng catalog/quy trình
+
+Collection vCraft-Step4-Product-Catalog.postman_collection.json có 45 request thủ công. Cần DB thử sau V1–V9, seed category/tag và Artisan approved/unlocked; luồng tạo 3 sản phẩm + lô PRIVATE demo, không dùng DB thật. Chưa chạy trong phiên triển khai.
+
+Kiểm search: q null/trống/160/161, tiếng Việt hoa-thường và dấu, literal %/_/!, apostrophe; kết hợp xưởng/category/tag; không tồn tại trả trang rỗng; 0/negative/type sai; page,size và trang vượt tổng; tie-break giữa tên/ngày/giá bằng nhau; count và items dưới concurrent insert/hide. Kiểm public không có sản phẩm hidden/xưởng pending/locked, kể cả dùng token chủ trên public URL. Giá ẩn null và thứ tự không phụ thuộc giá thật ở cả asc/desc.
+
+Kiểm CRUD: tiền quá 13 số nguyên/2 số lẻ/âm/0, tag trùng/không tồn tại/quá số, ảnh sai chủ/private, guest/Buyer/Artisan khác; rollback không giữ links dở. Công đoạn: giữ ID khi sửa/đổi thứ tự, payload cũ positional, thêm mới id=null, id ngoại lai/lặp, xóa còn reference STEP_IN_USE, xóa sau khi tháo reference, concurrent cập nhật mốc và quy trình. Tên công đoạn vẫn là nội dung có thể sửa, không coi là snapshot audit.
+
+Kiểm SQL: catalog product count+page tối đa 2 statement cho read model, cover trong LATERAL; workshop thêm clock+batch openNow cố định, không query lịch từng item. Đo EXPLAIN với >=300 sản phẩm; GIN to_tsvector cũ không được mặc định coi là tăng tốc ILIKE contains. Không hạ kiểm che giá để dùng index sort.
+
+Price harness cũ được cập nhật constructor/getter tag IDs nhưng vẫn chỉ kiểm mapper với doubles; không chứng minh read model SQL mới đúng. Cần chạy thêm HTTP/DB/PostgreSQL suite sau khi hoàn thiện chức năng theo ADR-0007.
+
+Bước 4 đồng bộ media mutation lock cho Admin hideProduct/setFeatured với các writer sản phẩm; tránh flush entity cũ ghi đè cờ hidden/featured khi thao tác đồng thời. Cần test owner update/tags/steps song song Admin hide/featured, chưa chạy thực.
+
+Bước 4: đổi thứ tự công đoạn qua hai pha trong cùng transaction: chuyển các ID giữ lại vào vị trí SMALLINT không âm còn trống, flush, rồi gán vị trí cuối 0..n−1. Cách này giữ `UNIQUE(product_id, position)` và `CHECK(position >= 0)` của V5, không sửa migration. Cần chạy ca hoán đổi hai công đoạn trên PostgreSQL để xác nhận tích hợp.
+
+## Bước 5 — Kiểm tra cần chạy sau phần chức năng
+
+Postman Step5 có60 request (43 chính+17 quyền/đầu vào), chưa chạy. Dùng DB thử riêng V1–V9/category seed và tài khoản Artisan duyệt/unlocked. Main flow tạo2 sản phẩm/1 lô và còn1 mốc; không chạy trên dữ liệu thật. Điều kiện/tác dụng phụ ở step5-batch-trace-qr.md; kết quả thực phiên tại verification/step5-batch-build.txt.
+
+Cần kiểm: note/câu chuyện/ID/flags round-trip; priceVisible mask public kể cả token/chủ trên public; timeline theo ngày/id; giữ PK/createdAt/ảnh khi id+null; bỏ mục xóa và lỗi rollback; wrong batch milestoneID404/cross-product step400; duplicateID400/giới hạn100; đổi product có mốc409. Hai PUT đồng thời được serialize qua mutation lock nhưng request sau vẫn thay toàn bộ danh sách (không version/ETag).
+
+Private thiếu/sai/rotate/revoke token404; PUBLIC không sinh private share409, PRIVATE QR thiếu token409, public QR của private404, ẩnQR404. Đổi PUBLIC↔PRIVATE xóa token, ảnh từng public phải bị guard chặn; rollback không đổi token nếu request bị từ chối. Token mới/thu hồi phải kiểm GET+HEAD ảnh lô/mốc mọi biến thể/legacy. Admin read-only/sai chủ404, workshop khóa/unapproved không public. Save PNG, giải mã URL chính xác, mở landing đúng frontend-url, token private không vào query/referrer access log; dữ liệu đã tải không thể thu hồi khỏi thiết bị.
+
+Chưa chạy SQL/HTTP/QR decode/đồng thời/SMTP. Không gán kết quả tài liệu cũ cho phiên mới. Không có migration Step5 để áp, không chạy sửa DB thật.
+

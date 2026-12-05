@@ -1,0 +1,39 @@
+Ngày: 2026-12-05. Linux, OpenJDK21.0.13.1; dự án Java17.
+Base: remote lịch sử ef3ea2bd1334a345fcfb308851df2d4907992871 + đúng byte manifest Step4. Không dùng HEAD mới của remote, không ghi repo của người dùng.
+
+1. Maven, cwd step5/project/backend
+Lệnh: timeout 25 sh ./mvnw -o -DskipTests package
+Exit1, bị chặn thiếu parent POM4.1.2, trước compile. Đây không phải kết quả backend build thành công.
+[INFO] Scanning for projects...
+[ERROR] [ERROR] Some problems were encountered while processing the POMs:
+[FATAL] Non-resolvable parent POM for vn.vcraft:backend:0.0.1: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 (absent): Cannot access central (https://repo.maven.apache.org/maven2) in offline mode and the artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 has not been downloaded from it before. and 'parent.relativePath' points at no local POM @ line 4, column 13
+ @ 
+[ERROR] The build could not read 1 project -> [Help 1]
+[ERROR]   
+[ERROR]   The project vn.vcraft:backend:0.0.1 (/workspace/scratch/e5111b5b2df3/step5/project/backend/pom.xml) has 1 error
+[ERROR]     Non-resolvable parent POM for vn.vcraft:backend:0.0.1: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 (absent): Cannot access central (https://repo.maven.apache.org/maven2) in offline mode and the artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.2 has not been downloaded from it before. and 'parent.relativePath' points at no local POM @ line 4, column 13 -> [Help 2]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException
+[ERROR] [Help 2] http://cwiki.apache.org/confluence/display/MAVEN/UnresolvableModelException
+
+
+2. Kiểm cú pháp Java
+Lệnh: java --module jdk.compiler/com.sun.tools.javac.Main -d step5/verify/parser-classes step5/verify/ParseJavaSources.java
+Lệnh: java --add-modules jdk.compiler -cp step5/verify/parser-classes ParseJavaSources <danh sách tất cả source main và harness tests/java>
+Exit0. Parsed syntax of 148 Java sources. No dependency/type checking or execution.
+Parser dùng JavacTask.parse, không analyze/generate; không resolve Spring/JPA/ZXing, không type-check full backend.
+
+3. Python ast.parse: 7 test scripts hiện có pass; không execute suite.
+4. JSON parse + node --check: collection Step5 60 request / 60 JS scripts pass. JSON body sau thay biến demo parse được. Không gửi HTTP.
+5. SHA256 migration V1–V9 so với base: unchanged9/9; không có V10. Không đổi pom/config/seed/frontend của bước5.
+6. Gói giao được kiểm CRC từng entry và SHA256 từng project file so với manifest trước cung cấp; không chứa dependency/build output/.env/.git/cache.
+
+Chưa kiểm: full build/type checking/Spring startup/Flyway/PostgreSQL/JPQL/HTTP/QR PNG decode/no-store thật/Nginx/media private/transaction/concurrency/rollback. Không gọi SMTP, không ghi DB thật hoặc Git add/commit/push.
+
+Lệnh trên máy nhóm khi đủ môi trường (tại gốc repo):
+mvn -f backend/pom.xml -DskipTests package
+Sau build dùng DB thử riêng có V1–V9 và seed category, chạy backend profile local theo setup.md; import Postman Step5 và chạy43 main +17 validation/role. Ca role cần tokens đúng. Bộ requests tạo dữ liệu demo, không cleanup toàn bộ. QR cần giải mã và mở landing trên domain thật; ảnh private/token cần GET+HEAD và nhiều phiên, không suy kết quả từ đọc code.

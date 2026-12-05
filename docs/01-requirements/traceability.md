@@ -103,3 +103,38 @@ Chi tiết nguồn và trạng thái: step1-auth-otp.md, API contract và V7. Kh
 | Admin đọc kiểm duyệt | AdminBatchReadController → BatchService.getForModeration | Schema lô hiện có | Chưa HTTP |
 
 Nginx proxy qua backend, log không query/Referer, no proxy cache; chưa Nginx -t/runtime. Không diễn giải biên dịch là nghiệm thu bảo mật.
+
+## Bước 3 — FR-WS/FR-MAP, Q-29 (2026-12-03)
+
+| Yêu cầu | API → service → repository | Schema | Mức kiểm chứng |
+|---|---|---|---|
+| FR-WS-02/05, Q-29 | artisan/workshop, hours/schedule/exceptions → WorkshopService.updateHours/putScheduleException → WorkshopHourRepository | V5 + V9 | Source đã viết, syntax/rule compile; chưa HTTP/DB |
+| FR-MAP-03 | workshops/map openNow/acceptsVisitors, list/home/batch summary → openNowByWorkshop | workshop_hours/closures/exception_hours/workshops | Chưa query/concurrency thật |
+| FR-WS-03 | certificates PUT → WorkshopService.updateCertificate → WorkshopRepository.updateCertificate + MediaRepository | certificates/media_links sẵn có | Chưa HTTP |
+| FR-WS-04 | admin/workshops/{id}/profile; profile DTO approved/lockedAt/coverMediaId → WorkshopRepository row | Cột workshops đã có, không thêm migration riêng | Chưa HTTP |
+
+Flow và payload cụ thể: step3-workshop-schedule.md; V9 và preflight là nguồn schema. Không coi “đã triển khai” là “đã kiểm thử đạt”.
+
+## Bước 4 — FR-PROD và FR-WS-06 (2026-12-03)
+
+| Yêu cầu/vấn đề | API → service → repository | Bằng chứng dữ liệu | Kiểm chứng |
+|---|---|---|---|
+| FR-PROD-03/04/06 | products/page → ProductService.search → CatalogRepository.products | products/workshops/categories/product_tags/tags/media_links/media; whitelist sort và public-price CASE | Source/syntax, chưa HTTP/DB |
+| FR-WS-06 | workshops q/sort → WorkshopService.searchPublic → CatalogRepository.workshops + openNowByWorkshop | Workshop public eligibility và lịch Step3 | Chưa query thực |
+| FR-PROD-01 | Artisan create/update/detail, DTO IDs/hidden/tiền/tag | NUMERIC(15,2), category FK và tag links đã có | Chưa CRUD HTTP |
+| FR-PROD-02, bảo toàn liên kết mốc | steps PUT → ProductService.updateSteps → ProcessStepRepository.countMilestoneReferences/save/delete | Giữ process_steps.id; FK batch_milestones.process_step_id cũ | Chưa concurrency/FK thực |
+
+Không tạo migration mới. Flow/payload/Git commands ở step4-product-catalog.md và step4-git-commands.md; source base theo manifest Step3, không tự Git commit.
+
+## Truy vết bổ sung bước 5 (2026-12-05)
+
+Mã dưới backend/src/main/java/vn/vcraft/backend/. Postman `postman/vCraft-Step5-Batch-Trace-QR.postman_collection.json` đã chuẩn bị, CHƯA chạy; không thay kết quả lịch sử.
+
+| FR | API → service → repository/schema | Phần bổ sung và kiểm chứng |
+|---|---|---|
+| FR-BATCH-01,08 | POST/GET/PUT Artisan batches → BatchService.create/getMine/update/toDetail → BatchRepository; V5 batches.partner_note | Detail trả note/ID/flags, validation tiền/ảnh; source đã đối chiếu, chờ build/HTTP |
+| FR-BATCH-02 | GET landing → BatchService.getLandingPage/toDetail → WorkshopRepository.WorkshopDetailRow.familyHistory; V1/V5 | Trả workshopFamilyHistory trong landing, cover ID thật; chờ DB/HTTP |
+| FR-BATCH-03 | PUT milestones → BatchService.updateMilestones → BatchMilestoneRepository/ProcessStepRepository/MediaRepository; V5/V8 | Giữ ID/createdAt và ảnh khi null, rollback input lỗi; chờ Postman/transaction |
+| FR-BATCH-04,06 | QR/share-token → BatchService.generateArtisanQr/generateShareToken/revokeShareToken → BatchRepository; V5 token | PRIVATE QR cần token, xoay/thu hồi/đổi visibility xóa token; chờ decode và quyền byte ảnh |
+| FR-BATCH-05,07 | GET list/landing → BatchRepository.findPublicFiltered → V5 public/hidden/workshop | Filter validation, id tie-break, giữ loại trừ private; chờ HTTP/DB |
+

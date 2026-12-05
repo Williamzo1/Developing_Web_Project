@@ -46,3 +46,9 @@ ADR đã chốt thì không sửa nội dung; muốn đổi thì viết ADR mớ
 | [0007](0007-uu-tien-trien-khai-chuc-nang.md) | Hoàn thiện chức năng trước, kiểm thử tổng thể sau | Đã chốt |
 
 | [0008](0008-media-access-and-file-lifecycle.md) | Quyền media theo ngữ cảnh, cache/token và vòng đời tệp | Đã triển khai, chờ kiểm thử |
+
+| [0009](0009-workshop-schedule-and-profile.md) | Lịch nhiều khung/ngoại lệ ngày và hồ sơ xét duyệt | Đã triển khai source, chờ kiểm thử |
+
+| [0010](0010-product-catalog-and-step-identity.md) | Tra cứu public, che giá khi sort và công đoạn giữ ID | Đã triển khai source, chờ kiểm thử |
+
+- [0011 — Nội dung truy xuất và danh tính mốc lô](0011-batch-trace-content-and-milestone-identity.md): source bước5, chờ kiểm thử.

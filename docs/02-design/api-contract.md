@@ -85,8 +85,8 @@ Slug không tồn tại trả 404 PRODUCT_NOT_FOUND, thay cho lỗi parse id 400
 | ADMIN | GET, POST | `/api/admin/news` | GET PageResponse<NewsResponse>, POST NewsCreateInput → 201 |
 | ADMIN | PUT, DELETE | `/api/admin/news/{id}` | PUT NewsCreateInput → NewsResponse, DELETE → 204 |
 
-Giờ dùng HH:mm, thứ 0=CN đến 6=T7. Giờ mở phải trước giờ đóng, mỗi thứ một khung giờ.
-`openNow` tính theo Asia/Ho_Chi_Minh, null khi chưa có lịch cho ngày hiện tại. Ngày nghỉ riêng trả false.
+Giờ dùng HH:mm, thứ 0=CN đến 6=T7. Giờ mở phải trước giờ đóng, mỗi thứ nhiều khung không chồng nhau.
+`openNow` tính theo Asia/Ho_Chi_Minh, false khi chưa có lịch/không nhận khách hoặc xưởng chưa duyệt/bị khóa; ngoại lệ ngày ưu tiên lịch tuần.
 `mediaIds` là danh sách có thứ tự, ảnh phải thuộc tài khoản đang thao tác. PUT các input tạo/sửa
 sản phẩm và lô là thay thế các trường dữ liệu, không phải PATCH từng trường.
 
@@ -114,11 +114,11 @@ Postman: thư mục `M1 steps 1–10` trong collection hiện có. Kiểm thử:
 - RegisterResponse: `{id,username,displayName,email,emailVerified,message,emailDeliveryStatus,retryAfterSeconds}`. Không trả OTP. MAIL_USERNAME/MAIL_PASSWORD là tài khoản SMTP gửi, không phải email người đăng ký. Không ghi giá trị thật vào tài liệu.
 - Login cho Buyer chưa verify; create/send RFQ đã gate email tại service, trả 403 EMAIL_NOT_VERIFIED, gồm draft cũ.
 - Thiếu sót giá quản lý ở ZIP (4) đã được sửa trong bản vá P0, xem hợp đồng giá bên dưới.
-- POST closures trả 201 không body; chưa có GET closures. Certificates POST trả dữ liệu nhưng chưa có PUT certificate.
-- `GET /api/workshops` chưa tìm tên, openNow luôn null ở list; map/detail tính theo lịch. Map không tự kết hợp acceptsVisitors.
+- Bước 3 đã thêm GET closures, POST trả ID và PUT certificate; xem hợp đồng lịch/hồ sơ bên dưới.
+- `GET /api/workshops` đã có q/sort/direction ở bước 4; openNow ở list/map/detail/home đã tính theo lịch và acceptsVisitors, gồm ngoại lệ theo ngày.
 - DELETE `/api/admin/news/{id}` xóa vật lý và gỡ media_links. PUT publish=false không unpublish bài đã xuất bản; chưa có hide/unhide.
-- BatchDetailResponse chưa trả partnerNote; workshop summary ở landing chưa trả familyHistory. Share token lưu nguyên văn, không tự hết hạn; tạo token mới thay mã cũ.
-- `/media/**` GET/HEAD công khai với mọi người có URL, không áp token của lô. Admin không có đường đọc riêng toàn bộ lô PRIVATE không cần token.
+- Bước 5: BatchDetailResponse đã trả partnerNote và workshopFamilyHistory cùng productId/priceVisible/hidden. Share token vẫn lưu nguyên văn, không tự hết hạn; sinh lại thay mã cũ, đổi visibility xóa token. Chưa kiểm thử HTTP.
+- Bước 2: `/media/**` GET/HEAD đi qua media guard kiểm quyền; Admin có GET /api/admin/batches/{id} đọc kiểm duyệt PRIVATE. Chưa nghiệm thu HTTP/DB/Nginx; không coi biết URL là đủ quyền.
 - Nghiệp vụ ảnh tham khảo RFQ chưa có trong QuoteRequestInput hoặc CHECK entity_type; không suy từ Buyer upload được thành gắn được ảnh vào RFQ.
 
 ### API yêu cầu và báo giá hiện có
@@ -223,3 +223,81 @@ Share URL ảnh: `/api/media/{id}/thumb?batch={publicCode}&token={shareToken}`. 
 Ảnh legacy đang gắn cùng entity private được giữ, nhưng mọi ảnh trước V8 đều đánh dấu ever_public do trước đó có static URL. Không thể thu hồi bản cache/tải bên ngoài; nếu cần bảo đảm từ đầu phải thay bằng upload mới, dọn cache hệ thống trước public. Không khẳng định bảo mật hồi tố.
 
 Đối với UI quản lý: ảnh private/rời yêu cầu fetch với Bearer rồi hiển thị Blob; không đưa token phiên đăng nhập vào URL img. Trang chia sẻ dùng URL capability trong DTO. Frontend component chưa thay đổi ở bước backend này; chỉ Nginx được đồng bộ phục vụ ảnh có quyền và log an toàn.
+
+## Bước 3 — Hồ sơ và lịch xưởng (2026-12-03)
+
+Đã triển khai source, chờ kiểm thử. Giữ API hồ sơ/giờ/ngày nghỉ cũ, bổ sung đọc/sửa ngoại lệ và chứng nhận. 0=Chủ nhật, 1=Thứ hai, ..., 6=Thứ bảy.
+
+| Method | API | Request / response / quyền |
+|---|---|---|
+| GET/PUT | /api/artisan/workshop | ARTISAN của mình; PUT dùng WorkshopProfileInput như trước. Detail thêm approved, lockedAt, coverMediaId; coverImage.id trả ID thật. |
+| GET | /api/admin/workshops/{id}/profile | ADMIN đọc đủ hồ sơ để xét duyệt, gồm pending/locked; không thêm quyền sửa hộ. |
+| GET | /api/artisan/workshop/hours | 200 list `{dayOfWeek,openTime,closeTime}`, sắp theo thứ và giờ. |
+| PUT | /api/artisan/workshop/hours | 204, THAY TOÀN BỘ lịch tuần; list cũ vẫn dùng được, cho nhiều phần tử cùng thứ nếu không chồng; [] xóa lịch tuần. |
+| GET | /api/artisan/workshop/schedule | 200 snapshot lịch của mình. |
+| GET | /api/workshops/{slug}/schedule | Public, chỉ xưởng approved/không khóa; snapshot không trả reason nội bộ của ngoại lệ. |
+| GET | /api/artisan/workshop/schedule/exceptions | List ngoại lệ của mình. |
+| GET/PUT/DELETE | /api/artisan/workshop/schedule/exceptions/{date} | date ISO yyyy-MM-dd. GET/PUT 200 body; DELETE 204; thiếu ngày khi GET/DELETE 404. |
+| GET/POST | /api/artisan/workshop/closures | GET list CLOSED `{id,closedOn,reason}`; POST giữ 201, nay trả cùng shape có ID. POST upsert một ngày thành CLOSED. |
+| DELETE | /api/artisan/workshop/closures/{id} | 204, chỉ ID CLOSED của xưởng mình; sai chủ/ID OPEN: 404. |
+| PUT | /api/artisan/workshop/certificates/{id} | ARTISAN sửa chứng nhận của mình; CertificateInput như POST, 200 CertificateResponse. Giữ GET/POST/DELETE cũ. |
+| GET | /api/workshops/map?openNow=true&acceptsVisitors=true | Hai bộ lọc Boolean tùy chọn, kết hợp AND; chỉ ghim có tọa độ theo điều kiện public cũ. |
+
+Request PUT ngoại lệ: `{mode:"CLOSED",reason:"...",hours:[]}` hoặc `{mode:"OPEN",reason:"...",hours:[{openTime:"09:00",closeTime:"11:30"}]}`. CLOSED không có giờ; OPEN cần ít nhất một giờ. Một ngày một ngoại lệ; PUT cùng ngày thay mode/reason/toàn bộ khung, giữ ID. Không khai mới/sửa ngoại lệ trong quá khứ; đọc/xóa lịch sử vẫn được.
+
+GET snapshot/list exceptions/list closures nhận from/to tùy chọn; mặc định hôm nay tới 30 ngày sau (31 ngày tính cả hai đầu), tối đa 366 ngày/khoảng. Có from mà thiếu to thì to=from+30; thiếu from dùng hôm nay. from/to chỉ giới hạn danh sách ngoại lệ, KHÔNG giả lập openNow cho một ngày tương lai. openNow luôn tại evaluatedAt hôm nay Việt Nam. Dùng nhiều lần GET cho nhiều năm nếu cần.
+
+WorkshopScheduleResponse: `{workshopId,timeZone,evaluatedAt,today,acceptsVisitors,openNow,source,weeklyHours,effectiveHours,exceptions}`. source là WEEKLY/NO_HOURS/CLOSED_EXCEPTION/CUSTOM_HOURS của hôm nay; effectiveHours là lịch hiệu lực hôm nay kể cả khi xưởng tắt nhận khách. openNow còn kiểm approved/locked/acceptsVisitors. reason ngoại lệ chỉ trả ở API owner; public reason=null.
+
+Giờ HH:mm; giờ mở 00:00..23:59, giờ đóng cho phép 24:00. Khoảng [mở,đóng): mở đúng giờ đầu, đóng đúng giờ cuối. Cho phép hai khung liền nhau; chặn trùng/chồng/zero-length/qua nửa đêm chưa tách. Tối đa 24 khung/ngày, 168 khung/tuần; giờ trong DB phải chính xác đến phút. Lỗi 400 VALIDATION_FAILED, input type/format theo ApiErrors hiện có. Không có giờ = false, không trả null ở API workshop/list/map/home hoặc summary xưởng lồng trong lô.
+
+PUT hồ sơ giữ semantics cũ: scalar thiếu/null có thể bị xóa/reset (acceptsVisitors thiếu=>false, coverMediaId null=>xóa bìa); mediaIds null giữ gallery, [] xóa gallery. Nên GET trước rồi PUT body đủ trường muốn giữ. Tọa độ phải có cả hai; Facebook URL chỉ http/https có host, không userinfo; email/phone trim, phone chỉ kiểm ký tự/độ dài, không xác minh sở hữu.
+
+Schedule writer khóa workshop FOR UPDATE; read WorkshopService dùng REPEATABLE_READ. openNow list/map/home tính theo nhóm IDs bằng SQL chung, không N+1 riêng cho lịch. Các N+1 khác (ảnh/chứng nhận/sản phẩm...) chưa được tuyên bố đã giải quyết ở bước này.
+
+## Bước 4 — Sản phẩm và tra cứu (2026-12-03)
+
+Đã viết source, chờ kiểm thử. Không tạo migration V10 vì không đổi schema ở bước này.
+
+| API | Tham số/hành vi |
+|---|---|
+| GET /api/products/page | page=0, size=12 (1..50), q tên <=160 ký tự; workshopId/categoryId dương, tagSlug hợp lệ; sort=id/name/createdAt/price, direction=asc/desc. Mặc định id asc. Các bộ lọc kết hợp AND. |
+| GET /api/workshops | page/size/q; sort=featured/id/name/createdAt, direction=asc/desc; mặc định featured desc, id asc làm tie-break. Giữ openNow boolean theo Step3. |
+| GET /api/products | Giữ mảng ProductResponse legacy; không biến thành PageResponse, không tự nhận các bộ lọc mới. Dùng /page để tìm/lọc/sort. |
+| GET /api/products/{idOrSlug}, GET /api/artisan/products/{id} | ProductDetailResponse thêm categoryId/tagIds/hidden để đọc rồi sửa; public vẫn che giá và không đọc sản phẩm đã ẩn. |
+| PUT /api/artisan/products/{id}/steps | Giữ 204, thay toàn bộ danh sách; StepInput thêm id tùy chọn để giữ danh tính khi sửa/đổi thứ tự. |
+
+Search dùng ILIKE tên dạng contains, không phân biệt hoa thường theo locale DB; có phân biệt dấu, không fuzzy/bỏ dấu tự động. q trống/whitespace = không tìm. %, _ và ! trong q được escape làm ký tự literal, không phải wildcard; mọi giá trị filter là bind parameter. Tag không tồn tại nhưng slug đúng format trả trang rỗng. sort/direction ngoài whitelist và pagination/filter sai trả 400.
+
+Sort price dùng CASE WHEN price_visible THEN reference_price ELSE NULL END, NULLS LAST ở cả hai chiều. Các giá riêng tư không tác động thứ tự, giữa các bản ghi bằng nhau dùng id asc; public giữ referencePrice=null kể cả Bearer của chủ. Không thêm min/max price hoặc lọc theo giá riêng. Khoảng giá null cũng ở nhóm NULL.
+
+CatalogRepository trả DTO read model: product count + page với LATERAL chọn ảnh đầu, không SELECT ảnh từng item. Workshop count/page rồi openNow theo nhóm IDs. Không tuyên bố các API legacy/detail hết mọi N+1; ILIKE chứa không tự tận dụng GIN to_tsvector hiện có. EXPLAIN/đo tải để giai đoạn kiểm thử.
+
+Create/update: categoryId dương, tên trim, giá >0 và NUMERIC(15,2) (tối đa 13 số nguyên, 2 số lẻ), tối đa 20 tag/10 ảnh. Tag trùng/không tồn tại bị 400, không âm thầm distinct; PUT tags và sửa sản phẩm cùng media mutation lock/transaction. [] xóa links; null giữ tag/gallery ở PUT, scalar vẫn theo semantics thay thế cũ.
+
+Công đoạn: GET detail/steps lấy id, gửi lại id của các công đoạn giữ/đổi thứ tự; mục mới id=null hoặc bỏ id. Bỏ một id khỏi mảng nghĩa là xóa; nếu có mốc lô tham chiếu thì 409 STEP_IN_USE và rollback. ID sai sản phẩm 404; lặp id 400; tối đa 100 công đoạn, 10 ảnh/công đoạn. Payload cũ hoàn toàn không có id được ghép theo vị trí để tương thích; muốn đổi thứ tự đúng danh tính phải gửi id. [] chỉ xóa được khi không còn tham chiếu mốc. Không thay FK ON DELETE SET NULL bằng migration; API chặn trước dưới khóa chung với cập nhật mốc.
+
+Sửa công đoạn vẫn có thể đổi tên/mô tả, không phải snapshot bất biến lịch sử. Mốc lô không mất processStepId do một lần chỉnh sửa quy trình thông thường. Tài nguyên/giá riêng vẫn giữ quyền Step1/2; cờ nhận khách không quyết định public catalog hoặc quyền báo giá.
+
+Bước 4 đồng bộ media mutation lock cho Admin hideProduct/setFeatured với các writer sản phẩm; tránh flush entity cũ ghi đè cờ hidden/featured khi thao tác đồng thời. Cần test owner update/tags/steps song song Admin hide/featured, chưa chạy thực.
+
+Bước 4: đổi thứ tự công đoạn qua hai pha trong cùng transaction: chuyển các ID giữ lại vào vị trí SMALLINT không âm còn trống, flush, rồi gán vị trí cuối 0..n−1. Cách này giữ `UNIQUE(product_id, position)` và `CHECK(position >= 0)` của V5, không sửa migration. Cần chạy ca hoán đổi hai công đoạn trên PostgreSQL để xác nhận tích hợp.
+
+## Bước 5 — Lô, mốc và truy xuất (2026-12-05)
+
+Hiện trạng source, chưa xác nhận HTTP/DB. Các route đã có được giữ, không thêm route mới. Chi tiết flow và payload: [step5-batch-trace-qr](../03-engineering/step5-batch-trace-qr.md).
+
+| API | Quyền | Hợp đồng thực tế bổ sung |
+|---|---|---|
+| POST/GET/PUT /api/artisan/batches[/{id}] | Artisan, service kiểm sở hữu | Detail thêm partnerNote, workshopFamilyHistory, productId, priceVisible, hidden. Giá thật chỉ chủ. POST201, PUT/GET200. PUT scalar thay thế; mediaIds null giữ, [] xóa |
+| PUT /api/artisan/batches/{id}/milestones | Chủ lô |204; list tối đa100, id tùy chọn/không lặp/phải thuộc lô. Giữ ID/createdAt, ảnh null giữ, [] gỡ; mục bị bỏ sẽ xóa. Không id tạo mới. Timeline theo happenedOn,id, không theo thứ tự input |
+| GET /api/batches | Public | PageResponse, filter ID dương và kind IN_STOCK/MADE_TO_ORDER; điều kiện PUBLIC/không hidden/xưởng approved unlocked; sort featured/createdAt/id DESC |
+| GET /api/batches/{publicCode} | Public hoặc share token đúng cho PRIVATE | Trả nội dung kể chuyện và ghi chú hộ cộng tác; giá vẫn theo cờ public. Token không thành trường detail. Thiếu/sai token404 |
+| POST /api/artisan/batches/{id}/share-token | Chủ PRIVATE chưa ẩn |200 {shareUrl}, sinh lại thay token; PUBLIC/ẩn409 PRIVATE_SHARE_REQUIRED |
+| DELETE /api/artisan/batches/{id}/share-token | Chủ |204; request mới dùng token cũ bị404. Đổi visibility cũng xóa token |
+| GET /api/artisan/batches/{id}/qr.png | Chủ | PNG attachment, no-store/no-referrer; PRIVATE thiếu token409 SHARE_TOKEN_REQUIRED, lô ẩn404 |
+| GET /api/batches/{publicCode}/qr.png | Public PUBLIC chưa ẩn | PNG300×300; PRIVATE404; mã hóa frontend-url/batches/publicCode (private QR có token chỉ qua owner route) |
+| GET /api/admin/batches/{id} | Admin | Đọc kiểm duyệt kể cả private/ẩn, che giá private, không thay quyền sửa của Artisan |
+
+Giá DTO NUMERIC(15,2), tối đa10 media; quantity nếu có>=1. Mã nội bộ code trim/notblank120, không UNIQUE; publicCode do server sinh UNIQUE. partnerNote là nội dung truy xuất được chia sẻ, không phải ghi chú bí mật. Đổi sản phẩm khi còn mốc409 DATA_CONFLICT; công đoạn sai sản phẩm400, mốc ID khác lô404, ID mốc lặp400. PUT giữ mặc định cũ visibility null=PUBLIC/priceVisible null=true, nên client gửi rõ cả hai. Giữ guard media private bước2, không coi chuyển visibility là cơ chế thu hồi dữ liệu đã công khai.
+
