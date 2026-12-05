@@ -27,5 +27,7 @@ public record BatchDetailResponse(
     // Mốc theo lô (tầng 2)
     List<MilestoneResponse> milestones,
     List<MediaResponse> images,
-    Instant createdAt, Instant updatedAt
+    Instant createdAt, Instant updatedAt,
+    String partnerNote, String workshopFamilyHistory,
+    Long productId, Boolean priceVisible, Boolean hidden
 ) {}

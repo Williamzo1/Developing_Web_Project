@@ -19,7 +19,7 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
     /** Danh sách lô của xưởng (kể cả ẩn — artisan xem). */
     @Query("""
         SELECT b FROM Batch b WHERE b.workshopId = :workshopId
-        ORDER BY b.createdAt DESC
+        ORDER BY b.createdAt DESC, b.id DESC
         """)
     java.util.List<Batch> findByWorkshopId(@Param("workshopId") long workshopId);
 
@@ -30,7 +30,7 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
           AND (:workshopId IS NULL OR b.workshopId = :workshopId)
           AND (:productId IS NULL OR b.productId = :productId)
           AND (:kind IS NULL OR b.kind = :kind)
-        ORDER BY b.featured DESC, b.createdAt DESC
+        ORDER BY b.featured DESC, b.createdAt DESC, b.id DESC
         """,
             countQuery = """
         SELECT COUNT(b) FROM Batch b

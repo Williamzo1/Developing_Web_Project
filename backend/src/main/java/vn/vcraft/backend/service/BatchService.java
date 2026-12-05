@@ -62,8 +62,10 @@ public class BatchService {
     public List<BatchSummaryResponse> listMine(Actor actor) {
         return batchRepo.findByWorkshopId(requireWorkshop(actor)).stream().map(b -> toSummary(b, true)).toList();
     }
+    @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public BatchDetailResponse getMine(Actor actor, long id) { return toDetail(ownedBatch(actor,id), true); }
 
+    @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public BatchDetailResponse getLandingPage(String code, String token) {
         Batch b = publicBatch(code);
         if ("PRIVATE".equals(b.getVisibility()) && (token == null || b.getShareToken() == null ||
@@ -71,6 +73,7 @@ public class BatchService {
                         b.getShareToken().getBytes(java.nio.charset.StandardCharsets.UTF_8)))) throw notFound();
         return toDetail(b,false,token);
     }
+    @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public BatchDetailResponse getForModeration(Actor actor,long id) {
         if(actor==null || !"ADMIN".equals(actor.role())) throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Bạn không có quyền kiểm duyệt.");
         return toDetail(batchRepo.findById(id).orElseThrow(this::notFound),false);
@@ -85,7 +88,7 @@ public class BatchService {
         return new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Không tìm thấy lô hàng.");
     }
     private long requireWorkshop(Actor actor) {
-        if (!"ARTISAN".equals(actor.role()) || actor.workshop() == null)
+        if (actor==null || !"ARTISAN".equals(actor.role()) || actor.workshop() == null)
             throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Tài khoản không có xưởng.");
         return actor.workshop();
     }
@@ -138,13 +141,15 @@ public class BatchService {
         if (!input.productId().equals(b.getProductId()) && !milestoneRepo.findByBatchId(id).isEmpty())
             throw new ApiException(HttpStatus.CONFLICT,"DATA_CONFLICT","Không thể đổi sản phẩm khi lô đã có mốc sản xuất.");
         mediaRepo.assertVisibilityChange(id,input.visibility()==null ? "PUBLIC" : input.visibility(),input.mediaIds());
+        String nextVisibility=input.visibility()==null ? "PUBLIC" : input.visibility();
+        if(!java.util.Objects.equals(b.getVisibility(),nextVisibility)) b.setShareToken(null);
         apply(b,input); batchRepo.saveAndFlush(b);
         if(input.mediaIds()!=null) mediaRepo.replaceLinks("BATCH",id,input.mediaIds());
         mediaRepo.recordBatchPublicUse(id);
         return toDetail(b, true);
     }
     private void apply(Batch b,BatchUpdateInput i) {
-        b.setProductId(i.productId()); b.setCode(i.code().strip()); b.setName(i.name());
+        b.setProductId(i.productId()); b.setCode(i.code().strip()); b.setName(i.name()==null?null:i.name().strip());
         b.setDescription(i.description()); b.setKind(i.kind()); b.setQuantity(i.quantity());
         b.setUnit(i.unit()); b.setReferencePrice(i.referencePrice());
         b.setPriceVisible(i.priceVisible()==null || i.priceVisible());
@@ -155,9 +160,12 @@ public class BatchService {
     @Transactional
     public String generateShareToken(Actor actor,long id) {
         mediaRepo.lockMutations();
-        Batch b=ownedBatch(actor,id); b.setShareToken(randomCode(32)); b.setUpdatedAt(Instant.now());
+        Batch b=ownedBatch(actor,id);
+        if(Boolean.TRUE.equals(b.getHidden()) || !"PRIVATE".equals(b.getVisibility()))
+            throw new ApiException(HttpStatus.CONFLICT,"PRIVATE_SHARE_REQUIRED","Chỉ tạo liên kết riêng cho lô PRIVATE chưa bị ẩn.");
+        b.setShareToken(randomCode(32)); b.setUpdatedAt(Instant.now());
         batchRepo.save(b);
-        return frontendUrl+"/batches/"+b.getPublicCode()+"?token="+b.getShareToken();
+        return landingUrl(b,true);
     }
     @Transactional
     public void revokeShareToken(Actor actor,long id) {
@@ -167,14 +175,18 @@ public class BatchService {
     public byte[] generatePublicQr(String code) throws Exception {
         Batch b=publicBatch(code);
         if (!"PUBLIC".equals(b.getVisibility())) throw notFound();
-        return encodeQr(frontendUrl+"/batches/"+code);
+        return encodeQr(landingUrl(b,false));
     }
     public byte[] generateArtisanQr(Actor actor,long id) throws Exception {
         Batch b=ownedBatch(actor,id);
+        if(Boolean.TRUE.equals(b.getHidden())) throw notFound();
         if ("PRIVATE".equals(b.getVisibility()) && b.getShareToken()==null)
             throw new ApiException(HttpStatus.CONFLICT,"SHARE_TOKEN_REQUIRED","Hãy tạo liên kết chia sẻ trước khi tải QR.");
-        return encodeQr(frontendUrl+"/batches/"+b.getPublicCode()+
-                ("PRIVATE".equals(b.getVisibility()) ? "?token="+b.getShareToken() : ""));
+        return encodeQr(landingUrl(b,"PRIVATE".equals(b.getVisibility())));
+    }
+    private String landingUrl(Batch b,boolean privateLink) {
+        return frontendUrl.replaceAll("/+$","")+"/batches/"+b.getPublicCode()
+                +(privateLink ? "?token="+b.getShareToken() : "");
     }
     private byte[] encodeQr(String url) throws Exception {
         var matrix=new QRCodeWriter().encode(url,BarcodeFormat.QR_CODE,300,300);
@@ -196,32 +208,35 @@ public class BatchService {
         mediaRepo.lockMutations();
         var batch = ownedBatch(actor, batchId);
 
+        if(inputs==null || inputs.size()>100 || inputs.stream().anyMatch(java.util.Objects::isNull))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_INPUT","Tối đa 100 mốc hợp lệ.");
+        var current=milestoneRepo.findByBatchId(batchId);
+        var byId=new java.util.HashMap<Long,BatchMilestone>();current.forEach(m -> byId.put(m.getId(),m));
+        var retained=new java.util.HashSet<Long>();
+        // Validate toàn bộ trước khi ghi; ID tùy chọn chỉ được tham chiếu mốc của đúng lô.
         for (MilestoneInput input : inputs) {
             validateMedia(actor, input.mediaIds());
+            if(input.id()!=null) {
+                if(!byId.containsKey(input.id())) throw notFound();
+                if(!retained.add(input.id())) throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_INPUT","Không lặp id mốc sản xuất.");
+            }
             if (input.processStepId() != null && stepRepo.findById(input.processStepId())
                     .filter(step -> step.getProductId().equals(batch.getProductId())).isEmpty())
                 throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_INPUT","Công đoạn không thuộc sản phẩm của lô.");
         }
-        // Xóa media_links của các mốc cũ trước khi xóa mốc
-        milestoneRepo.findByBatchId(batchId).forEach(m ->
-                mediaRepo.replaceLinks("BATCH_MILESTONE", m.getId(), List.of()));
-
-        milestoneRepo.deleteByBatchId(batchId);
+        for(BatchMilestone m:current) {
+            if(retained.contains(m.getId())) continue;
+            mediaRepo.replaceLinks("BATCH_MILESTONE",m.getId(),List.of());
+            milestoneRepo.deleteById(m.getId());
+        }
         milestoneRepo.flush();
-
         for (MilestoneInput input : inputs) {
-            BatchMilestone m = new BatchMilestone();
-            m.setBatchId(batchId);
-            m.setProcessStepId(input.processStepId());
-            m.setTitle(input.title().strip());
-            m.setNote(input.note());
-            m.setHappenedOn(input.happenedOn());
-            m.setCreatedAt(java.time.Instant.now());
-            milestoneRepo.saveAndFlush(m);
-
-            if (input.mediaIds() != null && !input.mediaIds().isEmpty()) {
-                mediaRepo.replaceLinks("BATCH_MILESTONE", m.getId(), input.mediaIds());
-            }
+            BatchMilestone m=input.id()==null?new BatchMilestone():byId.get(input.id());
+            if(input.id()==null) {m.setBatchId(batchId);m.setCreatedAt(java.time.Instant.now());}
+            m.setProcessStepId(input.processStepId());m.setTitle(input.title().strip());
+            m.setNote(input.note());m.setHappenedOn(input.happenedOn());milestoneRepo.saveAndFlush(m);
+            // null giữ ảnh của ID được giữ lại; [] gỡ ảnh; mốc mới null không có ảnh.
+            if(input.mediaIds()!=null) mediaRepo.replaceLinks("BATCH_MILESTONE",m.getId(),input.mediaIds());
         }
 
         batch.setUpdatedAt(java.time.Instant.now());
@@ -269,19 +284,20 @@ public class BatchService {
         }
 
         // 2. Thông tin xưởng
-        WorkshopSummaryResponse workshopSummary = workshopRepo
-                .findByWorkshopId(batch.getWorkshopId())
+        var workshopRow=workshopRepo.findByWorkshopId(batch.getWorkshopId());
+        WorkshopSummaryResponse workshopSummary = workshopRow
                 .map(row -> {
-                    MediaResponse cover = row.pathThumb() == null ? null :
-                            new MediaResponse(0L,
-                                    baseUrl + "/media/" + row.pathThumb(), null, null,
-                                    row.width(), row.height());
+                    String prefix=baseUrl.replaceAll("/+$","")+"/api/media/"+row.coverMediaId()+"/";
+                    MediaResponse cover = row.coverMediaId() == null ? null :
+                            new MediaResponse(row.coverMediaId(),prefix+"thumb",prefix+"medium",prefix+"large",row.width(),row.height());
                     return new WorkshopSummaryResponse(
                             row.id(), row.slug(), row.name(), row.description(),
                             cover, row.acceptsVisitors(), hourRepo.isOpenNow(row.id()));
                 })
                 .orElse(null);
 
+        var stepNames=new java.util.HashMap<Long,String>();
+        productSteps.forEach(step -> stepNames.put(step.id(),step.name()));
         // 3. Mốc sản xuất
         List<MilestoneResponse> milestones = milestoneRepo
                 .findByBatchId(batch.getId()).stream()
@@ -289,8 +305,7 @@ public class BatchService {
                     // Tên công đoạn tương ứng (nếu có)
                     String stepName = null;
                     if (m.getProcessStepId() != null) {
-                        stepName = stepRepo.findById(m.getProcessStepId())
-                                .map(ProcessStep::getName).orElse(null);
+                        stepName = stepNames.get(m.getProcessStepId());
                     }
                     List<MediaResponse> mImages =
                             sharedImages(mediaRepo.findByEntity("BATCH_MILESTONE", m.getId(), baseUrl),batch,shareToken);
@@ -315,6 +330,8 @@ public class BatchService {
                 batch.getVisibility(),
                 productSummary, workshopSummary,
                 productSteps, milestones, images,
-                batch.getCreatedAt(), batch.getUpdatedAt());
+                batch.getCreatedAt(), batch.getUpdatedAt(),batch.getPartnerNote(),
+                workshopRow.map(WorkshopRepository.WorkshopDetailRow::familyHistory).orElse(null),
+                batch.getProductId(),batch.getPriceVisible(),batch.getHidden());
     }
 }
