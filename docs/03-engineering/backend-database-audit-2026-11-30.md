@@ -4,7 +4,7 @@ Ngày 30/11/2026. Chỉ tài liệu được sửa; source/config/seed/migration
 
 ## Sau mốc rà soát
 
-Bản vá P0 sửa phần owner-price của FR-PROD-01/FR-BATCH-01: 37 service checks đạt, 129 source biên dịch bằng compiler module. Bảng dưới giữ **ảnh chụp ZIP (4) trước bản vá** và số dòng nguồn để truy vết. Trạng thái mới xem status.md và p0-owner-price.md. Word rà soát trước cũng là snapshot, không phải báo cáo nghiệm thu source mới. Các bảng bên dưới giữ snapshot cũ; nhiều thiếu sót đã được bổ sung qua bước1–6. Hiện trạng mới và giới hạn kiểm chứng xem status.md và step6-quote-workflow.md, không dùng snapshot này làm kết luận source hiện tại.
+Bản vá P0 sửa phần owner-price của FR-PROD-01/FR-BATCH-01: 37 service checks đạt, 129 source biên dịch bằng compiler module. Bảng dưới giữ **ảnh chụp ZIP (4) trước bản vá** và số dòng nguồn để truy vết. Trạng thái mới xem status.md và p0-owner-price.md. Word rà soát trước cũng là snapshot, không phải báo cáo nghiệm thu source mới. Các bảng bên dưới giữ snapshot cũ; nhiều thiếu sót đã được bổ sung qua bước1–7. Hiện trạng mới và giới hạn kiểm chứng xem status.md và step7-admin-news-home.md, không dùng snapshot này làm kết luận source hiện tại.
 
 ## Phân loại hai chiều
 

@@ -116,7 +116,7 @@ Postman: thư mục `M1 steps 1–10` trong collection hiện có. Kiểm thử:
 - Thiếu sót giá quản lý ở ZIP (4) đã được sửa trong bản vá P0, xem hợp đồng giá bên dưới.
 - Bước 3 đã thêm GET closures, POST trả ID và PUT certificate; xem hợp đồng lịch/hồ sơ bên dưới.
 - `GET /api/workshops` đã có q/sort/direction ở bước 4; openNow ở list/map/detail/home đã tính theo lịch và acceptsVisitors, gồm ngoại lệ theo ngày.
-- DELETE `/api/admin/news/{id}` xóa vật lý và gỡ media_links. PUT publish=false không unpublish bài đã xuất bản; chưa có hide/unhide.
+- Bước7: DELETE `/api/admin/news/{id}` vẫn xóa vật lý/gỡ links; POST hide/unhide được thêm riêng. PUT publish=false đã rút xuất bản; Admin detail/list trả metadata chỉnh sửa. Chưa HTTP/DB.
 - Bước 5: BatchDetailResponse đã trả partnerNote và workshopFamilyHistory cùng productId/priceVisible/hidden. Share token vẫn lưu nguyên văn, không tự hết hạn; sinh lại thay mã cũ, đổi visibility xóa token. Chưa kiểm thử HTTP.
 - Bước 2: `/media/**` GET/HEAD đi qua media guard kiểm quyền; Admin có GET /api/admin/batches/{id} đọc kiểm duyệt PRIVATE. Chưa nghiệm thu HTTP/DB/Nginx; không coi biết URL là đủ quyền.
 - Bước6 đã bổ sung mediaIds/referenceImages qua bảng FK quote_request_media (V10), không đổi CHECK entity_type media_links. Byte ảnh theo quyền RFQ, chưa HTTP/DB.
@@ -315,4 +315,22 @@ Source bổ sung, chưa HTTP/DB; bắt buộc Flyway V10. Flow/payload/version v
 | GET/HEAD /api/media/{id}/{variant}, /media/** legacy | Chủ ảnh hoặc người có quyền RFQ nếu ảnh RFQ | RFQ DRAFT chỉ Buyer chủ; Artisan theo quyền xem RFQ, Admin/guest/batch share token không cấp quyền giao dịch. Mixed scope fail closed cho người ngoài chủ |
 
 Hợp đồng quote cũ giữ nguyên: accept dùng quoteVersion; send/cancel/start/deliver/delete dùng requestVersion. Deadline chỉ chặn submit/resubmit, không tự đóng request hoặc cấm accept/edit/withdraw của quote đã có. Gate email create/send từ bước1 vẫn áp dụng. QuoteMatching thống nhất visibility cho list/detail/media và loại workshop khóa; phone toàn khoảng trắng không đáp ứng send. no-store/no-referrer ở route RFQ/quotes. Chưa có giao diện badge/Blob ảnh trong phạm vi backend này.
+
+
+## Bước 7 — Quản trị, tin tức và trang chủ (2026-12-05)
+
+Source đã viết, chưa HTTP/DB. Flow chi tiết: [step7-admin-news-home](../03-engineering/step7-admin-news-home.md).
+
+| API | Quyền | Hợp đồng |
+|---|---|---|
+| GET /api/admin/news[/{id}] | Admin | List PageResponse/detail AdminNewsResponse: 11 trường cũ + hidden/updatedAt/coverMediaId; đọc được nháp/ẩn |
+| POST/PUT /api/admin/news[/{id}] | Admin | 201/200. publish=false rút về nháp; true giữ publishedAt nếu đang đăng. hidden không tự reset. cover null gỡ, giữ bìa cũ bằng ID; bìa mới phải thuộc Admin |
+| POST /api/admin/news/{id}/hide, /unhide | Admin | 204, idempotent; chỉ đổi hidden, không xóa nội dung/ảnh hoặc tự publish |
+| DELETE /api/admin/news/{id} | Admin | 204, xóa vật lý như trước; không dùng để ẩn |
+| GET /api/news[/{slug}] | Public | Lọc kind hợp lệ, publishedAt<=now/không hidden; detail không public trả 404; sort publishedAt DESC,id DESC |
+| GET /api/admin/featured | Admin | 200 FeaturedResponse: ID có cờ, kể cả nội dung bị ẩn/khóa sau khi chọn |
+| PUT /api/admin/featured | Admin | 204 thay cả ba nhóm; tối đa 3/6/3, ID dương/không trùng/nội dung công khai; sai 400 giữ cấu hình cũ |
+| GET /api/home | Public | Tối đa 3 xưởng/6 sản phẩm/3 lô/5 tin; tin có bìa, body null; lọc đúng phạm vi public |
+
+EVENT cần eventStart và địa điểm không rỗng; end nếu có không trước start. Slug tag đồng nhất bộ lọc sản phẩm. Giữ route stats/duyệt/khóa/tag/ẩn sản phẩm và lô. Chưa thêm reports/changepassword P2 hoặc quyền Admin xem giao dịch.
 

@@ -154,3 +154,14 @@ Bắt buộc kiểm thêm: ảnh DRAFT/SENT/OPEN/closed theo quyền RFQ; GET/HE
 
 Chưa chạy build toàn ứng dụng/HTTP/PostgreSQL/V10/concurrency/SMTP trong phiên. Log thật và lệnh tại verification/step6-quote-build.txt; parser cú pháp không thay full compile.
 
+
+## Bước 7 — Tin tức, featured và Home
+
+Chuẩn bị 67 request: 29 tin/tag/stats, 15 featured, 11 lỗi/quyền và 12 ảnh cần chọn file. Chưa chạy HTTP. Dùng DB thử riêng V1–V10, Admin/Artisan hợp lệ và category seed; BuyerToken cho ca 403. Featured PUT thay toàn bộ cờ, không tự restore; collection tạo dữ liệu demo, không cleanup toàn bộ. Xem điều kiện và tác dụng phụ tại step7-admin-news-home.md.
+
+Cần kiểm: nháp → đăng → ẩn → hiện → rút → ẩn/hiện nháp (không tự đăng) → đăng lại. DELETE chỉ xóa tin thử. Admin detail/list có flags/ID bìa; giữ slug và timestamp khi sửa bài đang đăng, null gỡ bìa, Admin khác giữ bìa cũ đúng bài. Public list/detail/home và GET/HEAD ảnh phải tuân phạm vi; ảnh dùng chung public có thể vẫn được đọc. Kiểm future published_at bằng dữ liệu DB thử được kiểm soát, chưa thực hiện trong phiên này.
+
+Featured sai ID/trùng/quá giới hạn/ẩn/private/xưởng khóa phải 400 và giữ cấu hình cũ. Home đúng 3/6/3/5, che giá, có bìa tin; xưởng nổi bật ngoài 50 ID đầu vẫn được trả. Tag đang dùng không xóa được, thống kê không lộ giao dịch. Kiểm đồng thời ẩn/sửa/đăng/featured không ghi đè cờ; text hai Admin vẫn last writer wins, không có version/ETag.
+
+Chưa full build/DB/HTTP/JPQL/EXPLAIN/media/concurrency/SMTP/CI. Nhật ký tại verification/step7-admin-build.txt; parse cú pháp không phải compile, request đã chuẩn bị không phải test đã chạy.
+

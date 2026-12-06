@@ -173,3 +173,10 @@ MediaRepository.isLinked tính cả RFQ để chặn xóa ảnh đang dùng. Gua
 
 Giữ V4 partial unique quotes_one_accepted_per_request và composite FK accepted_quote_belongs_to_request, @Version/lock cha. DRAFT writer lấy advisory media trước RFQ row; quote transition không lấy advisory. Hai bảng này không đảm bảo toàn bộ rule owner/scope chỉ bằng FK: service/guard kiểm bổ sung, SQL trực tiếp ngoài API vẫn cần kiểm integrity bằng step6_schema_checks.sql.
 
+
+## Đối chiếu bước 7 (2026-12-05)
+
+Không migration mới; V1–V10 giữ nguyên. V6 news_posts.hidden phục vụ ẩn/hiện, published_at=NULL là nháp, published_at<=now và hidden=false mới công khai. Validation sự kiện nằm ở service, không thêm CHECK hoặc backfill dữ liệu cũ. AdminNewsResponse chỉ bổ sung trường đọc, không thêm cột.
+
+Cờ featured và kiểu boolean giữ nguyên. Giới hạn 3/6/3 và phạm vi public là rule API, không constraint DB. Không thêm bảng rank. Query xưởng lọc featured trước LIMIT3; sản phẩm/lô giới hạn 6/3 và thứ tự ID ổn định. Chưa EXPLAIN, không tự thêm index. FK tag giữ nguyên; DELETE tin vẫn xóa vật lý và gỡ links.
+

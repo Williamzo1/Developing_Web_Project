@@ -54,3 +54,5 @@ ADR đã chốt thì không sửa nội dung; muốn đổi thì viết ADR mớ
 - [0011 — Nội dung truy xuất và danh tính mốc lô](0011-batch-trace-content-and-milestone-identity.md): source bước5, chờ kiểm thử.
 
 - [0012 — Ảnh RFQ và badge theo xưởng](0012-quote-reference-media-and-workshop-unread.md): V10/source bước6, chờ kiểm thử.
+
+- [0013 — Vòng đời tin và cấu hình nổi bật](0013-news-lifecycle-and-featured-selection.md): source bước 7, chờ kiểm thử.

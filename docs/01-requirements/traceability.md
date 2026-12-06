@@ -150,3 +150,19 @@ Các lớp dưới backend/src/main/java/vn/vcraft/backend/. Collection Step6 c�
 | FR-QUOTE-04,06,07,08,09,11,12 | Các route quote/state/events đã có → QuoteRequestService.transition/parentOf/accept → lockById/@Version/V4 constraints | Giữ luồng cũ, bổ sung Postman đường chính/stale/state/privacy/race; chưa chạy đồng thời |
 | FR-QUOTE-10 | GET badge, POST read → QuoteRequestService.badge/markRead → QuoteMatchingRepository.unreadCount/markRead → V10 quote_request_reads | Đã bổ sung backend, chưa HTTP/DB; không gửi email |
 
+
+## Truy vết bước 7 (2026-12-05)
+
+Các lớp dưới backend/src/main/java/vn/vcraft/backend/. Collection 67 request đã chuẩn bị, chưa chạy.
+
+| FR | API → service → repository/schema | Hiện trạng |
+|---|---|---|
+| FR-NEWS-01 | Admin news/detail/hide/unhide → AdminService → NewsRepository/MediaRepository, V6 | Đã bổ sung ẩn/hiện/rút xuất bản và DTO quản trị; chờ kiểm chứng |
+| FR-NEWS-02 | Public news → AdminService → NewsRepository, V6 | Giờ xuất bản, loại tin và thứ tự ổn định; chưa HTTP/DB |
+| FR-NEWS-03 | NewsCreateInput → AdminService.validateNews → V6 event fields | Đã kiểm đầu vào trong source, không backfill dữ liệu cũ |
+| FR-ADMIN-02 | Stats → AdminService.getStats → repository counts | Giữ số tổng, bổ sung read snapshot; chưa HTTP |
+| FR-ADMIN-03, FR-HOME-02 | Featured → AdminService → Workshop/Product/BatchRepository; HomeService | Validate 3/6/3/phạm vi, bounded query và ảnh tin; chưa kiểm chạy |
+| FR-ADMIN-01/05/06 | Các route duyệt/khóa/tag/hậu kiểm hiện có | Không viết lại; slug tag khớp search, cần hồi quy quyền/FK |
+
+FR-ADMIN-04 báo cáo vi phạm và FR-AUTH-06 đổi mật khẩu còn thiếu; không suy từ Admin hide thành hệ thống báo cáo.
+

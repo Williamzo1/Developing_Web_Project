@@ -61,3 +61,10 @@ Base exact patchStep5 (manifest SHA256), remote lịch sử ef3ea2b, không cậ
 
 Source đã viết, parse149 Java, 83 Postman requests mới chuẩn bị. Maven parent4.1.2 absent, chưa type-check/DB/V10/HTTP/race/QR/media hồi quy. Không chạy SMTP/DB thật/Git mutation; kèm lệnh add/commit A/B. Kế tiếp7 quản trị/tin tức/trang chủ theo ADR-0007, đọc requirements/source hiện tại và giữ diff của nhóm. Full kiểm thử sau chức năng; không dùng log cũ thay kết quả mới.
 
+
+## Checkpoint bước 7 (2026-12-05)
+
+Khôi phục exact ZIP Step6 qua manifest cùng commit lịch sử ef3ea2b, không lấy HEAD mới. Bổ sung AdminNewsResponse/FeaturedResponse, ẩn/hiện/rút xuất bản, validation sự kiện, kiểm featured, query Home và slug tag. Không migration mới; V1–V10 unchanged.
+
+Parse 151 Java sources và JSON/JS/Python; Maven thiếu parent 4.1.2, chưa full build/DB/HTTP/JPQL/media/concurrency. 67 request chưa chạy. Kèm Git commands A/B, không tự commit/push. Tiếp theo P2 đổi mật khẩu và báo cáo vi phạm còn thiếu, rồi kiểm thử tổng thể/vận hành. Đọc diff máy nhóm trước áp dụng, không dùng log cũ làm kết quả mới.
+

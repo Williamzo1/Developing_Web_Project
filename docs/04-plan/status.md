@@ -51,6 +51,12 @@ Base exact ZIP bước4 + remote lịch sử trong manifest, không đồng bộ
 
 Đã parse cú pháp149 Java sources (148 main+1 harness), Python/JSON/JS; Maven offline package bị chặn parent4.1.2, chưa full compile/type-check/HTTP/DB/V10/held-lock/concurrency/media. Collection83 request là kịch bản chưa chạy (53 chính+14 lỗi/quyền+14 ảnh+2 race). ZIP/lệnh Git tích lũy, không tự commit/push. Kế tiếp7 quản trị/tin tức/trang chủ rồi kiểm thử tổng thể. Xem step6-quote-workflow.md và verification/step6-quote-build.txt.
 
+## Bước 7 — Quản trị, tin tức và trang chủ (2026-12-05)
+
+**Đã bổ sung source, chờ kiểm thử tổng thể.** Admin news có detail/flags, hide/unhide và rút xuất bản; DELETE vật lý giữ riêng. Bổ sung validation sự kiện, lọc loại/giờ xuất bản, GET featured và kiểm lựa chọn trước reset. Sửa query xưởng nổi bật, giới hạn query sản phẩm/lô, thêm bìa tin trên Home; read snapshot/cache header và slug tag đồng nhất search. Không migration mới, V1–V10 giữ nguyên.
+
+Đã parse 151 Java sources (150 main +1 harness), JSON/JS/Python. Maven thiếu parent POM 4.1.2; chưa full compile/HTTP/DB/JPQL/media/concurrency. Có 67 request Postman chuẩn bị, chưa chạy. Không tự commit/push. Đã đi qua 7 nhóm chức năng chính ở mức source; đổi mật khẩu/báo cáo vi phạm P2 vẫn còn. Xem step7-admin-news-home.md và verification/step7-admin-build.txt.
+
 ## Tóm tắt
 
 ## Rà soát backend và database ngày 30/11/2026
@@ -90,8 +96,8 @@ Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và ch�
 | BATCH | Bước 5 đã bổ sung, chờ test | Note/câu chuyện/ID/flags, mốc giữ ID, share/QR/thu hồi và validation; chưa kiểm HTTP/DB/QR decode/media đồng thời. Không thêm Artisan DELETE ngoài FR đã chốt. |
 | QUOTE | Bước 6 đã bổ sung, chờ test | Giữ state machine/khóa/version/privacy/deadline; gate email bước1; thêm ảnh tham khảo được bảo vệ và unread badge theo xưởng. V10/HTTP/DB/accept đồng thời chưa kiểm chứng. |
 | MAP | Backend bước 3 đã cập nhật, chờ test | Ghim/detail/ghi tọa độ; lọc openNow/acceptsVisitors, lịch tuần/ngoại lệ; chưa kiểm tích hợp frontend. |
-| NEWS | Một phần | Có nháp/publish/update/delete; DELETE xóa vật lý, chưa có hide/unpublish. |
-| HOME / ADMIN | Đã có các luồng chính | Home/featured/stats/tag/provision/approve/lock/hide có; reports P2 chưa có, Admin đọc lô riêng đã có endpoint kiểm duyệt bước 2, chưa HTTP. |
+| NEWS | Bước 7 đã bổ sung, chờ test | Nháp/đăng/sửa/ẩn/hiện/rút xuất bản, chi tiết quản trị và validation sự kiện; DELETE vật lý giữ riêng; chưa HTTP/DB/media. |
+| HOME / ADMIN | Bước 7 đã bổ sung, chờ test | Featured được kiểm/đọc lại, Home có bìa tin và thống kê snapshot; luồng quản trị cũ giữ nguyên. Reports P2 còn thiếu; Admin không xem giao dịch. |
 | MEDIA | Bước 2 đã triển khai, chờ test | JPEG/PNG resize, quyền byte ảnh/HEAD/legacy, token scoped/revoke, chống mixed scope, queue dọn tệp; V8 chưa chạy. WebP ngoài phạm vi BTL đã chốt. |
 | DB / OPS | Một phần kiểm chứng | Nền V1–V6 có 21 bảng/29 FK; V7 thêm OTP/IP, V8 media lifecycle, V9 lịch chi tiết, V10 RFQ media/read; chưa chạy Flyway trong các phiên bước 3–5. CI/Compose/backup có; chưa kiểm vận hành, Compose chưa truyền SMTP env. |
 
