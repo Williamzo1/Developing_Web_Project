@@ -10,7 +10,7 @@ import vn.vcraft.backend.repository.*;
 import java.util.List;
 
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
 public class HomeService {
 
     private final WorkshopRepository workshopRepo;
@@ -48,8 +48,7 @@ public class HomeService {
 
         // 6 sản phẩm nổi bật
         List<ProductSummaryResponse> products =
-                productRepo.findFeatured().stream()
-                        .limit(6)
+                productRepo.findFeaturedPage(PageRequest.of(0,6)).stream()
                         .map(p -> {
                             List<MediaResponse> imgs =
                                     mediaRepo.findByEntity("PRODUCT", p.getId(), baseUrl);
@@ -64,8 +63,7 @@ public class HomeService {
                         .toList();
 
         // 3 lô nổi bật
-        List<BatchSummaryResponse> batches = batchRepo.findFeatured().stream()
-                .limit(3)
+        List<BatchSummaryResponse> batches = batchRepo.findFeaturedPage(PageRequest.of(0,3)).stream()
                 .map(b -> {
                     List<MediaResponse> imgs =
                             mediaRepo.findByEntity("BATCH", b.getId(), baseUrl);
@@ -85,7 +83,7 @@ public class HomeService {
                 .map(n -> new NewsResponse(
                         n.getId(), n.getSlug(), n.getTitle(), null, // body: bỏ ở trang chủ
                         n.getKind(), n.getEventStart(), n.getEventEnd(), n.getEventPlace(),
-                        null, n.getPublishedAt(), n.getCreatedAt()))
+                        mediaRepo.findByEntity("NEWS",n.getId(),baseUrl).stream().findFirst().orElse(null), n.getPublishedAt(), n.getCreatedAt()))
                 .toList();
 
         return new HomeResponse(workshops, products, batches, news);

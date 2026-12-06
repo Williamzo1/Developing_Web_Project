@@ -60,4 +60,9 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
     @Modifying
     @Query("UPDATE Batch b SET b.featured = :featured WHERE b.id = :id")
     void setFeatured(@Param("id") long id, @Param("featured") boolean featured);
+
+    @Query("select b.id from Batch b where b.featured=true order by b.id")
+    java.util.List<Long> featuredIds();
+    @Query("select b from Batch b where b.featured=true and b.hidden=false and b.visibility='PUBLIC' and exists(select w.id from Workshop w where w.id=b.workshopId and w.approved=true and w.lockedAt is null) order by b.id")
+    java.util.List<Batch> findFeaturedPage(org.springframework.data.domain.Pageable page);
 }

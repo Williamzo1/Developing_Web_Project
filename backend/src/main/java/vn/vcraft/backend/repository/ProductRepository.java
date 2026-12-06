@@ -96,4 +96,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         """, nativeQuery=true)
     Page<Product> findByTag(@Param("workshopId") Long workshopId,
             @Param("categoryId") Long categoryId, @Param("tagSlug") String tagSlug, Pageable pageable);
+
+    @Query("select p.id from Product p where p.featured=true order by p.id")
+    List<Long> featuredIds();
+    @Query("select p from Product p join fetch p.workshop w join fetch p.category where p.featured=true and p.hidden=false and w.approved=true and w.lockedAt is null order by p.id")
+    List<Product> findFeaturedPage(org.springframework.data.domain.Pageable page);
 }

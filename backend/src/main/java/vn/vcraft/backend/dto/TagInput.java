@@ -8,7 +8,9 @@ import java.time.*;
 
 public record TagInput(
     @NotBlank @Size(max=120)
-    @Pattern(regexp="^[a-z0-9-]+$", message="Slug chỉ dùng chữ thường, số và dấu gạch ngang")
+    @Pattern(regexp="^[a-z0-9]+(?:-[a-z0-9]+)*$", message="Slug dùng chữ thường/số, ngăn bằng một dấu gạch ngang")
     String slug,
     @NotBlank @Size(max=120) String name
-) {}
+) {
+    public TagInput { slug=slug==null?null:slug.trim(); name=name==null?null:name.trim(); }
+}

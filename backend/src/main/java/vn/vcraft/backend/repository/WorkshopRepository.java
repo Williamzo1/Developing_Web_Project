@@ -96,8 +96,20 @@ public class WorkshopRepository {
   }
 
   public List<WorkshopSummaryResponse> listFeatured(String baseUrl) {
-    return listPublic(50,0,baseUrl).stream().filter(w -> db.queryForObject(
-            "SELECT featured FROM workshops WHERE id=?",Boolean.class,w.id())).limit(3).toList();
+    return db.query("""
+        SELECT w.id,w.slug,w.name,w.description,w.accepts_visitors,m.id AS media_id,m.width,m.height
+        FROM workshops w LEFT JOIN media m ON m.id=w.cover_media_id
+        WHERE w.featured AND w.approved AND w.locked_at IS NULL ORDER BY w.id LIMIT 3
+        """,(rs,row)-> {
+          Long mediaId=rs.getObject("media_id",Long.class);
+          String prefix=baseUrl.replaceAll("/+$","")+"/api/media/"+mediaId+"/";
+          MediaResponse cover=mediaId==null?null:new MediaResponse(mediaId,prefix+"thumb",prefix+"medium",prefix+"large",rs.getInt("width"),rs.getInt("height"));
+          return new WorkshopSummaryResponse(rs.getLong("id"),rs.getString("slug"),rs.getString("name"),
+              rs.getString("description"),cover,rs.getBoolean("accepts_visitors"),null);
+        });
+  }
+  public List<Long> featuredIds() {
+    return db.queryForList("SELECT id FROM workshops WHERE featured ORDER BY id",Long.class);
   }
   public long countPublic() {
     var count = db.queryForObject("""
