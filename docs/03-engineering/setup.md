@@ -1,53 +1,41 @@
-# Cài đặt và chạy local — M1
+# Cài đặt và chạy
 
-Hướng dẫn từng bước đầy đủ ở [README](../../README.md), mục 2. Bản này ưu tiên IntelliJ + PostgreSQL + Vite, không cần Docker.
+Đối chiếu source đến bước7, tài liệu dọn ngày2026-12-06. Không thay cấu hình thực tế của dự án.
 
-1. Cài JDK 17, Node 22 LTS, PostgreSQL 16. Tạo database mới trống, giữ DB cũ nguyên vẹn.
-2. Open backend/pom.xml, Reload Maven, đặt các JDK trong IntelliJ là 17.
-3. Run VCraftApplication với Working directory là backend và biến SPRING_PROFILES_ACTIVE=local, VCRAFT_DB_PASSWORD là mật khẩu DB của bạn. VCRAFT_DB_URL mặc định jdbc:postgresql://localhost:5432/vcraft_local, VCRAFT_DB_USER mặc định postgres. Có thể dùng file private theo mẫu ở backend thay cho password env.
-4. Chờ Flyway V1–V3, JPA validate, seed; gọi http://localhost:8080/api/health/db.
-5. Terminal khác vào frontend chạy npm ci rồi npm run dev, mở http://localhost:5173.
+## Local — Windows, Git Bash hoặc WSL
 
-Không đặt local mặc định trong cấu hình chung. File .env không được Spring Boot tự đọc. Dùng profile demo riêng thì truyền đủ SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME và SPRING_DATASOURCE_PASSWORD; demo bật seed giống local. Không bật local/demo ở môi trường dữ liệu thật.
+Cần JDK17 đầy đủ, PostgreSQL16, Node22 LTS (hoặc phiên bản tương thích package frontend), Internet cho Maven/npm lần đầu. Dùng database thử riêng, không trỏ test vào DB chung/dữ liệu thật.
 
-Tài khoản: buyer, admin, xuong-men-lam, xuong-dat-nung, mật khẩu demo trong README.
+1. Mở backend/pom.xml trong IDE, Reload Maven và đặt JDK17.
+2. Tạo DB local mới; không tạo bảng bằng tay. Source có Flyway V1–V10 và JPA ddl-auto=validate. Nếu đã chạy migration khác số/checksum trên nhánh nhóm, đối chiếu trước; không sửa file đã áp hoặc bật repair/baseline để che lỗi.
+3. Đặt biến môi trường trong **cùng terminal/Run Configuration** trước khởi động: VCRAFT_DB_URL, VCRAFT_DB_USER, VCRAFT_DB_PASSWORD, SPRING_PROFILES_ACTIVE=local. URL mẫu không chứa bí mật: jdbc:postgresql://localhost:5432/vcraft_local. Có thể copy backend/application-local-private.properties.example thành backend/application-local-private.properties rồi điền theo mẫu; không commit file private.
+4. Chạy từ backend/: Git Bash/WSL `sh ./mvnw spring-boot:run`; PowerShell `.\mvnw.cmd spring-boot:run`. Từ gốc có thể dùng `mvn -f backend/pom.xml spring-boot:run` nếu đã cài Maven.
+5. Chờ Flyway/JPA/seed local hoàn tất, gọi GET http://localhost:8080/api/health và /api/health/db.
+6. Terminal khác: vào frontend/, chạy `npm ci`, `npm run dev`, mở http://localhost:5173. Vite proxy API đến backend.
 
-## Chạy bằng Docker Compose (cả ba dịch vụ)
+Source hiện đặt spring.profiles.active=local trong application.properties; tài liệu cũ nói local không mặc định đã không còn đúng. Khi deploy phải kiểm profile/seed thật, không lấy local làm cấu hình production. Spring Boot không tự đọc .env; biến vừa thêm cần restart tiến trình backend để có hiệu lực.
 
-Cần Docker Desktop (Windows: bật WSL2). Không cần cài JDK, Node hay PostgreSQL cho cách này.
+## SMTP và media
 
-1. Sao `.env.example` thành `.env` ở thư mục gốc, đặt `POSTGRES_PASSWORD`. `.env` bị git bỏ qua; Compose tự đọc file này.
-2. `docker compose up -d --build` ở thư mục gốc. Lần đầu mất vài phút để tải dependency.
-3. Mở http://localhost:5173 (Nginx phục vụ giao diện và chuyển `/api/`, `/media/` sang backend). Backend trực tiếp: http://localhost:8080.
-   Nếu backend báo `password authentication failed for user "vcraft"`: volume DB đã được tạo với mật khẩu cũ, còn `.env` đang có mật khẩu khác (thường do sao đè `.env`). Chỉ đặt `POSTGRES_PASSWORD` khi chạy lần đầu; sau đó đổi mật khẩu trong DB bằng `ALTER USER`, hoặc xóa volume bằng `docker compose down -v` nếu không cần dữ liệu.
-4. Dừng: `docker compose down`. Thêm `-v` để xóa cả dữ liệu DB và ảnh upload.
+MAIL_USERNAME là tài khoản gửi; MAIL_PASSWORD là App Password tương ứng khi dùng Gmail. Đây không phải địa chỉ Buyer nhận thư và không phải mật khẩu Gmail thông thường. Không ghi giá trị thật vào Git/Postman export/tài liệu. Kiểm biến được truyền tới chính tiến trình Java; .env chỉ được Compose đọc khi có mapping tương ứng.
 
-Compose chạy profile `local` nên có tài khoản và dữ liệu mẫu (xem README). Dữ liệu DB nằm ở volume `catalog_data`, ảnh upload ở `media_data`. Khi triển khai có tên miền, đặt `APP_BASE_URL` thành địa chỉ đó. Nginx cho phép body tới 60 MB để upload ảnh.
+Source có spring.mail.test-connection=false: ứng dụng khởi động được không chứng minh SMTP đúng. Đăng ký/resend phản ánh delivery SENT/FAILED, nhưng SMTP nhận thư cũng chưa chứng minh thư tới inbox. Không tự gửi thư thật khi chạy test tự động. Xem [backend-guide](backend-guide.md).
 
-### Sao lưu và khôi phục (DB + ảnh)
+Profile local hiện có media.storage-path=/tmp/vcraft-media. Có thể override trong cấu hình private bằng đường dẫn hợp lệ trên máy; giữ thư mục ngoài public static. app.base-url và app.frontend-url phải đúng môi trường; QR local mã hóa localhost chỉ dùng local. HTTPS/domain/đọc media qua Nginx cần kiểm riêng trước VPS.
 
-Cần stack đang chạy (ít nhất `db`). Chạy ở thư mục gốc, bằng Windows PowerShell:
+## Build và kiểm tra
 
-```powershell
-.\scripts\backup.ps1
-```
+- Backend tại backend/: `sh ./mvnw -B package` hoặc `.\mvnw.cmd -B package`.
+- Frontend tại frontend/: `npm ci`, `npm run build`.
+- Kiểm thử: [testing.md](testing.md). Bằng chứng hiện tại: [verification.md](verification.md).
+- Không chạy goal spring-boot ở gốc không có pom. “Process terminated with exit code1” cần đọc nguyên nhân trước đó, không phải tên lỗi gốc.
 
-Tạo `backups\<yyyyMMdd-HHmmss>\` gồm `db.dump` (pg_dump) và `media.tgz` (volume ảnh); mặc định giữ 14 bản gần nhất (`-Keep N`). Thư mục `backups/` bị git bỏ qua. Khôi phục (ghi đè dữ liệu hiện tại, có hỏi xác nhận):
+Tài khoản seed chỉ dùng profile local/demo. Xem các lớp DemoAccounts/DemoData và script seed trên máy; không đóng thông tin đăng nhập thật vào bản chia sẻ.
 
-```powershell
-.\scripts\restore.ps1 -From backups\20261124-103839
-```
+## Docker Compose và backup
 
-Để sao lưu định kỳ, dùng Task Scheduler gọi `powershell -File <đường dẫn>\scripts\backup.ps1`. Hãy chép `backups\` sang ổ/máy khác, vì cùng ổ đĩa với Docker thì không phải sao lưu thật. Đã kiểm vòng upload → backup → xóa → restore trên máy dev (2026-11-24).
+Sao .env.example thành .env, điền cấu hình local riêng rồi `docker compose up -d --build` tại gốc. Compose hiện dùng profile local và volume DB/ảnh; source Compose chưa truyền đủ MAIL_* cho gửi thư, nên không mặc định OTP SMTP hoạt động trong container. Không đổi mật khẩu .env rồi nghĩ volume DB cũ đã đổi theo.
 
-CI (`.github/workflows/ci.yml`) build backend và frontend ở mỗi push và pull request.
+Dừng bằng `docker compose down`. Không thêm -v nếu muốn giữ dữ liệu. scripts/backup.ps1 và scripts/restore.ps1 phục vụ DB + ảnh; restore ghi đè dữ liệu, chỉ thử trên môi trường riêng theo nội dung script. Chưa có kết quả restore mới cho source tích lũy đến bước7.
 
-| Việc | Lệnh | Thư mục |
-|---|---|---|
-| Backend dev | ./mvnw spring-boot:run hoặc .\mvnw.cmd spring-boot:run | backend |
-| Backend build | ./mvnw clean package hoặc .\mvnw.cmd clean package | backend |
-| Frontend | npm ci rồi npm run dev | frontend |
-| Frontend build | npm run build | frontend |
-| Kiểm tra Phase02 và M1 | python backend/tests/m1.py | gốc; DB test riêng, backend đã chạy |
-| Postman | Import hai JSON, chọn vCraft local, mở folder M1 trong Collection | Postman |
-
+CI đã có: push master/backend_v1 hoặc pull request; build backend/frontend, chưa chạy HTTP suite với PostgreSQL riêng. Push feature branch đơn thuần không thuộc trigger push hiện tại. Không suy CI xanh từ việc file workflow tồn tại.

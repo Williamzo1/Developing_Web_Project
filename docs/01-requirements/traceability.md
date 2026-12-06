@@ -1,5 +1,8 @@
 # Truy vết: đề gốc → yêu cầu
 
+> Bản dọn tài liệu: các mục triển khai theo ngày bên dưới là truy vết lịch sử, không là kết quả kiểm thử mới. Flow hợp nhất ở ../03-engineering/backend-guide.md; trạng thái mới ở ../04-plan/status.md.
+
+
 Mục đích: bảo đảm không câu nào trong **đề gốc** bị bỏ sót, vì buổi vấn đáp đối chiếu với đề gốc. Tình trạng cài đặt xem [../04-plan/status.md](../04-plan/status.md).
 
 | Đề gốc | Nội dung | Yêu cầu đáp ứng | Ghi chú |
@@ -76,11 +79,11 @@ Các FR gốc giữ nguyên. Bảng sau nối FR với API/service/repository/mi
 | NFR-DATA-01, NFR-DATA-02 | QuoteRequestService → QuoteRequestRepository → V4 | quotes.py; migration cần DB thử |
 | NFR-OPS-01, NFR-OPS-02, NFR-OPS-03, NFR-OPS-04 | Compose / app config / DemoAccounts → db/seed/*.sql + V5 seed tag | Build bị chặn môi trường; chưa chạy stack |
 
-Bằng chứng file/dòng và phân loại hai chiều: [báo cáo rà soát](../03-engineering/backend-database-audit-2026-11-30.md).
+Bằng chứng file/dòng và phân loại hai chiều: [báo cáo rà soát](../03-engineering/backend-guide.md).
 
 ## Bản vá P0 theo FR-PROD-01 và phần giá FR-BATCH-01
 
-ProductService và BatchService: listMine/getMine/create/update chọn mapper owner sau kiểm sở hữu; public dùng mapper mặc định. Thêm OwnerPriceServiceCheck.java, owner_price_service.py, collection Postman P0 và cập nhật m1_extension.py. Không đổi entity/migration. Log: ../03-engineering/verification/p0-owner-price-results.txt. Ma trận ZIP (4) phía trên là snapshot trước bản vá.
+ProductService và BatchService: listMine/getMine/create/update chọn mapper owner sau kiểm sở hữu; public dùng mapper mặc định. Thêm OwnerPriceServiceCheck.java, owner_price_service.py, collection Postman P0 và cập nhật m1_extension.py. Không đổi entity/migration. Log: ../03-engineering/verification.md. Ma trận ZIP (4) phía trên là snapshot trước bản vá.
 
 ## Bước 1 tài khoản/OTP — 2026-12-02
 
@@ -90,7 +93,7 @@ ProductService và BatchService: listMine/getMine/create/update chọn mapper ow
 | Gate trước mua sỉ Q-39 | buyer quote-requests create/send | QuoteRequestService.requireVerifiedBuyer → AccountRepository.isEmailVerified | accounts.email_verified_at | Biên dịch; chưa HTTP |
 | FR-AUTH-01/02, NFR-SEC-01/02 | login/logout/me | AuthService, BearerTokenFilter; AccountRepository.findActiveCredentials/findActiveSession | account_sessions; workshops approved/locked_at | Giữ kiểm khóa hiện có; chưa chạy hồi quy |
 
-Chi tiết nguồn và trạng thái: step1-auth-otp.md, API contract và V7. Không lấy bảng này làm kết quả test đã chạy.
+Chi tiết nguồn và trạng thái: backend-guide.md, API contract và V7. Không lấy bảng này làm kết quả test đã chạy.
 
 ## Bước 2 — Q-40/NFR-SEC-03 và FR-MEDIA (2026-12-02)
 
@@ -113,7 +116,7 @@ Nginx proxy qua backend, log không query/Referer, no proxy cache; chưa Nginx -
 | FR-WS-03 | certificates PUT → WorkshopService.updateCertificate → WorkshopRepository.updateCertificate + MediaRepository | certificates/media_links sẵn có | Chưa HTTP |
 | FR-WS-04 | admin/workshops/{id}/profile; profile DTO approved/lockedAt/coverMediaId → WorkshopRepository row | Cột workshops đã có, không thêm migration riêng | Chưa HTTP |
 
-Flow và payload cụ thể: step3-workshop-schedule.md; V9 và preflight là nguồn schema. Không coi “đã triển khai” là “đã kiểm thử đạt”.
+Flow và payload cụ thể: backend-guide.md; V9 và preflight là nguồn schema. Không coi “đã triển khai” là “đã kiểm thử đạt”.
 
 ## Bước 4 — FR-PROD và FR-WS-06 (2026-12-03)
 
@@ -124,7 +127,7 @@ Flow và payload cụ thể: step3-workshop-schedule.md; V9 và preflight là ng
 | FR-PROD-01 | Artisan create/update/detail, DTO IDs/hidden/tiền/tag | NUMERIC(15,2), category FK và tag links đã có | Chưa CRUD HTTP |
 | FR-PROD-02, bảo toàn liên kết mốc | steps PUT → ProductService.updateSteps → ProcessStepRepository.countMilestoneReferences/save/delete | Giữ process_steps.id; FK batch_milestones.process_step_id cũ | Chưa concurrency/FK thực |
 
-Không tạo migration mới. Flow/payload/Git commands ở step4-product-catalog.md và step4-git-commands.md; source base theo manifest Step3, không tự Git commit.
+Không tạo migration mới. Flow/payload/Git commands ở backend-guide.md và git-workflow.md; source base theo manifest Step3, không tự Git commit.
 
 ## Truy vết bổ sung bước 5 (2026-12-05)
 

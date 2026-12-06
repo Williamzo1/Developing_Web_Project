@@ -77,3 +77,7 @@ Bảng đầy đủ: `docs/README.md` mục "Khi nào cập nhật gì".
 - [ ] Giao diện thử ở 390 px và màn hình rộng; chữ tiếng Việt.
 - [ ] Tài liệu liên quan đã cập nhật.
 - [ ] Báo cáo cuối nêu rõ: đã làm gì, dựa trên giả định nào, phần nào chưa kiểm được.
+
+## Tài liệu sau khi dọn (2026-12-06)
+
+Điểm vào là docs/README.md. Flow backend hợp nhất ở docs/03-engineering/backend-guide.md; kết quả và giới hạn ở verification.md cùng thư mục. Không tạo lại các file step*/log hoặc thư mục backend-supplement đã được loại khỏi cây đang dùng. Khi tiếp tục dùng source tích lũy đến bước7 và review diff máy nhóm; bản dọn tài liệu không đổi mã hay chứng minh build.

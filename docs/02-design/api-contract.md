@@ -2,7 +2,7 @@
 
 Cập nhật 2026-11-24: đã triển khai phạm vi THẮNG — M1 Backend, bước 1–10 trong `vcraft-action-plan.md`.
 Controller và DTO trong `backend/src/main/java/vn/vcraft/backend/` là hợp đồng chi tiết của từng trường.
-Luồng báo giá hiện có giữ nguyên, xem `../03-engineering/quote-backend.md`.
+Luồng báo giá hiện có giữ nguyên, xem `../03-engineering/backend-guide.md`.
 
 ## Quy ước
 
@@ -285,7 +285,7 @@ Bước 4: đổi thứ tự công đoạn qua hai pha trong cùng transaction: 
 
 ## Bước 5 — Lô, mốc và truy xuất (2026-12-05)
 
-Hiện trạng source, chưa xác nhận HTTP/DB. Các route đã có được giữ, không thêm route mới. Chi tiết flow và payload: [step5-batch-trace-qr](../03-engineering/step5-batch-trace-qr.md).
+Hiện trạng source, chưa xác nhận HTTP/DB. Các route đã có được giữ, không thêm route mới. Chi tiết flow và payload: [Hướng dẫn backend](../03-engineering/backend-guide.md).
 
 | API | Quyền | Hợp đồng thực tế bổ sung |
 |---|---|---|
@@ -304,7 +304,7 @@ Giá DTO NUMERIC(15,2), tối đa10 media; quantity nếu có>=1. Mã nội bộ
 
 ## Bước 6 — RFQ ảnh tham khảo và badge (2026-12-05)
 
-Source bổ sung, chưa HTTP/DB; bắt buộc Flyway V10. Flow/payload/version và giới hạn đầy đủ tại [step6-quote-workflow](../03-engineering/step6-quote-workflow.md).
+Source bổ sung, chưa HTTP/DB; bắt buộc Flyway V10. Flow/payload/version và giới hạn đầy đủ tại [Hướng dẫn backend](../03-engineering/backend-guide.md).
 
 | API | Quyền | Bổ sung |
 |---|---|---|
@@ -319,7 +319,7 @@ Hợp đồng quote cũ giữ nguyên: accept dùng quoteVersion; send/cancel/st
 
 ## Bước 7 — Quản trị, tin tức và trang chủ (2026-12-05)
 
-Source đã viết, chưa HTTP/DB. Flow chi tiết: [step7-admin-news-home](../03-engineering/step7-admin-news-home.md).
+Source đã viết, chưa HTTP/DB. Flow chi tiết: [Hướng dẫn backend](../03-engineering/backend-guide.md).
 
 | API | Quyền | Hợp đồng |
 |---|---|---|

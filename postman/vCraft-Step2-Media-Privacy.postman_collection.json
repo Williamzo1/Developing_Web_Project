@@ -1,0 +1,923 @@
+{
+  "info": {
+    "_postman_id": "53f30af6-728b-4f80-b1ce-0684f15d8c29",
+    "name": "vCraft — Bước 2 Media và ảnh riêng tư",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Dùng DB thử sau V1–V8. Chọn file upload thủ công và sản phẩm thuộc Artisan. Các ca độc lập cần token tương ứng; không chạy cả collection tự động. Chưa chạy HTTP trong phiên triển khai."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "s2OwnerUsername",
+      "value": ""
+    },
+    {
+      "key": "s2OwnerPassword",
+      "value": ""
+    },
+    {
+      "key": "s2ProductId",
+      "value": ""
+    },
+    {
+      "key": "s2AdminToken",
+      "value": ""
+    },
+    {
+      "key": "s2OtherToken",
+      "value": ""
+    },
+    {
+      "key": "s2OwnerToken",
+      "value": ""
+    },
+    {
+      "key": "s2LegacyPath",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Luồng chính — chạy tuần tự sau khi điền dữ liệu",
+      "item": [
+        {
+          "name": "01 — Artisan đăng nhập",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s2OwnerUsername}}\",\n  \"password\": \"{{s2OwnerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"s2Run\",Date.now().toString(36));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s2OwnerToken\",pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Upload ảnh mới dùng riêng tư",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/media",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              }
+            ],
+            "description": "Chọn file JPEG/PNG nhỏ hơn 5 MB ở Body > form-data > files; không tự điền Content-Type multipart.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const a=pm.response.json()[0];pm.collectionVariables.set(\"s2PrivateId\",a.id);",
+                  "pm.collectionVariables.set(\"s2PrivateUrl\",a.thumbUrl);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — Ảnh chưa gắn: khách 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}/thumb",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 — Ảnh chưa gắn: chủ đọc được",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}/thumb",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 — Tạo lô PRIVATE với ảnh mới",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "s2ProductId là sản phẩm thuộc Artisan đang đăng nhập.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s2ProductId}},\n  \"code\": \"S2-private-{{s2Run}}\",\n  \"name\": \"Lô riêng tư thử\",\n  \"kind\": \"IN_STOCK\",\n  \"visibility\": \"PRIVATE\",\n  \"quantity\": 1,\n  \"unit\": \"cái\",\n  \"mediaIds\": [\n    {{s2PrivateId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s2BatchId\",r.id);pm.collectionVariables.set(\"s2BatchCode\",r.publicCode);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 — Không token: ảnh private 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}/large",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Tạo share token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s2BatchId}}/share-token",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const u=pm.response.json().shareUrl;pm.collectionVariables.set(\"s2ShareToken\",decodeURIComponent(u.match(/[?&]token=([^&]+)/)[1]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — Landing trả URL có quyền đúng lô",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s2BatchCode}}?token={{s2ShareToken}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s2SharedThumbUrl\",r.images[0].thumbUrl);pm.test(\"URL có token\",()=>pm.expect(r.images[0].thumbUrl).to.include(\"token=\"));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — Dùng URL ảnh từ landing",
+          "request": {
+            "method": "GET",
+            "url": "{{s2SharedThumbUrl}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — Token đúng đọc medium",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}/medium?batch={{s2BatchCode}}&token={{s2ShareToken}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — HEAD cũng kiểm token",
+          "request": {
+            "method": "HEAD",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}/large?batch={{s2BatchCode}}&token={{s2ShareToken}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — HEAD không token bị chặn",
+          "request": {
+            "method": "HEAD",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}/thumb",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 — Token sai bị chặn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}/thumb?batch={{s2BatchCode}}&token=invalid",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 — Token đúng nhưng sai lô bị chặn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}/thumb?batch=wrong-batch&token={{s2ShareToken}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 — Xóa ảnh đang gắn bị chặn",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 — Upload ảnh mới cho lô PUBLIC",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/media",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              }
+            ],
+            "description": "Chọn file JPEG/PNG nhỏ hơn 5 MB ở Body > form-data > files; không tự điền Content-Type multipart.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const a=pm.response.json()[0];pm.collectionVariables.set(\"s2PublicId\",a.id);",
+                  "pm.collectionVariables.set(\"s2PublicUrl\",a.thumbUrl);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 — Gắn ảnh vào lô PUBLIC",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s2ProductId}},\n  \"code\": \"S2-public-{{s2Run}}\",\n  \"name\": \"Lô công khai thử\",\n  \"kind\": \"IN_STOCK\",\n  \"visibility\": \"PUBLIC\",\n  \"quantity\": 1,\n  \"unit\": \"cái\",\n  \"mediaIds\": [\n    {{s2PublicId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s2PublicBatchId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 — Khách đọc ảnh public",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s2PublicId}}/thumb",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 — Không dùng ảnh private cho PUBLIC",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s2ProductId}},\n  \"code\": \"S2-conflict-{{s2Run}}\",\n  \"name\": \"Lô công khai thử\",\n  \"kind\": \"IN_STOCK\",\n  \"visibility\": \"PUBLIC\",\n  \"quantity\": 1,\n  \"unit\": \"cái\",\n  \"mediaIds\": [\n    {{s2PrivateId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                  "pm.test(\"Xung đột phạm vi\",()=>pm.expect(pm.response.json().code).to.eql(\"MEDIA_PRIVACY_CONFLICT\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 — Không dùng ảnh public cho PRIVATE",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s2BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s2ProductId}},\n  \"code\": \"S2-private-{{s2Run}}\",\n  \"name\": \"Lô riêng tư thử\",\n  \"kind\": \"IN_STOCK\",\n  \"visibility\": \"PRIVATE\",\n  \"quantity\": 1,\n  \"unit\": \"cái\",\n  \"mediaIds\": [\n    {{s2PublicId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 — Thu hồi share token",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s2BatchId}}/share-token",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 — Token cũ không đọc được ảnh",
+          "request": {
+            "method": "GET",
+            "url": "{{s2SharedThumbUrl}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 — Token cũ không đọc được JSON",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s2BatchCode}}?token={{s2ShareToken}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 — Upload ảnh rời để xóa",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/media",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              }
+            ],
+            "description": "Chọn file JPEG/PNG nhỏ hơn 5 MB ở Body > form-data > files; không tự điền Content-Type multipart.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const a=pm.response.json()[0];pm.collectionVariables.set(\"s2DeleteId\",a.id);",
+                  "pm.collectionVariables.set(\"s2DeleteUrl\",a.thumbUrl);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 — Xóa ảnh rời của mình",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/media/{{s2DeleteId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 — Sau xóa không đọc được",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s2DeleteId}}/thumb",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ca độc lập — quyền và vận hành",
+      "item": [
+        {
+          "name": "A — Tài khoản khác không đọc ảnh private",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}/thumb",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OtherToken}}"
+              }
+            ],
+            "description": "Điền token Buyer hoặc Artisan khác. Không dùng token ADMIN cho ca sai chủ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B — Sai chủ không xóa được",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2OtherToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C — Admin đọc lô private để kiểm duyệt",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/batches/{{s2BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D — Admin đọc ảnh đã gắn private",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s2PrivateId}}/thumb",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không cache\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));",
+                  "pm.test(\"Không gửi Referer\",()=>pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E — Admin thử lại dọn file lỗi",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/media/cleanup",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s2AdminToken}}"
+              }
+            ],
+            "description": "Chỉ dọn hàng đợi, tối đa 100 key/lần. attempted không phải số xóa thành công. Không xóa ảnh đang có trong DB."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F — URL /media cũ không có quyền bị chặn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}{{s2LegacyPath}}",
+            "header": [],
+            "description": "Điền s2LegacyPath của biến thể PRIVATE đang có trong DB, dạng /media/YYYY/MM/uuid-320.jpg. Không dùng ảnh public cho ca này."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

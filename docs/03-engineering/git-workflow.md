@@ -1,42 +1,39 @@
 # Quy trình Git
 
-> Trạng thái: **Đề xuất** (ghi chú nhóm đang để "Github workflow: ??"). Nhóm duyệt rồi chốt.
+Trong chuỗi công việc backend này, nhánh tính năng là feat/thang-m1-backend, nhánh tích hợp đã dùng là backend_v1. Kiểm tra nhánh đích thật trước mở PR, không tự mặc định master hoặc đổi nhánh khi đang có thay đổi chưa lưu.
 
-Repo: https://github.com/Williamzo1/Developing_Web_Project — nhánh chính: `master`.
+## Trước khi lưu thay đổi
 
-## Nhánh
+```sh
+git status
+git diff --name-only
+git --no-pager diff --cached --stat
+```
 
-- `master` luôn chạy được và demo được. Không commit trực tiếp tính năng lên `master`.
-- Mỗi việc một nhánh ngắn hạn tách từ `master`:
-  - `feat/<module>-<mo-ta>` — ví dụ `feat/batch-landing-page`
-  - `fix/<mo-ta>` · `docs/<mo-ta>` · `chore/<mo-ta>`
-- Rebase/merge `master` vào nhánh thường xuyên để tránh xung đột lớn, nhất là số thứ tự migration Flyway.
+Chỉ stage file/hunk thuộc chức năng muốn commit. Dùng đường dẫn đầy đủ từ gốc repo, không dùng biến chưa khai báo hoặc git add . khi còn thay đổi khác. Khi một file chứa nhiều chức năng, dùng git add -p để tách hunk nếu cần. Nếu đang merge, xử lý và kết thúc merge trước khi bắt đầu commit chức năng mới.
 
 ## Commit
 
-Dạng `<loại>(<module>): <mô tả ngắn>` kèm mã yêu cầu khi có:
+Dạng `<loại>(<module>): <mô tả>`; ví dụ:
 
 ```text
-feat(batch): sinh mã QR cho lô hàng (FR-BATCH-04)
-fix(quote): chặn chấp nhận hai báo giá đồng thời (FR-QUOTE-06)
-docs: chốt Q-06 theo trả lời của giảng viên
+feat(quote): bổ sung ảnh tham khảo riêng tư và badge yêu cầu mới
+fix(news): rút xuất bản đúng khi publish=false
+docs(project): tinh gọn và hợp nhất tài liệu dự án
 ```
 
-Loại: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`. Module: `auth`, `ws`, `prod`, `batch`, `quote`, `map`, `news`, `admin`, `media`, `home`, `infra`.
+Ví dụ stage tài liệu cụ thể (không bao gồm các file khác):
 
-## Pull request
+```sh
+git add -- docs/README.md docs/03-engineering/backend-guide.md
+git --no-pager diff --cached --stat
+git --no-pager diff --cached --check
+```
 
-1. Mở PR vào `master`; mô tả: làm gì, FR nào, cách tự kiểm, ảnh chụp màn hình nếu đổi giao diện, có thay đổi phá vỡ API/schema không.
-2. Ít nhất một thành viên khác xem qua trước khi merge.
-3. Danh sách kiểm trước khi merge:
-   - [ ] Backend build được, frontend build được.
-   - [ ] Test liên quan chạy qua; có ca kiểm quyền cho endpoint mới.
-   - [ ] Migration mới có số không trùng; không sửa migration cũ.
-   - [ ] Đã cập nhật `docs/` bị ảnh hưởng (API, data model, status, open-questions).
-   - [ ] Không có bí mật hay tệp rác.
+Kiểm nội dung trước git commit. --no-pager tránh màn hình (END); nếu đang ở pager cũ thì nhấn q. Commit chỉ lấy staging, không tự lấy file chưa stage. Không commit .env, cấu hình private, token, target, node_modules hoặc cache Python.
 
-## Làm việc với AI
+## PR và đồng bộ
 
-- AI không tự commit, push hay merge khi chưa được yêu cầu.
-- Mỗi phiên AI làm một việc có phạm vi rõ (một FR hoặc một nhóm FR cùng module) trên nhánh riêng.
-- Người yêu cầu chịu trách nhiệm đọc diff trước khi mở PR.
+Mô tả PR gồm vấn đề, hành vi sau sửa và kiểm chứng thật; ghi rõ phần chưa chạy. Kiểm migration không trùng số/checksum và tài liệu đồng bộ. Không force push để xử lý nhánh phân kỳ; fetch/log trước rồi chọn merge/rebase phù hợp sau khi giữ thay đổi local.
+
+CI hiện có build trên push master/backend_v1 và pull request, không mặc định mọi push feature đều chạy. AI chỉ chuẩn bị lệnh theo yêu cầu; không tự commit/push/merge. Đợt dọn tài liệu có GIT_COMMANDS.md ở gói bàn giao để stage đúng các file được dọn.
