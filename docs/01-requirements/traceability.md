@@ -65,7 +65,7 @@ Các FR gốc giữ nguyên. Bảng sau nối FR với API/service/repository/mi
 | FR-NEWS-01 | POST/PUT/DELETE /api/admin/news → AdminService → News/MediaRepository → V6/V5 | m1_extension.py; thêm unpublish/hide |
 | FR-NEWS-02, FR-NEWS-03 | GET /api/news, /{slug} → AdminService → NewsRepository → V6 | m1_extension.py |
 | FR-ADMIN-02, FR-ADMIN-03, FR-ADMIN-05 | GET /stats; PUT /featured; POST /products|batches/{id}/hide → repos → V1/V4/V5 | m1_extension.py |
-| FR-ADMIN-04 | Không có reports trong V1–V6 | Chưa có test report |
+| FR-ADMIN-04 | POST /api/reports; GET /api/admin/reports, /{id}; POST /{id}/resolve → ReportService → ReportRepository + AdminService hide → content_reports V11, FK V1/V3/V5/V6; ADR-0015/Q-41 | reports.py (--race/--quota), reports_constraints.sql và Postman P2 Reports; cú pháp kiểm, chưa HTTP/DB |
 | FR-ADMIN-06 | GET/POST/PUT/DELETE /api/admin/tags → TagRepository → V4 | m1_extension.py |
 | FR-MEDIA-01, FR-MEDIA-02, FR-MEDIA-04 | POST/DELETE /api/media → MediaService/ImageVariants/MediaStorage → MediaRepository → V5 | media.py; m1_extension.py |
 | NFR-SEC-01, NFR-SEC-02 | Security / service → accounts/account_sessions V3/V5 | m1.py; phase02.py |
@@ -164,5 +164,5 @@ Các lớp dưới backend/src/main/java/vn/vcraft/backend/. Collection 67 reque
 | FR-ADMIN-03, FR-HOME-02 | Featured → AdminService → Workshop/Product/BatchRepository; HomeService | Validate 3/6/3/phạm vi, bounded query và ảnh tin; chưa kiểm chạy |
 | FR-ADMIN-01/05/06 | Các route duyệt/khóa/tag/hậu kiểm hiện có | Không viết lại; slug tag khớp search, cần hồi quy quyền/FK |
 
-FR-ADMIN-04 báo cáo vi phạm còn thiếu; không suy từ Admin hide thành hệ thống báo cáo. FR-AUTH-06 đã bổ sung source ngày 2026-12-08, chờ full build/HTTP/DB và concurrency.
+FR-ADMIN-04 và FR-AUTH-06 đã bổ sung source ngày 2026-12-08, chờ full build/HTTP/DB và concurrency. Report có tiếp nhận, lưu lịch sử và quyết định riêng; không suy chỉ từ Admin hide có sẵn.
 

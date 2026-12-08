@@ -183,3 +183,13 @@ Cờ featured và kiểu boolean giữ nguyên. Giới hạn 3/6/3 và phạm vi
 ## Bổ sung FR-AUTH-06 — Không đổi schema (2026-12-08)
 
 Đổi mật khẩu dùng `accounts.password_hash` và `account_sessions` từ V3. Không migration mới; V1–V10 và seed giữ nguyên. AuthService đổi hash BCrypt và xóa session theo account_id trong cùng transaction. `AccountRepository.lockCredentials` dùng `SELECT ... FOR UPDATE` trên accounts; login dùng `FOR UPDATE OF a`, đọc lại hash sau khi lấy khóa. Kiểm token sau khóa là câu SQL riêng để không sử dụng snapshot Actor từ filter trước khi token bị thu hồi. Không lưu mật khẩu thuần, không tạo password-reset token/OTP. Index account_sessions hiện vẫn theo expiry; chưa thêm index account_id hoặc kết luận hiệu năng khi chưa đo dữ liệu thử.
+
+## V11 — content_reports (2026-12-08)
+
+Migration mới V11__content_reports.sql, không sửa V1–V10/seed. Một bảng JDBC read/write, không có entity Hibernate mới hoặc bảng bình luận.
+
+- id identity PK; target_type CHECK PRODUCT/BATCH/NEWS và target_id>0 giữ định danh lịch sử. product_id/batch_id/news_id là FK thật tới target, ON DELETE SET NULL; CHECK chỉ cột đúng loại được có giá trị và nếu còn thì phải khớp target_id. Target_id/title/path snapshot vẫn giữ khi target bị xóa. CHECK cho phép FK null để phục vụ lịch sử; nó không tự chứng minh target từng tồn tại, service bắt buộc kiểm public và điền FK khi tạo.
+- reporter_account_id/resolved_by FK accounts SET NULL. reporter_key là ACCOUNT:id hoặc IP:SHA256(namespace+remoteAddr), chỉ dùng nội bộ cho trùng/quota; không phải bằng chứng đã ẩn danh IP tuyệt đối và không trả qua API. Không lưu IP thô.
+- reason NOT NULL, không trắng, <=2000; status CHECK PENDING/HIDDEN/DISMISSED; version>=0. PENDING chưa có metadata xử lý; trạng thái cuối có resolved_at và resolution_note không trắng <=1000. resolved_by có thể null khi account Admin bị xóa theo FK.
+- Partial UNIQUE (reporter_key,target_type,target_id) WHERE status=PENDING; index reporter_key/created_at phục vụ quota giờ; status/created_at/id cho hàng đợi; created_at/id cho toàn bộ list; target_type/target_id/created_at/id cho lọc target. Chưa đo EXPLAIN/hiệu năng.
+- ReportService lấy media advisory lock trước report FOR UPDATE; HIDE gọi AdminService trong cùng transaction rồi tăng version/lưu quyết định. List dùng REPEATABLE_READ để count/page nhất quán; mapper dùng FK nullness tính targetExists, không query N+1 từng target. Không tự cascade xóa report, không mở quyền media/rfq. V11 và constraint/rollback/race chưa thực thi ở PostgreSQL trong phiên này.

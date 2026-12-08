@@ -33,7 +33,7 @@ Ký hiệu: ✔ được phép · ✖ không · "của mình" = chỉ bản ghi 
 | Cấp tài khoản hộ, duyệt/xác minh hộ | ✖ | ✖ | ✖ | ✔ |
 | Đăng/sửa/ẩn tin tức, sự kiện | ✖ | ✖ | ✖ | ✔ |
 | Chọn nội dung nổi bật | ✖ | ✖ | ✖ | ✔ |
-| Gửi báo cáo vi phạm | ✔* | ✔ | ✔ | — |
+| Gửi báo cáo vi phạm | ✔ (Q-41) | ✔ | ✔ | — |
 | Xử lý báo cáo vi phạm, xem thống kê | ✖ | ✖ | ✖ | ✔ |
 
 ## Quy tắc bắt buộc khi cài đặt
@@ -46,8 +46,12 @@ Ký hiệu: ✔ được phép · ✖ không · "của mình" = chỉ bản ghi 
 
 ## Đối chiếu triển khai 30/11/2026
 
-Ma trận trên là yêu cầu/quyết định, không tự chứng minh đã cài. Ở bản rà soát cũ POST /api/media cho mọi tài khoản đăng nhập, gồm Buyer, upload được; chỉ chủ ảnh xóa được kể cả Admin không xóa thay. Ở bản cũ Admin chưa có endpoint đọc chi tiết lô PRIVATE; bước 2 đã bổ sung /api/admin/batches/{id}, chờ kiểm thử. Chức năng report chưa có. Các chênh lệch phải được xử lý hoặc nhóm chốt lại, không tự đổi ma trận yêu cầu. SĐT chỉ kiểm định dạng theo Q-39 đã chốt.
+Ma trận trên là yêu cầu/quyết định, không tự chứng minh đã cài. Ở bản rà soát cũ POST /api/media cho mọi tài khoản đăng nhập, gồm Buyer, upload được; chỉ chủ ảnh xóa được kể cả Admin không xóa thay. Ở bản cũ Admin chưa có endpoint đọc chi tiết lô PRIVATE; bước 2 đã bổ sung /api/admin/batches/{id}, chờ kiểm thử. Ở snapshot 30/11 chưa có chức năng report; source V11 đã bổ sung theo Q-41, chờ kiểm thử. Các chênh lệch phải được xử lý hoặc nhóm chốt lại, không tự đổi ma trận yêu cầu. SĐT chỉ kiểm định dạng theo Q-39 đã chốt.
 
 ## Làm rõ quyền media ở bước 2 (2026-12-02)
 
 Giữ Buyer upload để chuẩn bị ảnh tham khảo RFQ theo FR-QUOTE-01, không coi upload là quyền public ảnh: orphan chỉ chủ đọc; chưa có liên kết RFQ trong schema hiện tại. Artisan/Admin upload như trước. Admin chỉ đọc ảnh đã gắn dữ liệu để kiểm duyệt, không mặc nhiên đọc orphan của người khác và không xóa ảnh thay chủ. Admin mới có GET lô, không thêm quyền ghi/giao dịch. Private share chỉ đúng lô còn hiệu lực, public eligibility theo trạng thái parent. Xem ADR-0008 và API contract; triển khai chưa được kiểm thử HTTP.
+
+## FR-ADMIN-04 — Quyền báo cáo (Q-41/ADR-0015)
+
+Guest/BUYER/ARTISAN chỉ gửi nội dung đang công khai qua POST /api/reports; không truyền reporterAccountId/IP để chọn người gửi. Nếu có Authorization nhưng phiên không hợp lệ, trả 401 thay vì coi là khách. ADMIN gửi trả 403, chỉ dùng vùng /api/admin/reports để xem/xử lý. Người dùng kể cả người đã gửi không được đọc chi tiết báo cáo qua vùng Admin (403; guest 401); không có endpoint công khai xem report theo ID. Không mở quyền đọc RFQ/quote hoặc lô PRIVATE. Chi tiết reason, ID account và người xử lý chỉ Admin; không trả IP/key định danh nguồn ở bất kỳ DTO nào. Report HIDDEN là lịch sử quyết định, không đồng nghĩa nội dung hiện luôn hidden nếu Admin sau đó bỏ ẩn bằng API khác.

@@ -60,6 +60,7 @@ Nhóm đã ủy quyền ChatGPT tự quyết phương án phù hợp. Q-16/22/24
 | Q-22 | Công cụ kiểm thử | C | 🟡 | Python cho HTTP + JUnit cho logic | Đã chốt |
 | Q-23 | Phương án demo/triển khai | C | 🔴 | Triển khai Internet là bắt buộc (Q-09); chọn nơi đặt máy chủ | Đã chốt |
 | Q-40 | Phạm vi bảo mật ảnh của lô riêng tư | C | 🔴 | Bảo vệ cả byte ảnh, kiểm quyền/share token từng request | Đã chốt |
+| Q-41 | Phạm vi và xử lý báo cáo vi phạm | B | 🟡 | Khách/Buyer/Artisan báo cáo nội dung public; Admin HIDE/DISMISS, giữ lịch sử | Đã quyết theo ủy quyền; ADR-0015 |
 | Q-39 | Xác thực email và SĐT bằng cách nào | C | 🔴 | Email bằng mã OTP; SĐT chỉ kiểm định dạng | Đã chốt |
 | Q-18 | CSS thuần hay thư viện UI | D | 🔴 | CSS thuần + CSS Modules | Đã chốt |
 | Q-24 | Nguồn ảnh và dữ liệu demo | D | 🟡 | Ảnh giấy phép tự do, ghi nguồn | Đã chốt |
@@ -359,3 +360,10 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 - **Nhóm chốt:** Bảo vệ cả JSON/QR và byte ảnh riêng tư, gồm mọi biến thể ảnh, thumbnail và ảnh mốc lô. Người không có quyền dù biết URL vẫn không đọc được. Giữ share token hiện có của lô làm quyền đọc có thể thu hồi, kiểm lại trên từng request media; không chỉ dựa UUID hoặc URL đã ký sống lâu. Chủ sở hữu dùng phiên đăng nhập; người được chia sẻ dùng token còn hiệu lực đúng lô; Admin chỉ đọc theo quyền kiểm duyệt đã chốt, không có quyền giao dịch thay Buyer/Artisan. Ảnh private lưu ngoài đường tĩnh công khai; Nginx không được alias/proxy tắt kiểm quyền. Response private dùng Cache-Control: private, no-store; token không được ghi access log. Ảnh chưa gắn dữ liệu chỉ chủ upload đọc được. Không cho cùng media ID gắn đồng thời dữ liệu công khai và lô PRIVATE; nếu cần tái sử dụng thì upload bản riêng. Bản đã công khai trước đây không thể được bảo đảm thu hồi các bản tải xuống/cache bên ngoài. Chuyển public sang private phải bảo đảm URL công khai cũ không còn truy cập nguồn, xóa cache do hệ thống quản lý; nếu không bảo đảm được thì chặn chuyển và yêu cầu ảnh mới. Bảo mật private là điều kiện nghiệm thu trước public VPS, không phải chức năng tùy chọn. (2026-12-02; ChatGPT quyết định theo ủy quyền, ADR-0006).
 - **Triển khai:** lần này chỉ cập nhật tài liệu; chưa sửa media hoặc chứng minh quyền truy cập thực tế.
 
+## Q-41 — Phạm vi FR-ADMIN-04 và quyền khách gửi báo cáo
+
+- **Căn cứ:** FR-ADMIN-04 đã chốt, ma trận quyền để Guest ✔*; Admin đã có quyền ẩn PRODUCT/BATCH/NEWS. Chưa có thiết kế trạng thái/schema report trước mốc này.
+- **Quyết định chi tiết theo ủy quyền của người dùng:** Cho Guest, BUYER, ARTISAN gửi báo cáo PRODUCT, lô BATCH PUBLIC và NEWS đã xuất bản, chưa ẩn, xưởng đủ điều kiện public. Không nhận hồ sơ xưởng/RFQ/quote/ảnh rời làm target ở mốc này; hồ sơ xưởng vẫn theo luồng duyệt/khóa Admin hiện có. Không nhận lô PRIVATE dù có share token. Admin chỉ tiếp nhận/xử lý, không gửi thay người dùng.
+- PENDING → HIDDEN hoặc DISMISSED bằng quyết định Admin có version và ghi chú. HIDE ẩn nội dung cùng transaction; DISMISS không đổi nội dung. Target bị xóa vẫn giữ snapshot báo cáo và cho DISMISS, không giả vờ ẩn thành công. Không có tự động ẩn hoặc tự xóa lịch sử.
+- Mỗi account tối đa 20 báo cáo thành công/giờ; Guest 10/IP kết nối/giờ, không tin X-Forwarded-For. Chặn trùng đang chờ theo nguồn + target. Biên nhận public chỉ id/status/createdAt; không mở API tra cứu công khai. Proxy có thể gom nhiều khách vào một IP; cần kiểm khi vận hành. Chi tiết schema/quyền tại ADR-0015.
+- Trạng thái: đã viết source/V11; chưa chạy DB/HTTP. Quyết định áp dụng theo ủy quyền “ChatGPT tự quyết định tối ưu” và yêu cầu tiếp tục chức năng, không phải xác nhận nghiệm thu của nhóm.

@@ -58,3 +58,5 @@ ADR đã chốt thì không sửa nội dung; muốn đổi thì viết ADR mớ
 - [0013 — Vòng đời tin và cấu hình nổi bật](0013-news-lifecycle-and-featured-selection.md): source bước 7, chờ kiểm thử.
 
 - [0014 — Đổi mật khẩu và thu hồi mọi phiên](0014-password-change-and-session-revocation.md): đã viết source FR-AUTH-06, chờ kiểm thử.
+
+- [0015 — Báo cáo nội dung và quyết định kiểm duyệt](0015-content-reports-and-moderation.md): Q-41, source/V11 đã viết, chờ kiểm thử.

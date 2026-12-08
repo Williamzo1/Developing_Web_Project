@@ -48,7 +48,7 @@ class SecurityConfig {
                                             "/api/quote-tags",
                                             "/api/quote-categories")
                                     .permitAll()
-                                    .requestMatchers(HttpMethod.POST, "/api/login", "/api/register", "/api/register/verify-email", "/api/register/resend-otp")
+                                    .requestMatchers(HttpMethod.POST, "/api/reports", "/api/login", "/api/register", "/api/register/verify-email", "/api/register/resend-otp")
                                     .permitAll()
                                     // Cho qua filter tới controller; quyền byte ảnh được service kiểm ở cả GET/HEAD.
                                     .requestMatchers(HttpMethod.HEAD, "/api/media/*/*")

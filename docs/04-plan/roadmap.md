@@ -39,7 +39,7 @@ Chưa chạy được build/HTTP trong phiên; xem testing.md.
 | Đã triển khai, chờ test | Lịch xưởng chi tiết | Q-29/ADR-0005 | Nhiều khung/thứ, giờ ngoại lệ theo ngày, API quản lý, sửa openNow | V9 đã viết, chưa áp DB; giữ dữ liệu cũ | Kiểm đầu/cuối khoảng, ngày nghỉ và thay giờ, xưởng không nhận khách |
 | Đã triển khai, chờ test | API danh sách ngày nghỉ và trả ID | Hỗ trợ WS-05 quản lý lịch | GET closures owner; POST RETURNING | Bảng/unique đã có | Không cần truy DB để xóa; xóa chéo 404 |
 | Đã triển khai source, chờ test | Đổi mật khẩu | FR-AUTH-06 | API/DTO, transaction BCrypt + thu hồi phiên; kiểm login đồng thời | accounts/account_sessions V3; không migration mới | Mật khẩu mới login được; token/mật khẩu cũ không dùng được; request sai không thay dữ liệu |
-| P2 tiếp theo | Báo cáo vi phạm | FR-ADMIN-04 | API/DTO/schema và luồng Admin xử lý report trong phạm vi đã chốt | Sau luồng chính; giữ quyền dữ liệu riêng tư | Người dùng gửi, Admin xem và ẩn đúng nội dung; không nhầm hide độc lập với report |
+| Đã triển khai source/V11, chờ test | Báo cáo vi phạm | FR-ADMIN-04/Q-41 | Guest/Buyer/Artisan tạo, Admin đọc/lọc/resolve; quota/trùng, FK/snapshot/version và transaction ẩn | Flyway V11 trên DB thử; không mở giao dịch/private | Receipt không lộ dữ liệu, HIDE/DISMISS đúng, race/version/rollback và xóa target giữ lịch sử |
 
 Các Q kỹ thuật còn lại đã chốt tại ADR-0006; ngày bảo vệ thực tế cần bổ sung khi có, không chặn triển khai.
 
@@ -142,3 +142,7 @@ Sau P2: full build, migration trên DB thử, HTTP, quyền ảnh private/RFQ v�
 ## Tiếp tục sau P2 đổi mật khẩu — 2026-12-08
 
 FR-AUTH-06 đã viết source, chờ build/DB/HTTP. Kế tiếp hoàn thiện FR-ADMIN-04 báo cáo vi phạm theo yêu cầu/ma trận quyền; không tự mở rộng thành bình luận hoặc quyền Admin xem giao dịch. Sau chức năng chạy kiểm thử tổng thể và sửa lỗi, rồi vận hành VPS/CI/SMTP/backup-restore. Không coi file test chuẩn bị là ca đã chạy thành công.
+
+## Tiếp tục sau P2 reports — 2026-12-08
+
+Hai P2 FR-AUTH-06/FR-ADMIN-04 đã viết source. Kế tiếp bước 8: full build với dependency hợp lệ, Flyway V1–V11 trên DB thử, HTTP luồng chính và phân quyền, private media/QR, OTP mail giả lập, báo giá/race và password/report concurrency; sửa lỗi có bằng chứng. Rà truy vấn N+1/EXPLAIN và constraint/schema trong cùng mốc. Sau đó bước 9: CI/SMTP/VPS/HTTPS/backup-restore và bàn giao. Không tự thêm tính năng khác hoặc báo hoàn thành toàn dự án trước nghiệm thu này.

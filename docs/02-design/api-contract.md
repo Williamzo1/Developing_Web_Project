@@ -105,7 +105,7 @@ Một tệp không hợp lệ làm hủy cả request; lỗi ghi đĩa/DB dọn 
 Ảnh đang gắn thực thể/bìa xưởng không được xóa (409). Bước 1 ngày 02/12 đã bổ sung trạng thái SMTP: register 201 kèm SENT/FAILED; resend thành công 200 có body, SMTP lỗi 503 OTP_DELIVERY_FAILED. SENT chỉ là SMTP nhận thư. Không log mã OTP.
 
 Tìm kiếm theo tên, sắp xếp tùy chọn, route `/api/categories`, `/api/tags`, báo cáo vi phạm,
-đổi mật khẩu và giao diện M2/M3 nằm ngoài phạm vi lần này.
+đổi mật khẩu và giao diện M2/M3 nằm ngoài phạm vi checkpoint M1 này. Backend search/sort, đổi mật khẩu và reports đã bổ sung ở các mục cập nhật phía sau; trạng thái giao diện giữ riêng.
 Postman: thư mục `M1 steps 1–10` trong collection hiện có. Kiểm thử: `m1.py`, `m1_extension.py`, `quotes.py`.
 
 ## Đối chiếu hành vi ZIP (4) ngày 30/11/2026
@@ -332,7 +332,7 @@ Source đã viết, chưa HTTP/DB. Flow chi tiết: [step7-admin-news-home](../0
 | PUT /api/admin/featured | Admin | 204 thay cả ba nhóm; tối đa 3/6/3, ID dương/không trùng/nội dung công khai; sai 400 giữ cấu hình cũ |
 | GET /api/home | Public | Tối đa 3 xưởng/6 sản phẩm/3 lô/5 tin; tin có bìa, body null; lọc đúng phạm vi public |
 
-EVENT cần eventStart và địa điểm không rỗng; end nếu có không trước start. Slug tag đồng nhất bộ lọc sản phẩm. Giữ route stats/duyệt/khóa/tag/ẩn sản phẩm và lô. Tại checkpoint bước 7 chưa thêm reports/changepassword P2 hoặc quyền Admin xem giao dịch. Đổi mật khẩu được bổ sung tại mục FR-AUTH-06 cuối file; reports vẫn chưa triển khai.
+EVENT cần eventStart và địa điểm không rỗng; end nếu có không trước start. Slug tag đồng nhất bộ lọc sản phẩm. Giữ route stats/duyệt/khóa/tag/ẩn sản phẩm và lô. Tại checkpoint bước 7 chưa thêm reports/changepassword P2 hoặc quyền Admin xem giao dịch. Đổi mật khẩu và reports được bổ sung ở các mục FR-AUTH-06/FR-ADMIN-04 cuối file; quyền Admin xem giao dịch vẫn không mở.
 
 ## FR-AUTH-06 — Đổi mật khẩu của chính mình (2026-12-08)
 
@@ -348,3 +348,19 @@ EVENT cần eventStart và địa điểm không rỗng; end nếu có không tr
 - Token thiếu/hết hạn/đã thu hồi trả 401; Artisan chưa duyệt/bị khóa vẫn theo policy login/session hiện có.
 - Login khóa account, đối chiếu hash và tạo session trong một TransactionTemplate. Đổi mật khẩu khóa cùng account, đọc lại hiệu lực token sau khóa bằng câu SQL riêng, cập nhật BCrypt và DELETE toàn bộ session trong cùng transaction. Hai lần đổi đồng thời bằng token cũ chỉ một lần có thể thành công; lần sau phải đọc lại session.
 - Không phải chức năng quên/reset mật khẩu, không gửi OTP/email. Schema V1–V10 không đổi. Chính sách ADR-0014; Postman riêng `vCraft-P2-Change-Password*`; HTTP/concurrency chưa chạy trong phiên này.
+
+## FR-ADMIN-04 — Báo cáo nội dung (2026-12-08, cần V11)
+
+| Method/path | Quyền | Hợp đồng |
+|---|---|---|
+| POST /api/reports | Guest, BUYER, ARTISAN; ADMIN 403 | CreateReportInput `{targetType,targetId,reason}` → 201 ReportReceipt `{id,status,createdAt}` |
+| GET /api/admin/reports?status=&targetType=&page=&size= | ADMIN | ReportQuery, PageResponse<AdminReportResponse>, createdAt DESC/id DESC |
+| GET /api/admin/reports/{id} | ADMIN | AdminReportResponse; không có báo cáo 404 |
+| POST /api/admin/reports/{id}/resolve | ADMIN | ResolveReportInput `{action,version,note}` → 200 AdminReportResponse |
+
+- targetType: PRODUCT/BATCH/NEWS, targetId nguyên dương, reason không trắng <=2000 ký tự. Chỉ nhận nội dung public theo catalog/landing/news (tin publishedAt<=now, chưa hidden; sản phẩm/lô thuộc xưởng approved/unlocked; lô visibility PUBLIC). Private/hidden/draft/không có đều 404; biết share token không mở quyền gửi lô riêng. Không nhận loại WORKSHOP/QUOTE_REQUEST/QUOTE/MEDIA ở mốc này.
+- Nguồn do server lấy từ Actor hoặc request.getRemoteAddr; không tin reporterAccountId hoặc X-Forwarded-For từ body/header. Có Authorization nhưng không có Actor hợp lệ trả 401. Guest không cần email/OTP; receipt không có reason/account/key/IP. Không có public GET report, sửa/xóa report hoặc gửi email.
+- Trùng PENDING cùng nguồn/target: 409 REPORT_ALREADY_PENDING. Tối đa 20 báo cáo thành công/account/giờ hoặc 10/IP khách/giờ: 429 REPORT_RATE_LIMITED. Quota gồm cả báo cáo đã xử lý, không reset khi logout/xóa target. Dùng global media mutation lock để tuần tự hóa kiểm nguồn/trùng/quota/insert.
+- AdminReportResponse: id,targetType,targetId,targetTitle,targetPath,targetExists,reporterAccountId,reason,status,version,createdAt,resolvedAt,resolvedBy,resolutionNote. Title/path là snapshot của lúc target công khai; path tương đối chỉ là dấu vết, có thể trả 404 nếu đã ẩn/xóa. Không chứa nội dung lô riêng/giao dịch hoặc key/IP.
+- action HIDE/DISMISS, version>=0 bắt buộc, note không trắng <=1000 ký tự. PENDING → HIDDEN/DISMISSED. Sai version hoặc đã xử lý: 409 REPORT_CHANGED. Không tự động ẩn theo số lượng; HIDE và cập nhật quyết định chung transaction, dùng quyền Admin hide hiện có. DISMISS không bỏ ẩn/khôi phục target. Target đã xóa: HIDE 409 REPORT_TARGET_REMOVED, DISMISS được phép.
+- Response thành công dùng Cache-Control: private, no-store. Vai trò sai 403, chưa đăng nhập vào vùng Admin 401, validation 400. HTTP/DB/rollback/race chưa chạy trong phiên này; dùng Postman P2 Reports và reports.py để kiểm trên DB riêng.

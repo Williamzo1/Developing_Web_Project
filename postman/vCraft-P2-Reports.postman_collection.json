@@ -1,0 +1,2575 @@
+{
+  "info": {
+    "name": "vCraft — P2 Báo cáo nội dung và xử lý Admin",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "FR-ADMIN-04. Cần V11 và source ReportService/Controller mới. Chỉ dùng DB/account demo. 00 login; 01-03 tự tạo, ẩn và xóa tin demo; 04 tùy chọn fixture sản phẩm/lô từ Full Flows; 90 logout. Quota báo cáo còn từ lượt trước, không reset bằng collection. Race/quota dùng backend/tests/reports.py --race/--quota. Chưa chạy HTTP trong phiên tạo."
+  },
+  "item": [
+    {
+      "name": "00 — Chuẩn bị và login",
+      "description": "Điền credentials cho Admin/Buyer; Artisan tùy chọn. Chỉ DB thử, không dùng dữ liệu thật. Reset chỉ khi bắt đầu lượt mới.",
+      "item": [
+        {
+          "name": "01. Bắt đầu lượt mới và health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"reportRunId\",Date.now().toString(36));for(const key of [\"reportAdminToken\", \"reportBuyerToken\", \"reportArtisanToken\", \"reportNewsId\", \"reportNewsSlug\", \"reportId\", \"reportVersion\", \"reportGuestId\", \"reportGuestVersion\", \"reportArtisanId\", \"reportArtisanVersion\", \"reportProductReportId\", \"reportBatchReportId\"])pm.environment.unset(key);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Login Admin (Artisan chỉ khi có)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminPassword\", \"reportAdminUsername\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"username\":pm.environment.get(\"reportAdminUsername\"),\"password\":pm.environment.get(\"reportAdminPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"reportAdminToken\",pm.response.json().token);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Login Buyer (Artisan chỉ khi có)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerPassword\", \"reportBuyerUsername\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"username\":pm.environment.get(\"reportBuyerUsername\"),\"password\":pm.environment.get(\"reportBuyerPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"reportBuyerToken\",pm.response.json().token);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Login Artisan (Artisan chỉ khi có)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportArtisanPassword\", \"reportArtisanUsername\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"username\":pm.environment.get(\"reportArtisanUsername\"),\"password\":pm.environment.get(\"reportArtisanPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"reportArtisanToken\",pm.response.json().token);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Lưu ID Buyer để đối chiếu người gửi",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/me",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"reportBuyerId\",pm.response.json().id);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 — Tin demo, gửi và kiểm quyền",
+      "description": "Luồng chính tự tạo tin mới. Guest không cần email/đăng nhập. Báo cáo có quota 10/IP/giờ hoặc 20/account/giờ; quota còn từ lượt trước.",
+      "item": [
+        {
+          "name": "01. Admin tạo tin công khai mới",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"title\":\"Tin Postman báo cáo\",\"body\":\"Chỉ dữ liệu thử FR-ADMIN-04\",\"kind\":\"OTHER\",\"publish\":true,\"coverMediaId\":null}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code===201){",
+                  "const d=pm.response.json();pm.environment.set(\"reportNewsId\",d.id);pm.environment.set(\"reportNewsSlug\",d.slug);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Public đọc tin trước báo cáo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news/{{reportNewsSlug}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportNewsSlug\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Buyer gửi báo cáo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":Number(pm.environment.get(\"reportNewsId\")),\"reason\":\"Kiểm thử FR-ADMIN-04\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code===201){",
+                  "pm.environment.set(\"reportId\",pm.response.json().id);pm.environment.set(\"reportVersion\",0);",
+                  "pm.test(\"Biên nhận không lộ nội dung/identity\",()=>pm.expect(Object.keys(pm.response.json()).sort()).to.eql([\"createdAt\",\"id\",\"status\"]));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Buyer gửi trùng khi còn chờ",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":Number(pm.environment.get(\"reportNewsId\")),\"reason\":\"Kiểm thử FR-ADMIN-04\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                  "if(pm.response.code===409){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"REPORT_ALREADY_PENDING\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Guest gửi báo cáo cùng nội dung",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":Number(pm.environment.get(\"reportNewsId\")),\"reason\":\"Kiểm thử FR-ADMIN-04\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code===201){",
+                  "pm.environment.set(\"reportGuestId\",pm.response.json().id);pm.environment.set(\"reportGuestVersion\",0);",
+                  "pm.test(\"Biên nhận không lộ nội dung/identity\",()=>pm.expect(Object.keys(pm.response.json()).sort()).to.eql([\"createdAt\",\"id\",\"status\"]));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Guest gửi trùng từ cùng IP",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":Number(pm.environment.get(\"reportNewsId\")),\"reason\":\"Kiểm thử FR-ADMIN-04\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                  "if(pm.response.code===409){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"REPORT_ALREADY_PENDING\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Admin không đóng vai người báo cáo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":Number(pm.environment.get(\"reportNewsId\")),\"reason\":\"Kiểm thử FR-ADMIN-04\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));",
+                  "if(pm.response.code===403){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. Token không hợp lệ không bị hạ thành guest",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid-token"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":Number(pm.environment.get(\"reportNewsId\")),\"reason\":\"Thử token sai\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));",
+                  "if(pm.response.code===401){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"UNAUTHENTICATED\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. Guest không xem danh sách Admin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/reports",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));",
+                  "if(pm.response.code===401){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Buyer không đọc báo cáo qua Admin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\", \"reportId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));",
+                  "if(pm.response.code===403){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Buyer không xử lý báo cáo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\", \"reportId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"action\":\"HIDE\",\"version\":0,\"note\":\"Thử sai vai trò\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));",
+                  "if(pm.response.code===403){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Admin lọc báo cáo chờ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/reports?status=PENDING&targetType=NEWS&page=0&size=12",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Đúng filter\",()=>pm.response.json().items.forEach(x=>{pm.expect(x.status).to.eql(\"PENDING\");pm.expect(x.targetType).to.eql(\"NEWS\");}));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Admin đọc đúng người gửi và snapshot",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportBuyerId\", \"reportId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"reportVersion\",pm.response.json().version);",
+                  "const d=pm.response.json();pm.test(\"Đúng Buyer\",()=>pm.expect(String(d.reporterAccountId)).to.eql(String(pm.environment.get(\"reportBuyerId\"))));pm.test(\"Target còn tồn tại\",()=>pm.expect(d.targetExists).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 — Validation và version trước xử lý",
+      "description": "Chạy trước folder 03 khi tin vẫn công khai và report còn PENDING. Các HTTP400/409 là mong đợi.",
+      "item": [
+        {
+          "name": "01. Không nhận RFQ hoặc giao dịch làm target",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"QUOTE_REQUEST\",\"targetId\":Number(pm.environment.get(\"reportNewsId\")),\"reason\":\"Thử loại không hỗ trợ\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));",
+                  "if(pm.response.code===400){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"VALIDATION_FAILED\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Lý do rỗng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":Number(pm.environment.get(\"reportNewsId\")),\"reason\":\"   \"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));",
+                  "if(pm.response.code===400){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"VALIDATION_FAILED\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Target ID âm",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":-1,\"reason\":\"Thử ID âm\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));",
+                  "if(pm.response.code===400){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"VALIDATION_FAILED\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Nội dung không tồn tại",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":9000000000000000000,\"reason\":\"Thử target không có\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "if(pm.response.code===404){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Lọc status sai",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/reports?status=DONE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));",
+                  "if(pm.response.code===400){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Phân trang sai",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/reports?size=51",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));",
+                  "if(pm.response.code===400){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Version cũ không ẩn nội dung",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"action\":\"HIDE\",\"version\":99,\"note\":\"Kết quả kiểm thử Postman\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                  "if(pm.response.code===409){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"REPORT_CHANGED\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. Action sai",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"action\":\"DELETE\",\"version\":0,\"note\":\"Không có action này\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));",
+                  "if(pm.response.code===400){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"VALIDATION_FAILED\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. Thiếu ghi chú xử lý",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"action\":\"HIDE\",\"version\":0,\"note\":\" \"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));",
+                  "if(pm.response.code===400){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"VALIDATION_FAILED\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Tin vẫn public sau các request lỗi",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news/{{reportNewsSlug}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportNewsSlug\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 — HIDE, xóa tin và giữ lịch sử",
+      "description": "Ẩn/xóa chỉ tin mới do folder01 tạo. Không đổi ID sang tin thật. Sau xóa report vẫn giữ snapshot; không có DELETE report.",
+      "item": [
+        {
+          "name": "01. Admin xác nhận vi phạm và ẩn",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportId\", \"reportVersion\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"action\":\"HIDE\",\"version\":Number(pm.environment.get(\"reportVersion\")),\"note\":\"Kết quả kiểm thử Postman\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Quyết định và version\",()=>{pm.expect(pm.response.json().status).to.eql(\"HIDDEN\");pm.expect(pm.response.json().version).to.eql(1);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Public không đọc tin đã ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news/{{reportNewsSlug}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportNewsSlug\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "if(pm.response.code===404){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Admin thấy hidden thật",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/news/{{reportNewsId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Đã ẩn\",()=>pm.expect(pm.response.json().hidden).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Không xử lý lại report đã chốt",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"action\":\"DISMISS\",\"version\":0,\"note\":\"Kết quả kiểm thử Postman\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                  "if(pm.response.code===409){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"REPORT_CHANGED\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Không báo cáo mới một tin đã ẩn",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":Number(pm.environment.get(\"reportNewsId\")),\"reason\":\"Tin đã ẩn\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "if(pm.response.code===404){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Xóa vật lý tin demo",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/admin/news/{{reportNewsId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));",
+                  "if(pm.response.code===204){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Admin thấy snapshot khi target đã xóa",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportGuestId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportGuestId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"reportGuestVersion\",pm.response.json().version);",
+                  "pm.test(\"FK đã SET NULL\",()=>pm.expect(pm.response.json().targetExists).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. Không HIDE nội dung đã bị xóa",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportGuestId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportGuestId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"action\":\"HIDE\",\"version\":0,\"note\":\"Kết quả kiểm thử Postman\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                  "if(pm.response.code===409){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"REPORT_TARGET_REMOVED\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. DISMISS báo cáo mồ côi về mặt nội dung",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportGuestId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportGuestId\", \"reportGuestVersion\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"action\":\"DISMISS\",\"version\":Number(pm.environment.get(\"reportGuestVersion\")),\"note\":\"Kết quả kiểm thử Postman\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Quyết định và version\",()=>{pm.expect(pm.response.json().status).to.eql(\"DISMISSED\");pm.expect(pm.response.json().version).to.eql(1);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 — Artisan và sản phẩm/lô (chạy riêng)",
+      "description": "Cần Artisan đã login và ID/slug/code của sản phẩm/lô demo còn công khai, từ Full Flows. HIDE ảnh hưởng thật; không dùng dữ liệu sản xuất. Tin ở folder03 đã xóa nên không dùng lại.",
+      "item": [
+        {
+          "name": "01. Artisan báo cáo sản phẩm demo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportArtisanToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportArtisanToken\", \"reportProductId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"PRODUCT\",\"targetId\":Number(pm.environment.get(\"reportProductId\")),\"reason\":\"Kiểm thử FR-ADMIN-04\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code===201){",
+                  "pm.environment.set(\"reportProductReportId\",pm.response.json().id);",
+                  "pm.test(\"Biên nhận không lộ nội dung/identity\",()=>pm.expect(Object.keys(pm.response.json()).sort()).to.eql([\"createdAt\",\"id\",\"status\"]));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Artisan không đọc báo cáo qua Admin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportProductReportId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportArtisanToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportArtisanToken\", \"reportProductReportId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));",
+                  "if(pm.response.code===403){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Admin ẩn sản phẩm theo report",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportProductReportId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportProductReportId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"action\":\"HIDE\",\"version\":0,\"note\":\"Kết quả kiểm thử Postman\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Quyết định và version\",()=>{pm.expect(pm.response.json().status).to.eql(\"HIDDEN\");pm.expect(pm.response.json().version).to.eql(1);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Public không đọc sản phẩm đã ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/{{reportProductSlug}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportProductSlug\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "if(pm.response.code===404){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Buyer báo cáo lô PUBLIC demo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBatchId\", \"reportBuyerToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"BATCH\",\"targetId\":Number(pm.environment.get(\"reportBatchId\")),\"reason\":\"Kiểm thử FR-ADMIN-04\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code===201){",
+                  "pm.environment.set(\"reportBatchReportId\",pm.response.json().id);",
+                  "pm.test(\"Biên nhận không lộ nội dung/identity\",()=>pm.expect(Object.keys(pm.response.json()).sort()).to.eql([\"createdAt\",\"id\",\"status\"]));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Admin bác báo cáo, giữ nguyên lô",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/reports/{{reportBatchReportId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\", \"reportBatchReportId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"action\":\"DISMISS\",\"version\":0,\"note\":\"Kết quả kiểm thử Postman\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Quyết định và version\",()=>{pm.expect(pm.response.json().status).to.eql(\"DISMISSED\");pm.expect(pm.response.json().version).to.eql(1);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Lô vẫn công khai sau DISMISS",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{reportBatchCode}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBatchCode\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. Không báo cáo được lô PRIVATE kể cả biết ID",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\", \"reportPrivateBatchId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"BATCH\",\"targetId\":Number(pm.environment.get(\"reportPrivateBatchId\")),\"reason\":\"Kiểm thử FR-ADMIN-04\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "if(pm.response.code===404){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. Không báo cáo được sản phẩm đã ẩn",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\", \"reportHiddenProductId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"PRODUCT\",\"targetId\":Number(pm.environment.get(\"reportHiddenProductId\")),\"reason\":\"Kiểm thử FR-ADMIN-04\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "if(pm.response.code===404){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Không báo cáo được tin nháp",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{reportBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\", \"reportDraftNewsId\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"reportBody\",JSON.stringify({\"targetType\":\"NEWS\",\"targetId\":Number(pm.environment.get(\"reportDraftNewsId\")),\"reason\":\"Kiểm thử FR-ADMIN-04\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "if(pm.response.code===404){",
+                  "pm.test(\"Mã lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\"));",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "90 — Logout (chạy cuối)",
+      "description": "Chỉ logout các phiên của collection, không xóa lịch sử report hoặc khôi phục sản phẩm đã bị ẩn.",
+      "item": [
+        {
+          "name": "01. Logout Buyer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logout",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportBuyerToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));",
+                  "if(pm.response.code===204){",
+                  "pm.environment.unset(\"reportBuyerToken\");",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Logout Artisan",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logout",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportArtisanToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportArtisanToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));",
+                  "if(pm.response.code===204){",
+                  "pm.environment.unset(\"reportArtisanToken\");",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Logout Admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logout",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"reportAdminToken\"]){const v=pm.environment.get(k);if(v===undefined||v===null||String(v).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));",
+                  "if(pm.response.code===204){",
+                  "pm.environment.unset(\"reportAdminToken\");",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

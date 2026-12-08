@@ -179,3 +179,21 @@ python backend/tests/change_password.py --race
 Chọn một lệnh: --race gồm cả chuỗi tuần tự rồi thêm bốn login chạy cạnh tranh với đổi mật khẩu. Runner thử khôi phục mật khẩu gốc trong finally và thu hồi phiên; nếu thất bại phải kiểm account test, không giả định tự khôi phục chắc chắn khi mạng/database lỗi. Chạy lại login để tiếp tục các flow cũ. Thử riêng cả BUYER/ARTISAN/ADMIN và token hết hạn/Artisan bị khóa trên DB thử; test không tự tạo tài khoản, bật bypass OTP hoặc gửi email.
 
 **Kết quả phiên này:** cú pháp 151 main Java/Python AST/JSON/JS đã kiểm; Maven offline bị chặn thiếu parent4.1.2. HTTP runner, PostgreSQL transaction/rollback và race chưa chạy. Cần bổ sung test lỗi DELETE session để xác nhận rollback cả hash và phiên, hai change đồng thời bằng token cũ, và account khác không bị ảnh hưởng. Không dùng log Step1–7 thay kết quả mới.
+
+## FR-ADMIN-04 — Báo cáo vi phạm (2026-12-08)
+
+Cần backend mới và Flyway V11 trên database thử riêng; không dùng dữ liệu thật. Import hai file postman/vCraft-P2-Reports*.json. Điền reportAdminUsername/Password, reportBuyerUsername/Password; Artisan tùy chọn. Folder 00 login; 01 tạo tin và báo cáo; 02 ca lỗi/role/version; 03 HIDE, xóa tin, FK/snapshot và DISMISS; 04 tùy chọn sản phẩm/lô demo từ Full Flows; 90 logout. Không chạy 04 với ID dữ liệu thật; HIDE sản phẩm không tự khôi phục.
+
+Runner backend/tests/reports.py cần VCRAFT_REPORT_TEST_ADMIN_USERNAME, VCRAFT_REPORT_TEST_ADMIN_PASSWORD, VCRAFT_REPORT_TEST_BUYER_USERNAME, VCRAFT_REPORT_TEST_BUYER_PASSWORD; optional VCRAFT_REPORT_TEST_BASE_URL (http://localhost:8080). Chọn lệnh phù hợp:
+
+```bash
+python backend/tests/reports.py
+python backend/tests/reports.py --race
+python backend/tests/reports.py --race --quota
+```
+
+Runner tạo/xóa tin demo, giữ lịch sử report/quota và logout phiên của mình; không gửi mail hay tạo account. --race thử HIDE/DISMISS cùng report/version, kỳ vọng một 200/một 409 và public visibility khớp quyết định. --quota tạo thêm tin để thử 429 khách; tiêu quota và không chạy lặp trên cùng IP đã hết quota. Các lần chạy trước/khách chung reverse proxy cũng tính vào quota, có thể khiến flow chính 429 sớm; chờ cửa sổ một giờ hoặc dùng DB thử mới, không sửa production để bypass.
+
+SQL backend/tests/sql/reports_constraints.sql chạy với psql ON_ERROR_STOP trên PostgreSQL riêng đã V11/Admin seed; mọi fixture trong BEGIN/ROLLBACK. Kiểm partial UNIQUE, ID/FK/field/state CHECK, xóa target giữ report, và DISMISS lịch sử. Script dùng sequence có thể để lại khoảng trống ID sau rollback; không chạy vào DB thật.
+
+**Đã chạy phiên này:** parse160 main Java, Python AST/help, JSON/JS/migration hash. **Chưa chạy:** full build (thiếu parent4.1.2), PostgreSQL/Flyway/SQL/HTTP/race/quota. Cần kiểm thêm thực tế HIDE PRODUCT/BATCH/media/cache, reportPRIVATE/hidden/draft404, role/sai chủ, Admin resolution rollback khi SQL cuối lỗi, nhiều instance/rate limit song song, client thao tác version cũ. Không dùng script hoặc controller hiện diện làm bằng chứng backend đã đạt.

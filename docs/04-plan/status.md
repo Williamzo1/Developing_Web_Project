@@ -97,7 +97,7 @@ Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và ch�
 | QUOTE | Bước 6 đã bổ sung, chờ test | Giữ state machine/khóa/version/privacy/deadline; gate email bước1; thêm ảnh tham khảo được bảo vệ và unread badge theo xưởng. V10/HTTP/DB/accept đồng thời chưa kiểm chứng. |
 | MAP | Backend bước 3 đã cập nhật, chờ test | Ghim/detail/ghi tọa độ; lọc openNow/acceptsVisitors, lịch tuần/ngoại lệ; chưa kiểm tích hợp frontend. |
 | NEWS | Bước 7 đã bổ sung, chờ test | Nháp/đăng/sửa/ẩn/hiện/rút xuất bản, chi tiết quản trị và validation sự kiện; DELETE vật lý giữ riêng; chưa HTTP/DB/media. |
-| HOME / ADMIN | Bước 7 đã bổ sung, chờ test | Featured được kiểm/đọc lại, Home có bìa tin và thống kê snapshot; luồng quản trị cũ giữ nguyên. Reports P2 còn thiếu; Admin không xem giao dịch. |
+| HOME / ADMIN | Bước 7 đã bổ sung, chờ test | Featured được kiểm/đọc lại, Home có bìa tin và thống kê snapshot; luồng quản trị cũ giữ nguyên. Reports P2 đã bổ sung source/V11 ngày 2026-12-08, chờ test; Admin không xem giao dịch. |
 | MEDIA | Bước 2 đã triển khai, chờ test | JPEG/PNG resize, quyền byte ảnh/HEAD/legacy, token scoped/revoke, chống mixed scope, queue dọn tệp; V8 chưa chạy. WebP ngoài phạm vi BTL đã chốt. |
 | DB / OPS | Một phần kiểm chứng | Nền V1–V6 có 21 bảng/29 FK; V7 thêm OTP/IP, V8 media lifecycle, V9 lịch chi tiết, V10 RFQ media/read; chưa chạy Flyway trong các phiên bước 3–5. CI/Compose/backup có; chưa kiểm vận hành, Compose chưa truyền SMTP env. |
 
@@ -114,7 +114,7 @@ Các mục sau giữ nguyên thông tin frontend/tích hợp của bản trướ
 | BATCH | 🟡 | API lô, mốc, QR, quyền chủ sở hữu, liên kết riêng/thu hồi | Landing page và giao diện M2 |
 | MAP | 🟡 | API ghim, tọa độ và openNow | Bản đồ frontend |
 | NEWS | 🟡 | API tin công khai và CRUD admin, ảnh bìa | Giao diện M3 |
-| ADMIN | 🟡 | Cấp/duyệt/khóa hộ, thống kê thật, tag, hậu kiểm, nổi bật | Giao diện, báo cáo vi phạm |
+| ADMIN | 🟡 | Cấp/duyệt/khóa hộ, thống kê thật, tag, hậu kiểm, nổi bật; backend report V11 đã viết | Giao diện; kiểm chứng build/HTTP/DB/transaction report |
 | MEDIA | 🟡 | Upload nhiều ảnh, kiểm MIME/dung lượng, resize và phục vụ ảnh, kiểm chủ ảnh | UI upload, WebP cần codec JVM |
 
 ## Nợ kỹ thuật đã biết
@@ -153,3 +153,11 @@ Các mục sau giữ nguyên thông tin frontend/tích hợp của bản trướ
 Kiểm trong phiên: parse cú pháp 151 main Java sources bằng JDK 21 với ngôn ngữ source 17; Python AST và JSON/JS Postman. Maven offline package bị chặn do thiếu parent POM Spring Boot 4.1.2; không phải lỗi biên dịch Java đã xác định. Chưa full type-check/build, DB/HTTP/concurrency. Postman có 22 request chuẩn bị, chưa chạy. Không dùng số request làm kết quả test đạt.
 
 FR-ADMIN-04 reports vẫn chưa triển khai; đây là mục chức năng tiếp theo trước kiểm thử tổng thể theo chỉ đạo chức năng trước. Các kết quả/checkpoint lịch sử phía trên không phải trạng thái hoặc kết quả chạy mới.
+
+## P2 — Báo cáo vi phạm FR-ADMIN-04 (2026-12-08)
+
+**Đã triển khai source/V11, chưa nghiệm thu chạy.** Guest/Buyer/Artisan gửi report PRODUCT/BATCH PUBLIC/NEWS public; kiểm public eligibility, quota/trùng và receipt tối thiểu. Admin list/filter/detail, HIDE hoặc DISMISS có ghi chú/version; transaction chung với ẩn nội dung, snapshot giữ khi target xóa. Quyền xem báo cáo chỉ Admin, không cấp quyền giao dịch/private cho người gửi. Chính sách Q-41/ADR-0015 theo ủy quyền chi tiết của người dùng.
+
+Kiểm cú pháp 160 main Java; Python AST/help, JSON/JS Postman và hash migration cũ. Maven offline vẫn thiếu parent4.1.2; chưa full type-check/build hoặc PostgreSQL/Flyway V11/HTTP/race/quota/rollback. Postman 50 request, runner reports.py và SQL constraint chỉ được chuẩn bị, không phải test đã pass. Không SMTP thật/Git mutation; không có frontend mới.
+
+Cả hai P2 đổi mật khẩu và report đã có source. Mốc tiếp theo là kiểm thử tổng thể và sửa lỗi (bao gồm N+1/DB nếu có bằng chứng), sau đó CI/VPS/SMTP/backup-restore; không suy ra backend đã hoàn thiện chỉ vì đủ API hoặc số request.
