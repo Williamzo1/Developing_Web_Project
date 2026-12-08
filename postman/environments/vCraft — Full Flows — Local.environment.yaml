@@ -1,0 +1,140 @@
+name: vCraft — Full Flows — Local
+values:
+  - key: adminPassword
+    value: ''
+  - key: adminUsername
+    value: admin
+  - key: artisanPassword
+    value: ''
+  - key: artisanUsername
+    value: ''
+  - key: baseUrl
+    value: 'http://localhost:8080'
+  - key: batchMediaIds
+    value: '[]'
+  - key: buyerPassword
+    value: ''
+  - key: buyerUsername
+    value: ''
+  - key: certificateMediaIds
+    value: '[]'
+  - key: closureDate
+    value: ''
+  - key: dateTo
+    value: ''
+  - key: desiredBy
+    value: ''
+  - key: exceptionDate
+    value: ''
+  - key: legacyFilename
+    value: ''
+  - key: legacyMonth
+    value: ''
+  - key: legacyYear
+    value: ''
+  - key: mediaVariant
+    value: thumb
+  - key: milestoneMediaIds
+    value: '[]'
+  - key: newArtisanUsername
+    value: ''
+  - key: newOtherArtisanUsername
+    value: ''
+  - key: newsCoverMediaId
+    value: 'null'
+  - key: otherArtisanPassword
+    value: ''
+  - key: otherArtisanUsername
+    value: ''
+  - key: otherBuyerToken
+    value: ''
+  - key: productMediaIds
+    value: '[]'
+  - key: registerEmail
+    value: ''
+  - key: registerPhone
+    value: 0900000000
+  - key: registerUsername
+    value: ''
+  - key: rfqMediaIds
+    value: '[]'
+  - key: runId
+    value: ''
+  - key: tagIdsJson
+    value: '[]'
+  - key: testPassword
+    value: ''
+  - key: today
+    value: ''
+  - key: adminToken
+    value: ''
+  - key: categoryId
+    value: ''
+  - key: tagId
+    value: ''
+  - key: tagSlug
+    value: ''
+  - key: registeredBuyerId
+    value: ''
+  - key: otpDeliveryStatus
+    value: ''
+  - key: buyerToken
+    value: ''
+  - key: workshopId
+    value: ''
+  - key: provisionedAId
+    value: ''
+  - key: artisanToken
+    value: ''
+  - key: publicWorkshopSlug
+    value: ''
+  - key: workshopSlug
+    value: ''
+  - key: profilePayload
+    value: ''
+  - key: contactPayload
+    value: '{"email":"contact@vcraft-test.vn","phone":"0900000000"}'
+  - key: productImageId
+    value: ''
+  - key: productId
+    value: ''
+  - key: productSlug
+    value: ''
+  - key: batchId
+    value: ''
+  - key: batchPublicCode
+    value: ''
+  - key: shareUrl
+    value: ''
+  - key: shareToken
+    value: ''
+  - key: batchImageId
+    value: ''
+  - key: publicBatchId
+    value: ''
+  - key: publicBatchCode
+    value: ''
+  - key: requestId
+    value: ''
+  - key: requestVersion
+    value: ''
+  - key: quoteId
+    value: ''
+  - key: quoteVersion
+    value: ''
+  - key: openRequestId
+    value: ''
+  - key: openRequestVersion
+    value: ''
+  - key: openQuoteIdA
+    value: ''
+  - key: openQuoteVersionA
+    value: ''
+  - key: demoTagId
+    value: ''
+  - key: newsId
+    value: ''
+  - key: newsSlug
+    value: ''
+  - key: originalFeatured
+    value: ''

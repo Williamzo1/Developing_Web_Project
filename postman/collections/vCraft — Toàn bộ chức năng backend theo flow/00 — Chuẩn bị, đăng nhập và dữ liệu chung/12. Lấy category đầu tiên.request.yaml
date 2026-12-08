@@ -1,0 +1,24 @@
+$kind: http-request
+description: Lấy category đầu tiên
+url: "{{baseUrl}}/api/quote-categories"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=[];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      const data=pm.response.json();if(!data.length)throw new Error("Cần category seed");pm.environment.set("categoryId",data[0].id);
+      }
+    language: text/javascript
+order: 12000

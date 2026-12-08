@@ -1,0 +1,26 @@
+$kind: http-request
+description: Admin không đọc giao dịch Buyer
+url: "{{baseUrl}}/api/buyer/quote-requests/{{requestId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["adminToken", "requestId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 403",()=>pm.response.to.have.status(403));
+      if(pm.response.code===403){
+
+
+      }
+    language: text/javascript
+order: 5000

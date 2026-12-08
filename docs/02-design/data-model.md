@@ -180,3 +180,6 @@ Không migration mới; V1–V10 giữ nguyên. V6 news_posts.hidden phục vụ
 
 Cờ featured và kiểu boolean giữ nguyên. Giới hạn 3/6/3 và phạm vi public là rule API, không constraint DB. Không thêm bảng rank. Query xưởng lọc featured trước LIMIT3; sản phẩm/lô giới hạn 6/3 và thứ tự ID ổn định. Chưa EXPLAIN, không tự thêm index. FK tag giữ nguyên; DELETE tin vẫn xóa vật lý và gỡ links.
 
+## Bổ sung FR-AUTH-06 — Không đổi schema (2026-12-08)
+
+Đổi mật khẩu dùng `accounts.password_hash` và `account_sessions` từ V3. Không migration mới; V1–V10 và seed giữ nguyên. AuthService đổi hash BCrypt và xóa session theo account_id trong cùng transaction. `AccountRepository.lockCredentials` dùng `SELECT ... FOR UPDATE` trên accounts; login dùng `FOR UPDATE OF a`, đọc lại hash sau khi lấy khóa. Kiểm token sau khóa là câu SQL riêng để không sử dụng snapshot Actor từ filter trước khi token bị thu hồi. Không lưu mật khẩu thuần, không tạo password-reset token/OTP. Index account_sessions hiện vẫn theo expiry; chưa thêm index account_id hoặc kết luận hiệu năng khi chưa đo dữ liệu thử.

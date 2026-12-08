@@ -1,0 +1,3 @@
+$kind: collection
+description: Chỉ dùng dữ liệu demo. Hậu kiểm ẩn sản phẩm/lô, ảnh vẫntheo scope; cleanup là retryqueue tệp, attempted khôngphải sốđãxóa thànhcông.
+order: 15000

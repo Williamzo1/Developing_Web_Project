@@ -1,3 +1,4 @@
+
 # Tài liệu vCraft
 
 Bản gọn ngày 2026-12-06, dựa trên source tích lũy đến bước 7. Chỉ dọn tài liệu; không thay mã, migration, cấu hình chạy hoặc dữ liệu. Đọc theo nhu cầu, không cần đọc cả thư mục.

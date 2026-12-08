@@ -1,0 +1,26 @@
+$kind: http-request
+description: Artisan DELETE sản phẩm cũng là ẩn
+url: "{{baseUrl}}/api/artisan/products/{{otherProductId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{otherArtisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["otherArtisanToken", "otherProductId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 204",()=>pm.response.to.have.status(204));
+      if(pm.response.code===204){
+
+
+      }
+    language: text/javascript
+order: 5000

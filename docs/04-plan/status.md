@@ -1,29 +1,107 @@
-# Hiện trạng backend/database
+# Hiện trạng cài đặt
 
-Cập nhật tài liệu 2026-12-06, source đến bước7. Không phải snapshot máy nhóm/GitHub hiện tại. Đợt này chỉ dọn tài liệu, không sửa hoặc chạy lại mã.
+> Tài liệu **sống**: cập nhật trong cùng thay đổi mỗi khi một yêu cầu đổi tình trạng. Đây là nơi duy nhất ghi "đã làm đến đâu".
+>
 
-| Nhóm | Triển khai trong source | Kiểm chứng còn thiếu |
+Ký hiệu: ✅ xong (API + giao diện) · 🟡 một phần · ⬜ chưa làm.
+
+## Quyết định mới ngày 2026-11-30
+
+Tám câu hỏi đã chốt tại [ADR-0005](../decisions/0005-chot-pham-vi-backend-m2.md). Đây là thay đổi tài liệu, không nâng trạng thái tính năng. Còn cần triển khai gate và giới hạn OTP, phản hồi gửi lỗi, nhiều khung giờ/ngày và giờ ngoại lệ ngày; VPS/SMTP thật vẫn cần kiểm chứng vận hành. Giữ các kết quả kiểm tra bản vá P0 bên dưới. Không thực hiện commit/push/merge.
+
+## Chốt các Q còn lại ngày 2026-12-02
+
+ADR-0006 đã chốt chính sách kỹ thuật và phối hợp; Q-26 còn thiếu ngày bảo vệ thực tế. Không sửa mã hoặc chạy lại build/HTTP/DB/SMTP ở phiên chốt này. Bảo vệ byte ảnh private chưa được đánh dấu hoàn thành; phải kiểm mã hiện tại và triển khai trước public VPS. Kết quả kiểm thử cũ bên dưới được giữ nguyên ngày/phạm vi, không phải kết quả mới.
+
+## Bước 1 tài khoản và OTP — 2026-12-02
+
+**Đã triển khai, chờ kiểm thử tổng thể.** Buyer đăng ký/login/logout/me; phản ánh SMTP SENT/FAILED; gate email tại create/send RFQ; cooldown/quota theo account và IP; 5 lần sai/mã; verify một lần, resend vô hiệu mã cũ; salt hash; V7 và dữ liệu profile /me. Giữ kiểm xưởng approved/unlocked ở login/session, không thêm chức năng khóa Buyer ngoài yêu cầu.
+
+Kiểm tra tối thiểu: 131 Java source hiện tại biên dịch bằng compiler module, source/target 17 trên OpenJDK 21. Maven offline package bị chặn do thiếu parent POM 4.1.2 trong cache. Chưa chạy ứng dụng/Flyway/HTTP/SMTP hoặc suite nghiệp vụ. Không nâng thành “đã kiểm thử đạt”. Theo chỉ đạo mới, hoàn thiện chức năng trước, kiểm thử tổng thể sau; xem ADR-0007 và step1-auth-otp.md.
+
+## Bước 2 Media/ảnh riêng tư — 2026-12-02
+
+**Đã triển khai, chờ kiểm thử tổng thể.** Bỏ static filesystem handler; GET/HEAD canonical và legacy đều qua kiểm quyền. Landing private cấp URL ảnh đúng lô/token, thu hồi được trên request tiếp theo; cache no-store và log không ghi query/Referer. Guard dùng chung chặn mixed scope và ảnh từng public chuyển private; cleanup queue/retry Admin, endpoint Admin đọc lô để kiểm duyệt. Nginx là thay đổi tích hợp backend, không sửa component frontend.
+
+V8 đã viết, chưa áp PostgreSQL. Biên dịch 135 main Java sources bằng source/target 17 trên runtime 21. Chưa chạy HTTP/DB/Nginx/concurrency/storage integration hoặc suite tổng thể. Không tuyên bố ảnh đã cache/tải trước đây bị thu hồi. Các kết quả lịch sử bên dưới giữ nguyên ngày/phạm vi.
+
+## Bước 3 Hồ sơ và lịch xưởng — 2026-12-03
+
+**Đã triển khai, chờ kiểm thử tổng thể.** Lịch tuần nhiều khung, ngoại lệ ngày OPEN/CLOSED và danh sách/xóa ngoại lệ; ngày nghỉ cũ trả ID. openNow gồm cờ nhận khách/trạng thái duyệt/khóa, theo giờ Việt Nam, [mở,đóng), không lịch=false. Map có filter openNow/acceptsVisitors; list/map/home lấy trạng thái theo nhóm. Summary xưởng trong lô dùng cùng quy tắc. Detail hồ sơ thêm trạng thái duyệt/khóa/ID bìa thật, Admin đọc hồ sơ xét duyệt; thêm sửa chứng nhận.
+
+Base: nhánh remote feat/thang-m1-backend tại ef3ea2bd1334a345fcfb308851df2d4907992871, đối chiếu và áp đúng byte của ZIP Step2. Remote Nginx còn bản cũ nên bản vá tích lũy giữ Nginx Step2. Không sửa branch/commit/push trên remote.
+
+Maven build bị chặn DNS Maven Central và thiếu parent POM; không có bộ dependency cũ để full type-check ở phiên này. Đã kiểm cú pháp Java và biên dịch class quy tắc JDK độc lập, chưa đủ để kết luận toàn backend build được. V9/HTTP/DB/concurrency và suite tổng thể chưa chạy. Xem verification/step3-workshop-build.txt.
+
+## Bước 4 Sản phẩm và tra cứu — 2026-12-03
+
+**Đã triển khai source, chờ kiểm thử tổng thể.** /api/products/page thêm q, bộ lọc kết hợp, sort/direction có whitelist và phân trang ổn định; /api/workshops tìm tên/sort, giữ openNow Step3. Read model DTO giảm query ảnh từng item ở catalog. Sort giá chỉ dùng giá public, không suy ra giá ẩn từ thứ tự. Product detail thêm ID phân loại/tag và hidden; validate tiền, ID/tag/media limits. Công đoạn giữ ID khi sửa/đổi thứ tự, chặn xóa khi còn mốc tham chiếu. Không có V10, V1–V9 giữ nguyên.
+
+Base là exact ZIP Step3 đã bàn giao; không cập nhật source từ HEAD khác hay sửa branch người dùng. Lần này chỉ chuẩn bị lệnh git add/commit kèm gói để người dùng chạy, không tạo commit/push tự động. Maven package bị chặn parent POM cache; kiểm cú pháp Java và biên dịch helper JDK, chưa full type-check/backend build, HTTP/DB/concurrency.
+
+## Bước 5 Lô/mốc/truy xuất/QR — 2026-12-05
+
+**Đã triển khai source bổ sung, chờ kiểm thử tổng thể.** Detail lô trả partnerNote, workshopFamilyHistory, productId/priceVisible/hidden; validate ID/NUMERIC(15,2)/10 ảnh/100 mốc. Mốc có id tùy chọn để giữ PK/createdAt/ảnh khi sửa; bỏ mục mới xóa, công đoạn phải thuộc sản phẩm. Share chỉ PRIVATE chưa ẩn; sinh lại thay token, đổi visibility xóa token để không sống lại. Owner QR có attachment và chặn ẩn; no-store/no-referrer quản lý lô. List có id tie-break, lấy tên công đoạn từ dữ liệu đã tải. Không có migration mới; V1–V9 giữ nguyên.
+
+Base exact ZIP bước4 + remote lịch sử trong manifest, không đồng bộ HEAD mới hay Git của người dùng. Đã parse cú pháp148 Java sources và JSON/JS/Python, chưa resolve/type-check cả backend. Maven offline package exit1 do thiếu parentPOM4.1.2. 60 request Postman chỉ chuẩn bị, chưa chạy HTTP/DB/migration/QR decode/concurrency/media. Không tự commit/push; kèm lệnh Git cho người dùng. Xem [flow bước5](../03-engineering/step5-batch-trace-qr.md) và verification/step5-batch-build.txt. Bước tiếp theo6 báo giá theo ADR-0007.
+
+## Bước 6 RFQ/báo giá — 2026-12-05
+
+**Đã bổ sung source, chờ kiểm thử tổng thể.** Ảnh tham khảo Buyer (mediaIds/referenceImages), V10 hai bảng FK RFQ-media/read; byte ảnh theo quyền RFQ, Admin/guest/token lô không bypass. Badge count và POST read idempotent theo xưởng. QuoteMatching dùng chung visibility, approved+unlocked; sửa điều kiện phone rỗng ở send, read snapshot và no-store/no-referrer. Giữ state machine/parent lock/@Version/unique1ACCEPTED của V4, không tuyên bố viết mới hay vừa kiểm thử đạt chúng.
+
+Đã parse cú pháp149 Java sources (148 main+1 harness), Python/JSON/JS; Maven offline package bị chặn parent4.1.2, chưa full compile/type-check/HTTP/DB/V10/held-lock/concurrency/media. Collection83 request là kịch bản chưa chạy (53 chính+14 lỗi/quyền+14 ảnh+2 race). ZIP/lệnh Git tích lũy, không tự commit/push. Kế tiếp7 quản trị/tin tức/trang chủ rồi kiểm thử tổng thể. Xem step6-quote-workflow.md và verification/step6-quote-build.txt.
+
+## Bước 7 — Quản trị, tin tức và trang chủ (2026-12-05)
+
+**Đã bổ sung source, chờ kiểm thử tổng thể.** Admin news có detail/flags, hide/unhide và rút xuất bản; DELETE vật lý giữ riêng. Bổ sung validation sự kiện, lọc loại/giờ xuất bản, GET featured và kiểm lựa chọn trước reset. Sửa query xưởng nổi bật, giới hạn query sản phẩm/lô, thêm bìa tin trên Home; read snapshot/cache header và slug tag đồng nhất search. Không migration mới, V1–V10 giữ nguyên.
+
+Đã parse 151 Java sources (150 main +1 harness), JSON/JS/Python. Maven thiếu parent POM 4.1.2; chưa full compile/HTTP/DB/JPQL/media/concurrency. Có 67 request Postman chuẩn bị, chưa chạy. Không tự commit/push. Đã đi qua 7 nhóm chức năng chính ở mức source; đổi mật khẩu/báo cáo vi phạm P2 vẫn còn. Xem step7-admin-news-home.md và verification/step7-admin-build.txt.
+
+## Tóm tắt
+
+## Rà soát backend và database ngày 30/11/2026
+
+Nguồn: `vCraft-Quote-backend (4).zip`, SHA-256 `3f93ae96c5f35b180cdd653d7ceac52c8cb3034f45fc9dce0379108db35d748f`.
+Đánh giá riêng backend/database; không dùng tình trạng frontend để hạ trạng thái backend.
+“Đã triển khai” nghĩa là đã đối chiếu đủ luồng mã trong phạm vi mô tả, không có nghĩa đã chạy kiểm thử.
+Phiên này chưa chạy được Maven package do parent POM thiếu và DNS Maven Central; runtime Java thiếu javac.
+Chưa có PostgreSQL thử nghiệm, không chạy HTTP/SMTP thật. Python kiểm cú pháp 5 script đạt.
+Bản đồ FR → API → service → repository → migration → test nằm tại
+[backend-database-audit-2026-11-30.md](../03-engineering/backend-database-audit-2026-11-30.md).
+
+
+
+## Bản vá P0 giá quản lý ngày 30/11/2026
+
+Đã sửa giá sản phẩm/lô cho chủ xưởng ở list/detail/create/update; public, share token và các đối tượng public nhúng vẫn ẩn giá. Không đổi schema, field DTO, dependency, cấu hình hoặc endpoint.
+Kiểm chứng: compiler module jdk.compiler biên dịch 129 source bằng source/target 17 trên runtime 21; 37 service checks với repository doubles đạt. Cùng harness trên source ZIP (4) thất bại 12/37. Chưa chạy HTTP/DB/SMTP. Maven package offline bị chặn parent POM thiếu cache. Không tuyên bố package hay validate schema đạt.
+Xem [bản vá P0](../03-engineering/p0-owner-price.md) và [log mới](../03-engineering/verification/p0-owner-price-results.txt). Giới hạn “không có javac” ở lần rà soát trước là lịch sử: executable thiếu nhưng nay đã gọi được compiler module.
+
+## Cập nhật 2026-11-24 — THẮNG M1 Backend bước 1–10
+
+Đã ghép hoàn chỉnh repository/service/controller/DTO cho auth đăng ký + OTP, media,
+hồ sơ xưởng + lịch + chứng nhận, CRUD sản phẩm + công đoạn + tag, lô + mốc + QR + liên kết riêng,
+news, admin và home. V5/V6 đã có trong ZIP đầu vào, giữ nguyên nội dung migration.
+Mã nguồn được kiểm tra biên dịch và chạy HTTP với PostgreSQL. Xem kết quả cụ thể tại
+`../03-engineering/m1-steps-1-10.md`. Chưa tuyên bố hoàn thành giao diện hoặc xác nhận SMTP thật.
+Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và chạy build/test theo hướng dẫn.
+
+## Trạng thái backend riêng theo module
+
+| Module | Triển khai backend | Phần cần làm tiếp |
 |---|---|---|
-| Auth/OTP | Đăng ký Buyer, phiên, OTP salt/expiry/quota/delivery và verified gate | HTTP, SMTP, transaction/đồng thời; đổi mật khẩu P2 chưa có |
-| Media | Resize JPEG/PNG, quyền GET/HEAD/legacy, private token, mixed scope, cleanup | Byte quyền/cache/Nginx/storage/rollback thật |
-| Hồ sơ/lịch/map | Hồ sơ/chứng nhận, lịch nhiều khung/ngoại lệ, openNow và bộ lọc map | V9, ranh giới thời gian và tích hợp |
-| Sản phẩm | CRUD/ẩn, tag/ảnh/giá, search/filter/sort/page, giữ ID công đoạn | HTTP/DB, đổi vị trí UNIQUE và STEP_IN_USE |
-| Lô/truy xuất/QR | Lô/mốc giữ ID, note/câu chuyện, share/revoke và QR | Quyền ảnh, chuyển visibility, decode QR |
-| RFQ/báo giá | State machine/lock/version/privacy/deadline/contact; ảnh RFQ và badge/read | V10, HTTP, held-lock/accept đồng thời, byte ảnh RFQ |
-| Tin tức | CRUD, Admin detail/flags, hide/unhide/unpublish và validation sự kiện | HTTP/DB/JPQL/ảnh/timestamp |
-| Home/Admin | Duyệt/khóa, tag, stats, hậu kiểm, featured validate/read/query và bìa tin Home | HTTP/FK/giới hạn/snapshot; báo cáo vi phạm P2 chưa có |
-| DB/ops | FlywayV1–V10, CI build, Compose, backup/restore có source | Nâng cấp DB/seed/CI HTTP/SMTP/VPS/restore |
+| AUTH | Đã triển khai source bước 1 và P2 đổi mật khẩu, chờ kiểm thử | OTP/gate email/me; POST /api/me/change-password, thu hồi mọi phiên và khóa account với login. Chưa kiểm HTTP/DB/SMTP/concurrency; SMS và reset quên mật khẩu ngoài phạm vi thay đổi này. |
+| WS | Bước 3 đã triển khai trong phạm vi hồ sơ/lịch, chờ test | Đã thêm nhiều khung/ngoại lệ, GET closures/POST trả ID, sửa chứng nhận và Admin profile/status; tìm tên đã bổ sung bước 4; HTTP/DB chưa kiểm chứng. |
+| PROD | Bước 4 đã bổ sung, chờ test | CRUD/giá/tag/ảnh/công đoạn, tìm tên/lọc/sort/page public, giữ ID step và chặn xóa còn reference; HTTP/DB chưa kiểm chứng. |
+| BATCH | Bước 5 đã bổ sung, chờ test | Note/câu chuyện/ID/flags, mốc giữ ID, share/QR/thu hồi và validation; chưa kiểm HTTP/DB/QR decode/media đồng thời. Không thêm Artisan DELETE ngoài FR đã chốt. |
+| QUOTE | Bước 6 đã bổ sung, chờ test | Giữ state machine/khóa/version/privacy/deadline; gate email bước1; thêm ảnh tham khảo được bảo vệ và unread badge theo xưởng. V10/HTTP/DB/accept đồng thời chưa kiểm chứng. |
+| MAP | Backend bước 3 đã cập nhật, chờ test | Ghim/detail/ghi tọa độ; lọc openNow/acceptsVisitors, lịch tuần/ngoại lệ; chưa kiểm tích hợp frontend. |
+| NEWS | Bước 7 đã bổ sung, chờ test | Nháp/đăng/sửa/ẩn/hiện/rút xuất bản, chi tiết quản trị và validation sự kiện; DELETE vật lý giữ riêng; chưa HTTP/DB/media. |
+| HOME / ADMIN | Bước 7 đã bổ sung, chờ test | Featured được kiểm/đọc lại, Home có bìa tin và thống kê snapshot; luồng quản trị cũ giữ nguyên. Reports P2 còn thiếu; Admin không xem giao dịch. |
+| MEDIA | Bước 2 đã triển khai, chờ test | JPEG/PNG resize, quyền byte ảnh/HEAD/legacy, token scoped/revoke, chống mixed scope, queue dọn tệp; V8 chưa chạy. WebP ngoài phạm vi BTL đã chốt. |
+| DB / OPS | Một phần kiểm chứng | Nền V1–V6 có 21 bảng/29 FK; V7 thêm OTP/IP, V8 media lifecycle, V9 lịch chi tiết, V10 RFQ media/read; chưa chạy Flyway trong các phiên bước 3–5. CI/Compose/backup có; chưa kiểm vận hành, Compose chưa truyền SMTP env. |
 
-## Việc chưa triển khai
-
-- FR-AUTH-06: đổi mật khẩu của chính mình.
-- FR-ADMIN-04: người dùng báo cáo vi phạm và Admin xử lý. Admin hide hiện có không thay luồng báo cáo.
-
-Đã đi qua7 nhóm chức năng chính ở mức source, không phải7/7 nghiệm thu hoặc100% dự án. Nguồn chứng cứ tại [verification](../03-engineering/verification.md), thứ tự tiếp theo tại [roadmap](roadmap.md), flow ở [backend-guide](../03-engineering/backend-guide.md).
-
-## Frontend và tích hợp — ghi chú giữ lại từ tài liệu cũ
-
-Bảng dưới được giữ nguyên để không làm mất thông tin ngoài phạm vi backend. Đây là snapshot trước các bản vá mới, **chưa rà soát lại frontend**; các mô tả backend “còn thiếu” trong bảng này không thay bảng backend hiện tại phía trên. Các từ tùy chọn/WebP trong snapshot cũng không đổi phạm vi BTL đã chốt.
+Các mục sau giữ nguyên thông tin frontend/tích hợp của bản trước; không dùng bảng này để kết luận backend chưa có API.
 
 ## Theo module và phụ thuộc giao diện
 
@@ -39,3 +117,39 @@ Bảng dưới được giữ nguyên để không làm mất thông tin ngoài 
 | ADMIN | 🟡 | Cấp/duyệt/khóa hộ, thống kê thật, tag, hậu kiểm, nổi bật | Giao diện, báo cáo vi phạm |
 | MEDIA | 🟡 | Upload nhiều ảnh, kiểm MIME/dung lượng, resize và phục vụ ảnh, kiểm chủ ảnh | UI upload, WebP cần codec JVM |
 
+## Nợ kỹ thuật đã biết
+
+| # | Vấn đề | Mức |
+|---|---|---|
+| 1 | Đã sửa: cấu hình chung không chứa mật khẩu, local bật tường minh | Xong M1 backend |
+| 2 | Đã sửa: ApiErrorResponse chung cho MVC và Security | Xong M1 backend |
+| 3 | Đã thêm Bean Validation tại DTO/service, constraint UTF-8 cho BCrypt | Xong M1 backend |
+| 4 | Đã có `/api/products/page`; API cũ giữ mảng. URL chi tiết còn id số | Một phần |
+| 5 | Frontend dồn trong một file `main.jsx`; chưa có `@vitejs/plugin-react`, chưa có client API/phiên đăng nhập | Trước khi 3 người cùng làm frontend |
+| 6 | Truy cập dữ liệu lẫn JPA và JDBC | Chấp nhận; mã mới theo `architecture.md` |
+| 7 | Đã có CI build backend/frontend; chưa chạy HTTP suite trong CI, chưa có JUnit source | P1 |
+| 8 | Đã cấu hình CORS trong SecurityFilterChain | M1 bước 9 |
+| 9 | Đã có restart, media volume, cache Nginx và script backup/restore; chưa kiểm chứng deploy/restore trong phiên | Một phần |
+| 10 | README đã viết lại theo M1 backend, chạy local IntelliJ/React | Xong |
+
+## Nhật ký thay đổi lớn
+
+| Ngày | Thay đổi |
+|---|---|
+| 2026-11-10 | Dựng hệ thống tài liệu `docs/`, `AGENTS.md`, `CLAUDE.md`. Chưa đổi mã. |
+| 2026-11-10 | Họp nhóm lần 1: chốt 18 câu hỏi mở (Q-01..12, 14, 15, 30..33, trừ Q-29 cần làm rõ). Thay đổi đáng chú ý: khớp yêu cầu mở theo **tag**; Buyer đăng ký có xác thực email + SĐT; **bắt buộc triển khai Internet** với dữ liệu như người dùng thật; hộ chọn công khai/ẩn giá; Buyer chỉ định một hộ. Phát sinh Q-37, Q-38, Q-39. Bảng "sẵn sàng cài đặt" ở `roadmap.md`. |
+| 2026-11-10 | Chốt Q-18 (CSS thuần + CSS Modules) và Q-19 (hook tự viết + client API chung) — ADR-0003. Phần giao diện không còn bị chặn. |
+
+| 2026-11-12 | Hoàn thành phần backend foundation của M1: lỗi JSON chung, Bean Validation, phân trang danh mục thật, quyền Buyer và cấu hình local. Không thay migration. MEDIA và phần frontend foundation chưa hoàn thành. |
+
+| 2026-11-24 | Hoàn thiện THẮNG M1 Backend đến bước 10, bổ sung kiểm thử HTTP và tài liệu hợp đồng API. |
+
+| 2026-11-30 | Rà soát ZIP (4), sửa trạng thái backend/database theo mã; không sửa source hoặc lấy log cũ làm test mới. |
+
+## P2 — Đổi mật khẩu FR-AUTH-06 (2026-12-08)
+
+**Đã triển khai source, chưa nghiệm thu chạy.** Thêm POST /api/me/change-password cho tài khoản hiện tại của cả ba vai trò, kiểm mật khẩu cũ/validation UTF-8/trùng cũ, BCrypt và thu hồi mọi session trong một transaction. Login lấy cùng khóa account khi kiểm hash và tạo phiên; đổi mật khẩu đọc lại session sau khóa để chặn token đã bị request khác thu hồi. Không thay schema/config/seed/SMTP hoặc tự commit/push.
+
+Kiểm trong phiên: parse cú pháp 151 main Java sources bằng JDK 21 với ngôn ngữ source 17; Python AST và JSON/JS Postman. Maven offline package bị chặn do thiếu parent POM Spring Boot 4.1.2; không phải lỗi biên dịch Java đã xác định. Chưa full type-check/build, DB/HTTP/concurrency. Postman có 22 request chuẩn bị, chưa chạy. Không dùng số request làm kết quả test đạt.
+
+FR-ADMIN-04 reports vẫn chưa triển khai; đây là mục chức năng tiếp theo trước kiểm thử tổng thể theo chỉ đạo chức năng trước. Các kết quả/checkpoint lịch sử phía trên không phải trạng thái hoặc kết quả chạy mới.

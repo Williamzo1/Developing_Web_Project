@@ -36,15 +36,41 @@ public class AuthService {
     }
 
     public LoginResponse login(@NotNull @Valid LoginRequest input) {
-        var credentials = accounts.findActiveCredentials(input.username());
-        String expected = credentials.map(AccountRepository.Credentials::passwordHash).orElse(dummyHash);
-        if (!passwords.matches(input.password(), expected) || credentials.isEmpty()) {
-            throw new ResponseStatusException(UNAUTHORIZED, "Thông tin đăng nhập không hợp lệ");
-        }
-        var account = credentials.get();
-        String token = UUID.randomUUID().toString() + UUID.randomUUID();
-        accounts.createSession(account.id(), BearerTokens.hash(token));
-        return new LoginResponse(token, account.role());
+        // Kiểm hash và tạo session trong cùng khóa với đổi mật khẩu.
+        // Nếu login xong trước thì session bị thu hồi; nếu chạy sau thì phải dùng mật khẩu mới.
+        return tx.execute(status -> {
+            var credentials = accounts.lockActiveCredentials(input.username());
+            String expected = credentials.map(AccountRepository.Credentials::passwordHash).orElse(dummyHash);
+            if (!passwords.matches(input.password(), expected) || credentials.isEmpty()) {
+                throw new ResponseStatusException(UNAUTHORIZED, "Thông tin đăng nhập không hợp lệ");
+            }
+            var account = credentials.get();
+            String token = UUID.randomUUID().toString() + UUID.randomUUID();
+            accounts.createSession(account.id(), BearerTokens.hash(token));
+            return new LoginResponse(token, account.role());
+        });
+    }
+
+    public void changePassword(Actor actor, String authorization,
+                               @NotNull @Valid ChangePasswordRequest input) {
+        String tokenHash = BearerTokens.extract(authorization).map(BearerTokens::hash)
+                .orElseThrow(() -> new ApiException(UNAUTHORIZED, "UNAUTHENTICATED", "Vui lòng đăng nhập."));
+        tx.executeWithoutResult(status -> {
+            var credentials = accounts.lockCredentials(actor.id()).orElseThrow(() -> new ApiException(
+                    UNAUTHORIZED, "UNAUTHENTICATED", "Phiên đăng nhập không còn hợp lệ."));
+            // Filter có thể đã đọc token trước khi một request khác thu hồi nó.
+            // Đọc lại sau khóa account để không dùng Actor cũ làm bằng chứng phiên còn hiệu lực.
+            var currentActor = accounts.findActiveSession(tokenHash).orElseThrow(() -> new ApiException(
+                    UNAUTHORIZED, "UNAUTHENTICATED", "Phiên đăng nhập không còn hợp lệ."));
+            if (currentActor.id() != actor.id()) throw new ApiException(
+                    UNAUTHORIZED, "UNAUTHENTICATED", "Phiên đăng nhập không còn hợp lệ.");
+            if (!passwords.matches(input.currentPassword(), credentials.passwordHash())) throw new ApiException(
+                    BAD_REQUEST, "CURRENT_PASSWORD_INVALID", "Mật khẩu hiện tại không đúng.");
+            if (passwords.matches(input.newPassword(), credentials.passwordHash())) throw new ApiException(
+                    BAD_REQUEST, "PASSWORD_UNCHANGED", "Mật khẩu mới phải khác mật khẩu hiện tại.");
+            accounts.updatePassword(actor.id(), passwords.encode(input.newPassword()));
+            accounts.revokeAllSessions(actor.id());
+        });
     }
 
     public void logout(String authorization) {

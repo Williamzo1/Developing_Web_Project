@@ -25,6 +25,14 @@ class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void logout(@RequestHeader("Authorization") String authorization) { auth.logout(authorization); }
 
+    @PostMapping("/me/change-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changePassword(@AuthenticationPrincipal Actor actor,
+                        @RequestHeader("Authorization") String authorization,
+                        @Valid @RequestBody ChangePasswordRequest input) {
+        auth.changePassword(actor, authorization, input);
+    }
+
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     RegisterResponse register(@Valid @RequestBody RegisterRequest input, HttpServletRequest request) {

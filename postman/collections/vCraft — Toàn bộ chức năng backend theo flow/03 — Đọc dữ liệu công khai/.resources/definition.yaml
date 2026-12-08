@@ -1,0 +1,3 @@
+$kind: collection
+description: Có thể chạy GET list không đăng nhập. Publicdetail cần slug/ID đã có; sau khi tạo dữ liệu cácfolder sau có thể quay lại đây.
+order: 4000

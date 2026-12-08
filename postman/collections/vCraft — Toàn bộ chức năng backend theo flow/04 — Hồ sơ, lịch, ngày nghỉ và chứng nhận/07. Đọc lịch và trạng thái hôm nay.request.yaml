@@ -1,0 +1,29 @@
+$kind: http-request
+description: Đọc lịch và trạng thái hôm nay
+url: "{{baseUrl}}/api/artisan/workshop/schedule?from={{today}}&to={{dateTo}}"
+method: GET
+queryParams:
+  from: "{{today}}"
+  to: "{{dateTo}}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "dateTo", "today"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      pm.environment.set("today",pm.response.json().today);
+      }
+    language: text/javascript
+order: 7000

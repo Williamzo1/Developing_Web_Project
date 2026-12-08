@@ -1,0 +1,4 @@
+$kind: collection
+name: "08 — RFQ chỉ định: nháp → giao hàng"
+description: Buyer phải verified. Cần product/steps đã tạo. Version được lưu sau response, không gán cố định. Sau thay đổi quote, GET request lại trước thao tác cần requestVersion.
+order: 9000

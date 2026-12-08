@@ -2,7 +2,7 @@
 
 Cập nhật 2026-11-24: đã triển khai phạm vi THẮNG — M1 Backend, bước 1–10 trong `vcraft-action-plan.md`.
 Controller và DTO trong `backend/src/main/java/vn/vcraft/backend/` là hợp đồng chi tiết của từng trường.
-Luồng báo giá hiện có giữ nguyên, xem `../03-engineering/backend-guide.md`.
+Luồng báo giá hiện có giữ nguyên, xem `../03-engineering/quote-backend.md`.
 
 ## Quy ước
 
@@ -285,7 +285,7 @@ Bước 4: đổi thứ tự công đoạn qua hai pha trong cùng transaction: 
 
 ## Bước 5 — Lô, mốc và truy xuất (2026-12-05)
 
-Hiện trạng source, chưa xác nhận HTTP/DB. Các route đã có được giữ, không thêm route mới. Chi tiết flow và payload: [Hướng dẫn backend](../03-engineering/backend-guide.md).
+Hiện trạng source, chưa xác nhận HTTP/DB. Các route đã có được giữ, không thêm route mới. Chi tiết flow và payload: [step5-batch-trace-qr](../03-engineering/step5-batch-trace-qr.md).
 
 | API | Quyền | Hợp đồng thực tế bổ sung |
 |---|---|---|
@@ -304,7 +304,7 @@ Giá DTO NUMERIC(15,2), tối đa10 media; quantity nếu có>=1. Mã nội bộ
 
 ## Bước 6 — RFQ ảnh tham khảo và badge (2026-12-05)
 
-Source bổ sung, chưa HTTP/DB; bắt buộc Flyway V10. Flow/payload/version và giới hạn đầy đủ tại [Hướng dẫn backend](../03-engineering/backend-guide.md).
+Source bổ sung, chưa HTTP/DB; bắt buộc Flyway V10. Flow/payload/version và giới hạn đầy đủ tại [step6-quote-workflow](../03-engineering/step6-quote-workflow.md).
 
 | API | Quyền | Bổ sung |
 |---|---|---|
@@ -319,7 +319,7 @@ Hợp đồng quote cũ giữ nguyên: accept dùng quoteVersion; send/cancel/st
 
 ## Bước 7 — Quản trị, tin tức và trang chủ (2026-12-05)
 
-Source đã viết, chưa HTTP/DB. Flow chi tiết: [Hướng dẫn backend](../03-engineering/backend-guide.md).
+Source đã viết, chưa HTTP/DB. Flow chi tiết: [step7-admin-news-home](../03-engineering/step7-admin-news-home.md).
 
 | API | Quyền | Hợp đồng |
 |---|---|---|
@@ -332,5 +332,19 @@ Source đã viết, chưa HTTP/DB. Flow chi tiết: [Hướng dẫn backend](../
 | PUT /api/admin/featured | Admin | 204 thay cả ba nhóm; tối đa 3/6/3, ID dương/không trùng/nội dung công khai; sai 400 giữ cấu hình cũ |
 | GET /api/home | Public | Tối đa 3 xưởng/6 sản phẩm/3 lô/5 tin; tin có bìa, body null; lọc đúng phạm vi public |
 
-EVENT cần eventStart và địa điểm không rỗng; end nếu có không trước start. Slug tag đồng nhất bộ lọc sản phẩm. Giữ route stats/duyệt/khóa/tag/ẩn sản phẩm và lô. Chưa thêm reports/changepassword P2 hoặc quyền Admin xem giao dịch.
+EVENT cần eventStart và địa điểm không rỗng; end nếu có không trước start. Slug tag đồng nhất bộ lọc sản phẩm. Giữ route stats/duyệt/khóa/tag/ẩn sản phẩm và lô. Tại checkpoint bước 7 chưa thêm reports/changepassword P2 hoặc quyền Admin xem giao dịch. Đổi mật khẩu được bổ sung tại mục FR-AUTH-06 cuối file; reports vẫn chưa triển khai.
 
+## FR-AUTH-06 — Đổi mật khẩu của chính mình (2026-12-08)
+
+`POST /api/me/change-password`, Bearer token bắt buộc, cho BUYER/ARTISAN/ADMIN đang có phiên hợp lệ. Guest trả 401. Không nhận accountId/username để chọn tài khoản; chỉ dùng Actor của phiên.
+
+```json
+{"currentPassword":"<mật khẩu hiện tại>","newPassword":"<mật khẩu mới>"}
+```
+
+- DTO `ChangePasswordRequest`: cả hai trường không rỗng, <=72 byte UTF-8; newPassword tối thiểu 8 ký tự. Không trim mật khẩu. Không thêm confirmPassword; frontend xác nhận nhập lại trước khi gửi.
+- Thành công: 204, không body/token mới. Mọi session của account, gồm phiên đang gửi, bị thu hồi; đăng nhập lại bằng mật khẩu mới. Các account khác không bị sửa/thu hồi.
+- 400 `CURRENT_PASSWORD_INVALID`: sai mật khẩu hiện tại; 400 `PASSWORD_UNCHANGED`: mật khẩu mới trùng cũ; 400 `VALIDATION_FAILED`: vi phạm DTO; JSON sai 400 `INVALID_INPUT` theo error handler chung. Các nhánh này không thay hash hoặc thu hồi session.
+- Token thiếu/hết hạn/đã thu hồi trả 401; Artisan chưa duyệt/bị khóa vẫn theo policy login/session hiện có.
+- Login khóa account, đối chiếu hash và tạo session trong một TransactionTemplate. Đổi mật khẩu khóa cùng account, đọc lại hiệu lực token sau khóa bằng câu SQL riêng, cập nhật BCrypt và DELETE toàn bộ session trong cùng transaction. Hai lần đổi đồng thời bằng token cũ chỉ một lần có thể thành công; lần sau phải đọc lại session.
+- Không phải chức năng quên/reset mật khẩu, không gửi OTP/email. Schema V1–V10 không đổi. Chính sách ADR-0014; Postman riêng `vCraft-P2-Change-Password*`; HTTP/concurrency chưa chạy trong phiên này.

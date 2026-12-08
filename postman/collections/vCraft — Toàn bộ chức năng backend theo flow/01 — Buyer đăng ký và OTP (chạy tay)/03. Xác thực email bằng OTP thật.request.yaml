@@ -1,0 +1,34 @@
+$kind: http-request
+description: Nhập otp6chữ số trước Send, không dùng111111 làm giả định. API thành công không có JSON body.
+url: "{{baseUrl}}/api/register/verify-email"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{registerUsername}}",
+      "otp": "{{otp}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["otp", "registerUsername"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+      const code=String(pm.variables.get("otp")).trim();if(!/^\d{6}$/.test(code))throw new Error("otp phải là chuỗi đúng 6 chữ số từ email mới nhất.");pm.variables.set("otp",code);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      pm.environment.unset("otp");
+      }
+    language: text/javascript
+order: 3000

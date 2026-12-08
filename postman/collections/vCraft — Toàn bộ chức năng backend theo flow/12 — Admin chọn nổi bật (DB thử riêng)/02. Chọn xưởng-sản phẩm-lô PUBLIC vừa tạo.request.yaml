@@ -1,0 +1,43 @@
+$kind: http-request
+name: 02. Chọn xưởng/sản phẩm/lô PUBLIC vừa tạo
+description: Chọn xưởng/sản phẩm/lô PUBLIC vừa tạo
+url: "{{baseUrl}}/api/admin/featured"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "workshopIds": [
+        {{workshopId}}
+      ],
+      "productIds": [
+        {{productId}}
+      ],
+      "batchIds": [
+        {{publicBatchId}}
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["adminToken", "productId", "publicBatchId", "workshopId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 204",()=>pm.response.to.have.status(204));
+      if(pm.response.code===204){
+
+
+      }
+    language: text/javascript
+order: 2000
