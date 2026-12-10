@@ -2,25 +2,29 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--s2);
   min-height: var(--control);
   padding: var(--s2) var(--s6);
-  border: 0;
-  background: transparent url(/design/39b40.svg) center / 100% 100% no-repeat;
+  border: 1.5px solid var(--navy);
+  border-radius: var(--radius-m);
+  background: var(--navy);
   color: var(--inverse);
-  font: 500 var(--label) / 1.5 var(--font-body);
+  font: 600 var(--label) / 1.4 var(--font-body);
   text-decoration: none;
   text-align: center;
   cursor: pointer;
-  transition:
-    filter 0.2s,
-    transform 0.2s;
+  transition: transform 0.35s var(--ease);
 }
 .brown {
-  background-image: url(/design/b668c.svg);
+  background: transparent;
+  border-color: var(--ink);
+  color: var(--ink);
 }
 .button:hover:not(:disabled) {
-  filter: brightness(1.2);
   transform: translateY(-2px);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--inverse);
 }
 .button:disabled {
   opacity: 0.5;
@@ -31,7 +35,8 @@
 }
 .notice {
   padding: var(--s8);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-m);
   background: var(--surface);
   margin-block: var(--s6);
   max-width: 100%;
@@ -44,16 +49,18 @@
   margin-top: var(--s4);
 }
 .success {
-  padding: var(--s4);
-  border: 1px solid var(--border);
-  background: var(--soft);
+  padding: var(--s4) var(--s5);
+  border-radius: var(--radius-s);
+  border-left: 6px solid var(--moss);
+  background: var(--surface);
   margin-block: var(--s4);
 }
 .skeleton {
   height: var(--s4);
   width: 65%;
+  border-radius: var(--radius-s);
   background: var(--soft);
-  animation: pulse 1.5s ease infinite;
+  animation: pulse 1.6s var(--ease) infinite;
   margin-bottom: var(--s4);
 }
 @keyframes pulse {
@@ -69,7 +76,7 @@
 }
 .field label {
   font-size: var(--label);
-  font-weight: 500;
+  font-weight: 600;
 }
 .field small {
   color: var(--muted);
@@ -97,6 +104,8 @@
   aspect-ratio: 4/3;
   object-fit: cover;
   display: block;
+  border-radius: var(--radius-m);
+  background: var(--soft);
 }
 .placeholder {
   display: flex;
@@ -104,23 +113,34 @@
   align-items: center;
   justify-content: center;
   aspect-ratio: 4/3;
-  background: var(--soft);
-  color: var(--muted);
+  border-radius: var(--radius-m);
+  /* Vân bàn xoay: vòng đồng tâm như vết tay trên phôi gốm. */
+  background:
+    repeating-radial-gradient(
+      circle at 50% 115%,
+      transparent 0 13px,
+      rgb(176 139 110 / 0.45) 13px 15px
+    ),
+    var(--oat);
+  color: var(--ink);
 }
 .placeholder span {
   font: 500 var(--h2) / 1.2 var(--font-heading);
+  color: var(--ink);
 }
 .placeholder small {
   font-size: var(--small);
 }
 .dialog {
-  border: 1px solid var(--border);
+  border: 0;
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
   padding: var(--s8);
   width: min(960px, calc(100vw - var(--s8)));
   max-height: 90dvh;
   overflow: auto;
-  background: var(--paper) url(/design/1722b.png) repeat;
-  background-size: 100px;
+  overscroll-behavior: contain;
+  background: var(--paper);
   color: var(--text);
 }
 .dialog::backdrop {
@@ -138,14 +158,24 @@
   margin: 0;
 }
 .dialogHeader button {
-  font: inherit;
-  font-size: var(--h2);
-  border: 0;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
   background: transparent;
-  color: var(--accent);
+  color: var(--ink);
   width: var(--control);
   height: var(--control);
   cursor: pointer;
+}
+.dialogHeader button svg {
+  width: 20px;
+  height: 20px;
+}
+.dialogHeader button:hover {
+  background: var(--ink);
+  color: var(--inverse);
 }
 .dialog .photo {
   max-height: 65dvh;
@@ -174,19 +204,25 @@
 }
 .thumbnails button {
   padding: var(--s1);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-s);
   background: transparent;
   width: var(--s20);
   flex-shrink: 0;
   cursor: pointer;
+}
+.thumbnails button:hover {
+  border-color: var(--accent);
 }
 .thumbnails button[aria-pressed="true"] {
   border: 2px solid var(--accent);
 }
 .thumbnails .photo {
   aspect-ratio: 1;
+  border-radius: var(--radius-s);
 }
 .pagination {
+  font-variant-numeric: tabular-nums;
   display: flex;
   gap: var(--s6);
   flex-wrap: wrap;

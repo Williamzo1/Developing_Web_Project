@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Link,
   NavLink,
@@ -59,19 +59,85 @@ function useUnreadBadge(enabled) {
   }, [enabled, location.pathname, tick]);
   return count;
 }
+// Cảnh báo trước khi rời trang khi một biểu mẫu trong khu vực tài khoản còn
+// thay đổi chưa lưu. Biểu mẫu "bẩn" khi người dùng nhập/đổi giá trị, sạch lại
+// khi gửi hoặc khi đổi trang. Không dùng useBlocker vì app chạy BrowserRouter.
+const LEAVE_MESSAGE = "Bạn có thay đổi chưa lưu. Rời trang và bỏ các thay đổi?";
+function useUnsavedGuard(ref) {
+  const location = useLocation();
+  const forms = useRef(new Set());
+  useEffect(() => {
+    forms.current.clear();
+  }, [location.pathname]);
+  useEffect(() => {
+    const root = ref.current;
+    // Form trong hộp thoại có thể bị đóng mà không gửi: chỉ tính form còn trong DOM.
+    const isDirty = () => {
+      for (const form of forms.current)
+        if (!form.isConnected) forms.current.delete(form);
+      return forms.current.size > 0;
+    };
+    const mark = (e) => {
+      const form = e.target.form;
+      if (form && !form.hasAttribute("data-no-guard")) forms.current.add(form);
+    };
+    const clear = (e) => forms.current.delete(e.target);
+    const beforeUnload = (e) => {
+      if (!isDirty()) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const click = (e) => {
+      const link = e.target.closest?.("a[href]");
+      if (
+        !link ||
+        !isDirty() ||
+        !link ||
+        link.target === "_blank" ||
+        link.hasAttribute("download") ||
+        link.getAttribute("href").startsWith("#") ||
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey
+      )
+        return;
+      if (window.confirm(LEAVE_MESSAGE)) forms.current.clear();
+      else {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    root.addEventListener("input", mark);
+    root.addEventListener("change", mark);
+    root.addEventListener("submit", clear);
+    window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", click, true);
+    return () => {
+      root.removeEventListener("input", mark);
+      root.removeEventListener("change", mark);
+      root.removeEventListener("submit", clear);
+      window.removeEventListener("beforeunload", beforeUnload);
+      document.removeEventListener("click", click, true);
+    };
+  }, [ref]);
+}
 export default function Portal() {
   const { actor, logout } = useAuth();
   const mutation = useMutation();
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
   const unread = useUnreadBadge(actor.role === "ARTISAN");
+  const mainRef = useRef();
+  useUnsavedGuard(mainRef);
   return (
     <div className={s.portal}>
       <a className="skip-link" href="#portal-main">
         Đến nội dung
       </a>
       <header className={s.header}>
-        <Link className={s.brand} to="/">
+        <Link className={s.brand} to="/" translate="no">
           vCraft
         </Link>
         <span>Khu vực {roleNames[actor.role]}</span>
@@ -109,7 +175,12 @@ export default function Portal() {
             ))}
           </nav>
         </aside>
-        <main id="portal-main" className={s.main} tabIndex={-1}>
+        <main
+          id="portal-main"
+          ref={mainRef}
+          className={s.main}
+          tabIndex={-1}
+        >
           <Outlet />
         </main>
       </div>

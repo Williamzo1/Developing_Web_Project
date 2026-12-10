@@ -17,8 +17,15 @@
   font-size: var(--small);
   padding: var(--s2);
   min-height: 44px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  padding-inline: var(--s3);
+  border-radius: var(--radius-s);
+  background: transparent;
+  border: 1.5px solid var(--line-strong);
+}
+.controls button:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--inverse);
 }
 .upload {
   display: flex;

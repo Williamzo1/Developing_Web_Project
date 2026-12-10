@@ -1,5 +1,30 @@
 # Hiện trạng cài đặt
 
+## Thiết kế lại giao diện theo hướng Organic — 2026-12-10
+
+Thiết kế lại giao diện theo skill `frontend-design` (trong `skill/`), hướng **Organic**: chất liệu của làng gốm thay cho kiểu nền kem + Cormorant của bản Figma. Không đổi API, route hay thư viện npm.
+
+- Token trong `frontend/src/styles.css`: nền cát `#e8dcc7`, yến mạch, đất sét, đất nung, hoàng thổ, rêu, xô thơm, chữ màu mực `#2b2117`; bo góc 16–32 px; lớp hạt 2,5 %. Tên biến cũ (`--accent`, `--navy`…) giữ nguyên và trỏ sang màu mới, nên các module khác không phải đổi tên biến.
+- Font: Fraunces (tiêu đề) và Epilogue (nội dung), đều có bộ tiếng Việt, lưu cục bộ ở `public/fonts/*.woff2` (giấy phép SIL OFL). Đã xóa 4 file font Cormorant/IBM Plex và `google.css` không còn dùng.
+- Điểm nhấn: vân bàn xoay sau ảnh hero trang chủ, quay chậm dần trong 4,5 giây rồi dừng; tắt khi bật giảm chuyển động. Ô ảnh trống cũng dùng vân này.
+- Bỏ nền SVG/PNG trang trí lấy từ Figma (nút, thanh menu, nền giấy). Ký tự dùng thay icon (×, +, −, ●) đổi thành SVG hoặc CSS.
+- Nội dung: trang chủ, footer, trang đăng nhập và tiêu đề danh mục viết lại để mô tả đúng chức năng có thật; bỏ câu trích dẫn không nguồn và các câu slogan.
+- Tương phản đã tính: chữ ≥ 5,29:1, viền ô nhập 4,11:1, viền focus ≥ 5,38:1.
+
+Kiểm chứng: `npm run build` đạt, `npm test` 11/11; Playwright (Edge headless, API giả lập) ở 390 px và 1440 px đạt, gồm trang chủ, đăng nhập, danh mục, bản đồ, khu vực xưởng; không tràn ngang, không lỗi console. Chưa xem với dữ liệu thật (thẻ sản phẩm/lô/tin có ảnh) và chưa rà chữ ở trang chi tiết, câu chuyện, quản trị.
+
+## Rà soát UI/UX theo Web Interface Guidelines — 2026-12-10
+
+Rà toàn bộ `frontend/src` theo bộ quy tắc trong `skill/` (Vercel Web Interface Guidelines) và sửa các điểm chưa đạt; không đổi API, schema hay thư viện.
+
+- Biểu mẫu: gửi lỗi thì focus vào ô sai đầu tiên (`Feedback`); `Field` mặc định `autocomplete="off"` cho ô không phải xác thực, tắt kiểm chính tả/viết hoa ở tên đăng nhập, email, OTP; ô tìm kiếm dùng `type="search"`.
+- Khu vực tài khoản: cảnh báo khi rời trang (đóng tab hoặc bấm liên kết) trong lúc biểu mẫu còn thay đổi chưa lưu.
+- Bản đồ: xưởng đang chọn và bộ lọc "đang mở cửa" nằm trong URL (`?xuong=`, `?dang-mo=1`); phím +/− để thu phóng, Enter để đặt tọa độ tại tâm khi chọn vị trí xưởng.
+- Ảnh có `width/height` (chống nhảy bố cục), ảnh chính dùng `fetchpriority="high"`; preconnect tới máy chủ tile bản đồ.
+- Typography/theme: `text-wrap` cho tiêu đề và đoạn văn, số dạng bảng (`tabular-nums`) ở giá, bảng, phân trang; mô tả thẻ giới hạn 3 dòng; `color-scheme`, `theme-color` khớp nền; `touch-action: manipulation`; hộp thoại `overscroll-behavior: contain`; tên thương hiệu `translate="no"`; ngày giờ dùng `Intl.DateTimeFormat`.
+
+Kiểm chứng: `npm run build` đạt, `npm test` 11/11. Kiểm thử Playwright (Edge headless) trên bản build, API giả lập, ở 390 px và 1440 px: không tràn ngang, không lỗi console, focus tới ô lỗi khi đăng nhập sai, trạng thái bản đồ giữ được sau khi tải lại. Chưa kiểm với backend thật và chưa bấm thử cảnh báo rời trang trên từng trình soạn thảo.
+
 ## Nối giao diện với backend bước 1–7 và chạy Docker — 2026-12-10
 
 Đã merge `feat/thang-m1-backend` vào `feat/huy_fontend`, rồi bổ sung giao diện cho các chức năng backend trước đó chưa có màn hình:

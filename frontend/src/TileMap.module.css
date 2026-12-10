@@ -9,7 +9,7 @@
   overflow: hidden;
   height: 520px;
   background: var(--soft);
-  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
   touch-action: none;
   cursor: grab;
   isolation: isolate;
@@ -35,22 +35,40 @@
   top: var(--s4);
   display: flex;
   flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s1);
+  border-radius: var(--radius-m);
+  background: var(--sand);
   box-shadow: var(--shadow);
 }
 .controls button {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: var(--h3);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--ink);
+}
+.controls button:hover:not(:disabled) {
+  background: var(--oat);
+}
+.controls button:disabled {
+  opacity: 0.4;
+}
+.controls svg {
+  width: 18px;
+  height: 18px;
 }
 .attribution {
   position: absolute;
   bottom: 0;
   right: 0;
-  padding: 0 var(--s2);
+  padding: 0 var(--s3);
   font: 12px/1.8 var(--font-body);
-  background: var(--surface);
+  border-radius: var(--radius-s) 0 0 0;
+  background: var(--sand);
 }
 .pin {
   position: absolute;
@@ -63,33 +81,40 @@
   place-items: center;
 }
 .pin span {
-  width: 25px;
-  height: 25px;
-  border: 3px solid var(--inverse);
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--sand);
   border-radius: 50%;
-  background: var(--accent);
-  color: transparent;
+  background: var(--terracotta);
   box-shadow: var(--shadow);
+  transition: transform 0.3s var(--ease);
+}
+.pin:hover span {
+  transform: scale(1.15);
 }
 .pin.open span {
-  background: var(--navy);
+  background: var(--moss);
 }
 .pin.selected span {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
+/* Tâm chọn tọa độ: hai vạch mực bằng CSS, không dùng ký tự. */
 .crosshair {
   position: absolute;
   top: 50%;
   left: 50%;
+  width: 28px;
+  height: 28px;
   transform: translate(-50%, -50%);
-  font-size: 32px;
-  color: var(--accent);
   pointer-events: none;
+  background:
+    linear-gradient(var(--ink), var(--ink)) center / 2px 100% no-repeat,
+    linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat;
 }
 .sidebar {
   padding: var(--s6);
-  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
   background: var(--surface);
   align-self: start;
 }
@@ -104,8 +129,9 @@
   gap: var(--s4);
 }
 .list li {
-  border-top: 1px solid var(--border);
-  padding-top: var(--s4);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  padding: var(--s4) var(--s5);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -115,7 +141,8 @@
   background: transparent;
   border: 0;
   padding: var(--s2) 0;
-  color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
   text-align: left;
 }
 .list button[aria-pressed="true"] {
@@ -139,10 +166,10 @@
   border-radius: 50%;
 }
 .legendOpen {
-  background: var(--navy);
+  background: var(--moss);
 }
 .legendClosed {
-  background: var(--accent);
+  background: var(--terracotta);
 }
 @media (max-width: 800px) {
   .layout {

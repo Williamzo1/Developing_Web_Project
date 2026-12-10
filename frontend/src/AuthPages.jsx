@@ -15,13 +15,14 @@ function AuthFrame({ title, description, children }) {
   return (
     <section className={`shell section ${s.layout}`}>
       <div className={s.intro}>
-        <p className="eyebrow">Kết nối từ những câu chuyện</p>
         <h1>{title}</h1>
         <p className="lead muted">{description}</p>
         <img
           src="/design/846af.png"
           alt="Người thợ chăm chút cho một dáng gốm"
-          loading="lazy"
+          width={1536}
+          height={1024}
+          decoding="async"
         />
       </div>
       <div className={s.panel}>{children}</div>
@@ -65,7 +66,7 @@ export function Login() {
   return (
     <AuthFrame
       title="Chào bạn trở lại."
-      description="Tiếp tục những kết nối mua sỉ hoặc ghé vào không gian quản lý xưởng của bạn."
+      description="Đăng nhập để theo dõi yêu cầu báo giá, hoặc quản lý hồ sơ, sản phẩm và lô hàng của xưởng."
     >
       <h2>Đăng nhập</h2>
       {notice && (
@@ -166,7 +167,7 @@ export function Register() {
   const err = (name) => mutation.error?.fieldErrors?.[name];
   return (
     <AuthFrame
-      title="Bắt đầu một kết nối."
+      title="Tạo tài khoản mua sỉ."
       description="Tạo tài khoản Buyer để trao đổi nhu cầu mua sỉ, nhận và so sánh báo giá từ các xưởng."
     >
       <h2>Đăng ký người mua sỉ</h2>

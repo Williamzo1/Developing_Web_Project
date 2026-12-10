@@ -72,18 +72,34 @@ export function ApiState({ resource, empty, children }) {
     );
   return children;
 }
+// Khi gửi biểu mẫu lỗi: đưa focus tới ô đầu tiên bị đánh dấu sai trong cùng
+// biểu mẫu; nếu lỗi chung (không gắn với ô nào) thì cuộn thông báo vào tầm nhìn.
 export function Feedback({ mutation }) {
+  const ref = useRef();
+  useEffect(() => {
+    const box = ref.current;
+    if (!mutation.error || !box) return;
+    const scope = box.closest("form") || box.parentElement;
+    const invalid = scope?.querySelector('[aria-invalid="true"]');
+    if (invalid) invalid.focus();
+    else box.scrollIntoView?.({ block: "nearest" });
+  }, [mutation.error]);
   return (
-    <>
+    <div ref={ref} style={{ display: "contents" }}>
       {mutation.error && <Notice error={mutation.error} />}
       {mutation.success && (
         <div className={s.success} role="status">
           {mutation.success}
         </div>
       )}
-    </>
+    </div>
   );
 }
+// Tên đăng nhập, email, mã OTP… không cần kiểm chính tả hay viết hoa tự động.
+const literalField = (name, type, autoComplete) =>
+  type === "email" ||
+  /^(username|one-time-code|email)$/.test(autoComplete || "") ||
+  /(username|email|otp|code|slug)$/i.test(name || "");
 export function Field({
   label,
   name,
@@ -94,6 +110,13 @@ export function Field({
   ...props
 }) {
   const id = useId();
+  const literal = literalField(name, props.type, props.autoComplete);
+  props = {
+    // Ô không phải xác thực: tắt autocomplete để tránh trình quản lý mật khẩu.
+    autoComplete: "off",
+    ...(literal ? { spellCheck: false, autoCapitalize: "none" } : {}),
+    ...props,
+  };
   return (
     <div className={s.field}>
       <label htmlFor={id}>{label}</label>
@@ -194,7 +217,10 @@ export function Photo({
         src={failed ? blobUrl : src}
         className={`${s.photo} ${className}`}
         alt={alt}
+        width={800}
+        height={600}
         loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : void 0}
         decoding="async"
         onError={() => setBroken(src)}
       />
@@ -207,7 +233,7 @@ export function Photo({
       role="img"
       aria-label={alt + " — chưa có ảnh"}
     >
-      <span>vCraft</span>
+      <span translate="no">vCraft</span>
       <small>Chưa có ảnh</small>
     </div>
   );
@@ -239,8 +265,15 @@ export function Dialog({ open, onClose, title, children }) {
     >
       <div className={s.dialogHeader}>
         <h2 id={id}>{title}</h2>
-        <button onClick={onClose} aria-label="Đóng hộp thoại">
-          ×
+        <button type="button" onClick={onClose} aria-label="Đóng hộp thoại">
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path
+              d="M4 4l12 12M16 4L4 16"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
         </button>
       </div>
       {children}

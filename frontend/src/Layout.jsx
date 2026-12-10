@@ -27,7 +27,7 @@ export function Header() {
   return (
     <header className={s.header}>
       <Link to="/" className={s.logo} aria-label="vCraft — Trang chủ">
-        <span>vCraft</span>
+        <span translate="no">vCraft</span>
         <small>Làng nghề Việt</small>
       </Link>
       <div className={s.navigation}>
@@ -41,9 +41,26 @@ export function Header() {
             }}
           >
             <button type="submit" aria-label="Tìm sản phẩm">
-              <img src="/design/114c1.svg" alt="" />
+              <svg
+                viewBox="0 0 20 20"
+                width={20}
+                height={20}
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              >
+                <circle cx="8.75" cy="8.75" r="5.4" />
+                <path d="M13.3 13.3l4.2 4.2" />
+              </svg>
             </button>
             <input
+              type="search"
+              name="tim"
+              autoComplete="off"
+              enterKeyHint="search"
               aria-label="Tìm sản phẩm"
               placeholder="Tìm sản phẩm…"
               value={search}
@@ -69,7 +86,19 @@ export function Header() {
           aria-controls="primary-navigation"
           onClick={() => setMenu(!menu)}
         >
-          <img src="/design/9e551.svg" alt="" />
+          <svg
+            viewBox="0 0 24 24"
+            width={20}
+            height={20}
+            aria-hidden="true"
+            focusable="false"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          >
+            <path d="M3 7h18M3 12h18M3 17h18" />
+          </svg>
           {menu ? "Đóng" : "Danh mục"}
         </button>
         <nav
@@ -91,10 +120,10 @@ export function Footer() {
   return (
     <footer className={s.footer}>
       <div className="shell">
-        <Link to="/" className={s.footerBrand}>
+        <Link to="/" className={s.footerBrand} translate="no">
           vCraft
         </Link>
-        <p>Di sản được tiếp nối, từ những kết nối hôm nay.</p>
+        <p>Triển lãm số làng gốm Bát Tràng và kết nối mua sỉ.</p>
         <nav aria-label="Liên kết cuối trang">
           {links.map(([to, label]) => (
             <Link to={to} key={to}>
@@ -103,12 +132,9 @@ export function Footer() {
           ))}
         </nav>
         <div className={s.footerEnd}>
-          <p>
-            Triển lãm số làng nghề Bát Tràng · Kết nối mua sỉ từ những câu
-            chuyện.
-          </p>
           <small>
-            Đối tác tự thương lượng. vCraft không tiếp nhận thanh toán.
+            Người mua và xưởng tự thương lượng giá, giao hàng và thanh toán.
+            vCraft không tiếp nhận thanh toán.
           </small>
         </div>
       </div>

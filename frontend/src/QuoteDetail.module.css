@@ -5,17 +5,21 @@
   margin-bottom: var(--s8);
 }
 .progress span {
-  padding: var(--s2) var(--s3);
+  padding: var(--s2) var(--s4);
   font-size: var(--small);
-  background: var(--soft);
-  border-bottom: 3px solid var(--border);
+  font-weight: 600;
+  border-radius: var(--radius-m);
+  border: 1.5px solid var(--border);
+  color: var(--muted);
 }
 .progress .done {
-  color: var(--navy);
-  border-color: var(--navy);
+  background: var(--sage);
+  border-color: var(--sage);
+  color: var(--ink);
 }
 .progress [aria-current="step"] {
-  background: var(--navy);
+  background: var(--ink);
+  border-color: var(--ink);
   color: var(--inverse);
 }
 .spec {
@@ -25,8 +29,9 @@
   margin-bottom: var(--s8);
 }
 .contact {
-  border-top: 1px solid var(--border);
-  padding-top: var(--s6);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  padding: var(--s6);
   margin-top: var(--s6);
 }
 .compareHeading {

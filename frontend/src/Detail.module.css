@@ -7,7 +7,7 @@
   margin-bottom: var(--s8);
 }
 .breadcrumb a {
-  text-decoration: none;
+  color: var(--muted);
 }
 .hero {
   display: grid;
@@ -24,8 +24,9 @@
   color: var(--muted);
 }
 .hero dl {
-  border-top: 1px solid var(--border);
-  padding-top: var(--s5);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  padding: var(--s6);
 }
 .tags {
   display: flex;
@@ -35,9 +36,11 @@
 }
 .surface {
   background: var(--surface);
+  border-radius: var(--radius-l);
 }
 .soft {
   background: var(--soft);
+  border-radius: var(--radius-l);
 }
 .timeline {
   display: grid;
@@ -46,9 +49,20 @@
   margin-top: var(--s8);
 }
 .step {
-  border-top: 1px solid var(--accent);
+  position: relative;
+  border-top: 2px solid var(--clay);
   padding-top: var(--s6);
   height: 100%;
+}
+.step::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--terracotta);
 }
 .step h3 {
   margin-bottom: var(--s3);
@@ -74,8 +88,9 @@
   margin-top: var(--s8);
 }
 .contact {
-  border-top: 1px solid var(--border);
-  padding-top: var(--s8);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  padding: var(--s8);
 }
 .qr {
   width: 200px;
@@ -83,6 +98,8 @@
   display: block;
   margin-bottom: var(--s4);
   object-fit: contain;
+  padding: var(--s3);
+  border-radius: var(--radius-s);
   background: var(--inverse);
 }
 .article {
@@ -92,6 +109,7 @@
   margin-block: var(--s8);
   max-height: 620px;
   object-fit: cover;
+  border-radius: var(--radius-l);
 }
 .article .prose {
   margin-block: var(--s8);
@@ -147,7 +165,7 @@
   justify-content: space-between;
   gap: var(--s4);
   padding: var(--s2) 0;
-  border-bottom: 1px solid var(--soft);
+  border-bottom: 1px solid var(--oat);
 }
 .hours dd {
   margin: 0;

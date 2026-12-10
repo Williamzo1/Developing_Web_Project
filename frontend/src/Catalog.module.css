@@ -10,7 +10,7 @@
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: var(--s4);
   padding: var(--s6);
-  border-block: 1px solid var(--border);
+  border-radius: var(--radius-l);
   background: var(--surface);
 }
 .result {

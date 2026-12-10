@@ -14,34 +14,34 @@ import {
 import s from "./Catalog.module.css";
 const config = {
   products: {
-    title: "Những dáng gốm, những câu chuyện.",
-    label: "Sản phẩm thủ công",
+    title: "Sản phẩm của các xưởng",
+    label: "Sản phẩm",
     description:
       "Khám phá thiết kế và quy trình làm gốm từ các xưởng. Tìm lô cụ thể trong mục Lô mua sỉ.",
     endpoint: "/api/products/page",
     Card: ProductCard,
   },
   workshops: {
-    title: "Những người giữ nghề.",
-    label: "Khu vực nghệ nhân",
+    title: "Các xưởng gốm",
+    label: "Nghệ nhân",
     description:
-      "Ghé thăm một xưởng, gặp những người tiếp nối câu chuyện của đất và men.",
+      "Hồ sơ mỗi xưởng gồm giới thiệu, sản phẩm, lịch đón khách và chứng nhận.",
     endpoint: "/api/workshops",
     Card: WorkshopCard,
   },
   batches: {
-    title: "Tìm nguồn cung phù hợp.",
-    label: "Lô mua sỉ",
+    title: "Lô mua sỉ",
+    label: "Mua sỉ",
     description:
       "Mỗi lô có số lượng, thời điểm và hành trình riêng. Trao đổi trực tiếp với xưởng về nhu cầu của bạn.",
     endpoint: "/api/batches",
     Card: BatchCard,
   },
   news: {
-    title: "Tin từ làng nghề.",
-    label: "Nhịp sống cộng đồng",
+    title: "Tin từ làng nghề",
+    label: "Tin tức",
     description:
-      "Những thông tin mới, sự kiện và câu chuyện trong cộng đồng làng nghề.",
+      "Giá nguyên liệu, lịch cúp điện, chính sách và sự kiện trong làng nghề.",
     endpoint: "/api/news",
     Card: NewsCard,
   },
@@ -103,6 +103,9 @@ export default function Catalog({ type = "products" }) {
       <div className={s.filters}>
         <Field
           label="Tìm kiếm"
+          name="tim"
+          type="search"
+          enterKeyHint="search"
           value={term}
           placeholder={
             type === "workshops"
@@ -215,7 +218,7 @@ export default function Catalog({ type = "products" }) {
           onChange={(e) => update("sap-xep", e.target.value)}
         >
           <select>
-              <option value="">Mặc định</option>
+            <option value="">Mặc định</option>
             <option value="ten">Tên từ A đến Z</option>
           </select>
         </Field>

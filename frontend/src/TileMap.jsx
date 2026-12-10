@@ -20,6 +20,20 @@ export function unproject(x, y, zoom) {
       (180 / Math.PI) * Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))),
   };
 }
+function ZoomIcon({ plus }) {
+  return (
+    <svg
+      viewBox="0 0 18 18"
+      aria-hidden="true"
+      focusable="false"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    >
+      <path d={plus ? "M3 9h12M9 3v12" : "M3 9h12"} />
+    </svg>
+  );
+}
 export function TileMap({
   pins = [],
   selected,
@@ -102,6 +116,12 @@ export function TileMap({
           else if (e.key === "ArrowRight") move(step, 0);
           else if (e.key === "ArrowUp") move(0, -step);
           else if (e.key === "ArrowDown") move(0, step);
+          else if (e.key === "+" || e.key === "=")
+            setView((v) => ({ ...v, zoom: Math.min(18, v.zoom + 1) }));
+          else if (e.key === "-")
+            setView((v) => ({ ...v, zoom: Math.max(10, v.zoom - 1) }));
+          else if (e.key === "Enter" && onPick && e.target === e.currentTarget)
+            onPick({ latitude: view.latitude, longitude: view.longitude });
           else return;
           e.preventDefault();
         }}
@@ -173,14 +193,12 @@ export function TileMap({
                 }
                 aria-pressed={selected === pin.id}
               >
-                <span aria-hidden="true">●</span>
+                <span aria-hidden="true" />
               </button>
             );
           })}
         {onPick && (
-          <span className={s.crosshair} aria-hidden="true">
-            +
-          </span>
+          <span className={s.crosshair} aria-hidden="true" />
         )}
         <div className={s.controls}>
           <button
@@ -188,14 +206,14 @@ export function TileMap({
             disabled={view.zoom >= 18}
             onClick={() => setView((v) => ({ ...v, zoom: v.zoom + 1 }))}
           >
-            +
+            <ZoomIcon plus />
           </button>
           <button
             aria-label="Thu nhỏ bản đồ"
             disabled={view.zoom <= 10}
             onClick={() => setView((v) => ({ ...v, zoom: v.zoom - 1 }))}
           >
-            −
+            <ZoomIcon />
           </button>
         </div>
         <a
@@ -216,23 +234,32 @@ export function TileMap({
         </p>
       )}
       <small className="muted">
-        Kéo để di chuyển, dùng nút +/− để đổi mức thu phóng. Có thể dùng phím
-        mũi tên khi chọn bản đồ.{onPick ? " Bấm lên bản đồ để đặt tọa độ." : ""}
+        Kéo để di chuyển, dùng nút +/− để đổi mức thu phóng. Khi bản đồ đang
+        được chọn, dùng phím mũi tên để di chuyển và phím +/− để thu phóng.
+        {onPick
+          ? " Bấm lên bản đồ, hoặc nhấn Enter để đặt tọa độ tại tâm (dấu +)."
+          : ""}
       </small>
     </div>
   );
 }
 export default function WorkshopMap() {
   const resource = useApi("/api/workshops/map");
-  const [params] = useSearchParams();
-  const [selected, setSelected] = useState(null);
-  const [openOnly, setOpenOnly] = useState(false);
-  const pins = (resource.data || []).filter(
-    (p) => !openOnly || p.openNow === true,
-  );
-  const current =
-    pins.find((p) => p.id === selected) ||
-    pins.find((p) => p.slug === params.get("xuong"));
+  // Xưởng đang chọn và bộ lọc nằm trong URL để chia sẻ/tải lại vẫn giữ trạng thái.
+  const [params, setParams] = useSearchParams();
+  const openOnly = params.get("dang-mo") === "1";
+  const update = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+  const all = resource.data || [];
+  const pins = all.filter((p) => !openOnly || p.openNow === true);
+  const current = pins.find((p) => p.slug === params.get("xuong"));
+  const setSelected = (id) =>
+    update("xuong", all.find((p) => p.id === id)?.slug);
+  const setOpenOnly = (value) => update("dang-mo", value ? "1" : "");
   const detail = useApi(
     current ? "/api/workshops/" + encodeURIComponent(current.slug) : null,
   );
@@ -258,9 +285,9 @@ export default function WorkshopMap() {
               onSelect={setSelected}
             />
             <div className={s.legend}>
-              <span className={s.legendOpen} />
+              <span className={s.legendOpen} aria-hidden="true" />
               Đang mở cửa
-              <span className={s.legendClosed} />
+              <span className={s.legendClosed} aria-hidden="true" />
               Đóng / chưa rõ giờ
             </div>
           </div>

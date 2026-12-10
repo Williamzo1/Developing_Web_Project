@@ -17,10 +17,11 @@
 }
 .card > img,
 .card > div:first-child {
-  transition: filter 0.25s;
+  transition: transform 0.45s var(--ease);
 }
-.card:hover > img {
-  filter: brightness(1.04);
+.card:hover > img,
+.card:hover > div:first-child {
+  transform: translateY(-4px);
 }
 .card:hover h3 {
   text-decoration: underline;
@@ -36,24 +37,35 @@
   font-size: var(--h3);
   margin: 0;
 }
+.copy h3 {
+  overflow-wrap: anywhere;
+}
 .copy p {
   font-size: var(--label);
   color: var(--muted);
   margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .copy small {
   font-size: var(--small);
   color: var(--muted);
 }
 .copy strong {
-  font-size: var(--label);
-  font-weight: 500;
-  color: var(--navy);
+  font-size: var(--body);
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 .read {
   font-size: var(--label);
+  font-weight: 600;
   margin-top: var(--s2);
-  color: var(--navy);
+  color: var(--accent);
 }
 @media (max-width: 950px) {
   .grid {

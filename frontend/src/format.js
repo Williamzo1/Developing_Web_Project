@@ -6,16 +6,24 @@ export const money = (value) =>
         currency: "VND",
         maximumFractionDigits: 2,
       }).format(value);
-export const date = (value) =>
-  value
-    ? new Date(value).toLocaleDateString("vi-VN", {
-        timeZone: "Asia/Ho_Chi_Minh",
-      })
-    : "Chưa xác định";
-export const dateTime = (value) =>
-  value
-    ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
-    : "Chưa xác định";
+const dateParts = {
+  timeZone: "Asia/Ho_Chi_Minh",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+};
+const dateFormat = new Intl.DateTimeFormat("vi-VN", dateParts);
+const dateTimeFormat = new Intl.DateTimeFormat("vi-VN", {
+  ...dateParts,
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const formatOr = (format, value) => {
+  const d = value ? new Date(value) : null;
+  return d && !Number.isNaN(d.getTime()) ? format.format(d) : "Chưa xác định";
+};
+export const date = (value) => formatOr(dateFormat, value);
+export const dateTime = (value) => formatOr(dateTimeFormat, value);
 export const normalize = (value) =>
   String(value || "")
     .normalize("NFD")
