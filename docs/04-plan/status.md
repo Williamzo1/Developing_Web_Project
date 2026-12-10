@@ -1,5 +1,20 @@
 # Hiện trạng cài đặt
 
+## Nối giao diện với backend bước 1–7 và chạy Docker — 2026-12-10
+
+Đã merge `feat/thang-m1-backend` vào `feat/huy_fontend`, rồi bổ sung giao diện cho các chức năng backend trước đó chưa có màn hình:
+
+- Tài khoản (cả 3 vai trò): xem thông tin `/api/me`, đổi mật khẩu (sau khi đổi, đưa về trang đăng nhập vì mọi phiên đã bị thu hồi).
+- Báo cáo vi phạm: nút gửi báo cáo ở trang sản phẩm, lô và tin tức (khách chưa đăng nhập cũng gửi được). Admin có trang `/quan-tri/bao-cao` để lọc, ẩn nội dung hoặc bỏ qua báo cáo.
+- Yêu cầu báo giá: Buyer đính kèm ảnh tham khảo; hai bên xem ảnh trong chi tiết. Nghệ nhân thấy badge số yêu cầu chưa đọc; mở yêu cầu thì tự đánh dấu đã đọc.
+- Lịch đón khách: nhiều khung giờ mỗi ngày, ngày ngoại lệ (nghỉ / mở giờ riêng), trạng thái hôm nay. Trang xưởng công khai hiển thị lịch theo `/api/workshops/{slug}/schedule`.
+- Admin: ẩn/hiện tin, sửa tin đọc trực tiếp `/api/admin/news/{id}`, xem hồ sơ xưởng để duyệt, dọn tệp ảnh.
+- Sửa lỗi: ảnh riêng tư (ảnh vừa tải chưa gắn, ảnh tham khảo RFQ, nội dung đang ẩn) trước đây hiện ô "Chưa có ảnh" vì `<img>` không gửi token; `Photo` nay tải lại bằng fetch có token. Khung Portal ở 390 px bị cột nội dung giãn quá màn hình do menu ngang; đã sửa.
+
+Docker Compose thêm Mailpit để nhận email OTP khi chạy local. Kiểm chứng ngày 2026-12-10 trên stack Docker thật (PostgreSQL 16, Flyway V1–V11): `backend/tests/docker_smoke.py` đạt **59/59** qua Nginx, gồm đăng ký + OTP qua Mailpit, RFQ có ảnh đến DELIVERED, quyền ảnh riêng tư (khách/xưởng khác 404), Buyer khác 404, Buyer gọi API Admin 403, đầu vào xấu 400, phiên cũ 401 sau khi đổi mật khẩu. Chụp màn hình 12 trang ở 390 px và 1440 px bằng Chrome headless: không tràn ngang, không lỗi console, không ảnh hỏng.
+
+Chưa làm/chưa kiểm: dữ liệu demo vẫn là seed tối thiểu (2 xưởng, 3 sản phẩm, chưa có ảnh thật; bộ ảnh Q-24 còn ở mức đề xuất) nên trang công khai còn thưa; chưa kiểm SMTP thật; chưa kiểm thủ công từng thao tác bấm trên giao diện (chỉ kiểm API qua Nginx và hiển thị trang).
+
 ## Chuyển Figma thành giao diện ngày 01/12/2026
 
 Đã triển khai frontend React theo [Figma vCraft](https://www.figma.com/design/BSaGawWPJ6KR50zdyx8GeH): trang chủ, danh mục/tìm kiếm/lọc, nghệ nhân/hồ sơ xưởng, sản phẩm/quy trình, lô/QR/truy xuất, tin tức, bản đồ và các biểu mẫu tài khoản. Có khu Buyer, Artisan, Admin theo vai trò; dùng API client/hooks chung, CSS Modules, font/ảnh cục bộ, hiệu ứng cuộn và giảm chuyển động. Không có tài khoản demo hoặc đăng nhập giả trong UI.

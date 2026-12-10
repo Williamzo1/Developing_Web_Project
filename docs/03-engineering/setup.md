@@ -34,7 +34,20 @@ Tài khoản seed chỉ dùng profile local/demo. Xem các lớp DemoAccounts/De
 
 ## Docker Compose và backup
 
-Sao .env.example thành .env, điền cấu hình local riêng rồi `docker compose up -d --build` tại gốc. Compose hiện dùng profile local và volume DB/ảnh; source Compose chưa truyền đủ MAIL_* cho gửi thư, nên không mặc định OTP SMTP hoạt động trong container. Không đổi mật khẩu .env rồi nghĩ volume DB cũ đã đổi theo.
+Sao .env.example thành .env, đặt POSTGRES_PASSWORD rồi chạy `docker compose up -d --build` tại gốc (lần đầu mất vài phút để tải Maven/npm). Compose gồm 4 dịch vụ:
+
+| Dịch vụ | Địa chỉ | Ghi chú |
+|---|---|---|
+| frontend (Nginx) | http://localhost:5173 | Web; proxy `/api/` và `/media/` tới backend |
+| backend | http://localhost:8080/api/health | Profile local: chạy Flyway, seed và tài khoản demo (xem `DemoAccounts`) |
+| db | không mở cổng ra máy | PostgreSQL 16, volume `catalog_data` |
+| mailpit | http://localhost:8025 | Hộp thư giả lập: nhận mọi email OTP, không gửi ra Internet |
+
+Backend mặc định gửi email OTP vào Mailpit (`MAIL_HOST=mailpit`, cổng 1025). Khi đăng ký Buyer, mở http://localhost:8025 để lấy mã OTP. Muốn gửi email thật, đặt MAIL_HOST/MAIL_PORT/MAIL_USERNAME/MAIL_PASSWORD trong .env rồi `docker compose up -d backend`. Không đổi mật khẩu .env rồi nghĩ volume DB cũ đã đổi theo.
+
+Kiểm tra nhanh sau khi chạy: `python backend/tests/docker_smoke.py` đi qua Nginx toàn bộ luồng chính (đăng ký + OTP qua Mailpit, RFQ có ảnh tham khảo, báo giá đến khi giao, lịch ngoại lệ, báo cáo vi phạm, tin tức, đổi mật khẩu) cùng các ca 401/403/404/400. Script tạo dữ liệu thử mới mỗi lần chạy.
+
+Sau khi sửa frontend: `docker compose up -d --build frontend`; sửa backend: `docker compose up -d --build backend`.
 
 Dừng bằng `docker compose down`. Không thêm -v nếu muốn giữ dữ liệu. scripts/backup.ps1 và scripts/restore.ps1 phục vụ DB + ảnh; restore ghi đè dữ liệu, chỉ thử trên môi trường riêng theo nội dung script. Chưa có kết quả restore mới cho source tích lũy đến bước7.
 

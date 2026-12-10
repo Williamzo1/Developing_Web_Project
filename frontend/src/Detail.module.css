@@ -109,3 +109,47 @@
     font-size: var(--h1);
   }
 }
+.reportLink {
+  display: inline-block;
+  margin-top: var(--s4);
+  padding: var(--s2) 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--small);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.reportLink:hover {
+  color: var(--danger);
+}
+.openNow,
+.closedNow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-weight: 600;
+}
+.openNow::before,
+.closedNow::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--navy);
+}
+.closedNow::before {
+  background: var(--border);
+}
+.hours div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--soft);
+}
+.hours dd {
+  margin: 0;
+  text-align: right;
+}

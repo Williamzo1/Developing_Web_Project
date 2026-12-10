@@ -18,6 +18,8 @@ import { items, date, newsKinds } from "./format";
 export function AdminNewsList() {
   const [page, setPage] = useState(0);
   const resource = useApi(query("/api/admin/news", { page, size: 12 }));
+  const mutation = useMutation();
+  const [toggle, setToggle] = useState(null);
   return (
     <>
       <PortalHeading
@@ -26,15 +28,28 @@ export function AdminNewsList() {
       >
         <Button to="/quan-tri/tin-tuc/moi">Viết tin mới</Button>
       </PortalHeading>
+      <Feedback mutation={mutation} />
       <ApiState resource={resource} empty={items(resource.data).length === 0}>
         {items(resource.data).map((n) => (
           <PortalRow
             key={n.id}
             title={n.title}
-            status={n.publishedAt ? "Đã công bố" : "Bản nháp"}
+            status={
+              n.hidden
+                ? "Đang ẩn"
+                : n.publishedAt
+                  ? "Đã công bố"
+                  : "Bản nháp"
+            }
             description={newsKinds[n.kind] + " · " + date(n.createdAt)}
             to={"/quan-tri/tin-tuc/" + n.id}
-          />
+          >
+            <div className="actions">
+              <Button tone="brown" onClick={() => setToggle(n)}>
+                {n.hidden ? "Hiện lại" : "Ẩn bài"}
+              </Button>
+            </div>
+          </PortalRow>
         ))}
       </ApiState>
       <Pagination
@@ -42,26 +57,45 @@ export function AdminNewsList() {
         pages={resource.data?.totalPages}
         onChange={setPage}
       />
+      <Confirm
+        open={!!toggle}
+        title={toggle?.hidden ? "Hiện lại bài viết?" : "Ẩn bài viết?"}
+        onClose={() => setToggle(null)}
+        pending={mutation.pending}
+        onConfirm={async () => {
+          const r = await mutation.execute(
+            () =>
+              api(
+                "/api/admin/news/" +
+                  toggle.id +
+                  (toggle.hidden ? "/unhide" : "/hide"),
+                { method: "POST" },
+              ),
+            toggle.hidden ? "Đã hiện lại bài viết." : "Đã ẩn bài viết.",
+          );
+          setToggle(null);
+          if (r.ok) resource.reload();
+        }}
+      >
+        <strong>{toggle?.title}</strong>
+        <p>
+          {toggle?.hidden
+            ? "Bài viết sẽ xuất hiện lại trên website nếu đã được công bố."
+            : "Bài viết không còn hiển thị công khai; vẫn giữ nguyên nội dung để hiện lại sau."}
+        </p>
+      </Confirm>
     </>
   );
 }
 export function AdminNewsEditor() {
   const { id } = useParams();
-  const resource = useApi(id ? "/api/admin/news" : null, { all: true });
+  const resource = useApi(id ? "/api/admin/news/" + encodeURIComponent(id) : null);
   return (
     <>
       <PortalHeading title={id ? "Chỉnh sửa bài viết" : "Viết tin mới"} />
       {id ? (
         <ApiState resource={resource}>
-          {resource.data &&
-            (resource.data.find((n) => String(n.id) === id) ? (
-              <NewsForm
-                key={id}
-                initial={resource.data.find((n) => String(n.id) === id)}
-              />
-            ) : (
-              <Notice>Không tìm thấy bài viết.</Notice>
-            ))}
+          {resource.data && <NewsForm key={id} initial={resource.data} />}
         </ApiState>
       ) : (
         <NewsForm />

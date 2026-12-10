@@ -1,5 +1,11 @@
 import React, { useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { accountHome, useAuth } from "./Auth";
 import { api, ApiError } from "./api";
 import { useMutation } from "./useApi";
@@ -26,6 +32,7 @@ export function Login() {
   const auth = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const notice = useLocation().state?.notice;
   const mutation = useMutation();
   const [show, setShow] = useState(false);
   const [role, setRole] = useState(
@@ -61,6 +68,11 @@ export function Login() {
       description="Tiếp tục những kết nối mua sỉ hoặc ghé vào không gian quản lý xưởng của bạn."
     >
       <h2>Đăng nhập</h2>
+      {notice && (
+        <p className="notice-success" role="status">
+          {notice}
+        </p>
+      )}
       <div className={s.roles} role="group" aria-label="Loại tài khoản">
         <button
           aria-pressed={role === "BUYER"}

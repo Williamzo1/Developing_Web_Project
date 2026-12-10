@@ -1,8 +1,19 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { query } from "./api";
-import { useApi } from "./useApi";
-import { ApiState, Button, Gallery, Photo, Reveal, Notice } from "./UI";
+import { api, query } from "./api";
+import { useApi, useMutation } from "./useApi";
+import {
+  ApiState,
+  Button,
+  Gallery,
+  Photo,
+  Reveal,
+  Notice,
+  Dialog,
+  Field,
+  Feedback,
+} from "./UI";
+import { dayNames, ranges } from "./WorkshopHours";
 import { ProductCard, BatchCard, CardGrid } from "./Cards";
 import { money, date, kinds, newsKinds, mediaUrl } from "./format";
 import s from "./Detail.module.css";
@@ -46,6 +57,117 @@ function Breadcrumb({ to, label, name }) {
       <span>/</span>
       <span>{name}</span>
     </nav>
+  );
+}
+// Ai cũng gửi được báo cáo, kể cả khách chưa đăng nhập; Admin xử lý ở khu quản trị.
+function ReportButton({ targetType, targetId, label }) {
+  const [open, setOpen] = useState(false);
+  const mutation = useMutation();
+  const [sent, setSent] = useState(false);
+  return (
+    <>
+      <button className={s.reportLink} onClick={() => setOpen(true)}>
+        Báo cáo nội dung vi phạm
+      </button>
+      <Dialog
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          setSent(false);
+          mutation.clear();
+        }}
+        title="Báo cáo nội dung vi phạm"
+      >
+        {sent ? (
+          <p role="status">
+            Cảm ơn bạn. Ban quản lý làng nghề sẽ xem xét báo cáo này.
+          </p>
+        ) : (
+          <form
+            className="stack"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const reason = new FormData(e.currentTarget).get("reason").trim();
+              const r = await mutation.execute(() =>
+                api("/api/reports", {
+                  method: "POST",
+                  body: { targetType, targetId, reason },
+                }),
+              );
+              if (r.ok) setSent(true);
+            }}
+          >
+            <p className="muted">{label}</p>
+            <Field
+              label="Lý do báo cáo"
+              name="reason"
+              multiline
+              required
+              maxLength={2000}
+              placeholder="Ví dụ: ảnh không đúng sản phẩm, thông tin sai lệch, nội dung phản cảm…"
+              error={mutation.error?.fieldErrors?.reason}
+            />
+            <Feedback mutation={mutation} />
+            <Button type="submit" disabled={mutation.pending}>
+              {mutation.pending ? "Đang gửi…" : "Gửi báo cáo"}
+            </Button>
+          </form>
+        )}
+      </Dialog>
+    </>
+  );
+}
+function PublicSchedule({ slug }) {
+  const resource = useApi(
+    "/api/workshops/" + encodeURIComponent(slug) + "/schedule",
+  );
+  const data = resource.data;
+  const upcoming = (data?.exceptions || []).filter((x) => x.date >= data.today);
+  return (
+    <div>
+      <h3>Lịch đón khách</h3>
+      <ApiState resource={resource}>
+        {data && (
+          <>
+            <p className={data.openNow ? s.openNow : s.closedNow}>
+              {data.openNow
+                ? "Đang mở cửa đón khách"
+                : data.acceptsVisitors
+                  ? "Hiện đang đóng cửa"
+                  : "Xưởng tạm không nhận khách tham quan"}
+            </p>
+            {data.weeklyHours?.length ? (
+              <dl className={s.hours}>
+                {dayNames.map((name, day) => (
+                  <div key={day}>
+                    <dt>{name}</dt>
+                    <dd>
+                      {ranges(data.weeklyHours.filter((h) => h.dayOfWeek === day))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p>Chưa có lịch mở cửa được công bố.</p>
+            )}
+            {upcoming.length > 0 && (
+              <>
+                <h4>Lịch đặc biệt sắp tới</h4>
+                <ul>
+                  {upcoming.slice(0, 5).map((x) => (
+                    <li key={x.date}>
+                      {date(x.date)}:{" "}
+                      {x.mode === "CLOSED" ? "nghỉ" : "mở " + ranges(x.hours)}
+                      {x.reason ? " (" + x.reason + ")" : ""}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </>
+        )}
+      </ApiState>
+    </div>
   );
 }
 function Contact({ workshop }) {
@@ -134,6 +256,11 @@ export function ProductDetail() {
                   >
                     Xem lô hàng của sản phẩm
                   </Button>
+                  <ReportButton
+                    targetType="PRODUCT"
+                    targetId={p.id}
+                    label={"Sản phẩm: " + p.name}
+                  />
                 </div>
               </div>
             </>
@@ -276,42 +403,7 @@ export function WorkshopDetail() {
           </section>
           <section className={`shell section ${s.twoColumns}`}>
             <Contact workshop={w} />
-            <div>
-              <h3>Lịch đón khách</h3>
-              {w.hours?.length ? (
-                <dl>
-                  {w.hours.map((h, i) => (
-                    <div key={i}>
-                      <dt>
-                        {
-                          [
-                            "Chủ nhật",
-                            "Thứ hai",
-                            "Thứ ba",
-                            "Thứ tư",
-                            "Thứ năm",
-                            "Thứ sáu",
-                            "Thứ bảy",
-                          ][h.dayOfWeek]
-                        }
-                      </dt>
-                      <dd>
-                        {h.openTime} – {h.closeTime}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <p>Chưa có lịch mở cửa được công bố.</p>
-              )}
-              <p className="muted">
-                {w.openNow === true
-                  ? "Đang mở cửa đón khách"
-                  : w.openNow === false
-                    ? "Hiện chưa mở cửa đón khách"
-                    : "Chưa xác định giờ mở cửa"}
-              </p>
-            </div>
+            <PublicSchedule slug={w.slug} />
           </section>
         </>
       )}
@@ -385,6 +477,11 @@ export function BatchDetail() {
                   >
                     Gửi yêu cầu mua sỉ
                   </Button>
+                  <ReportButton
+                    targetType="BATCH"
+                    targetId={b.id}
+                    label={"Lô hàng: " + (b.name || b.code)}
+                  />
                 </div>
               </div>
             </>
@@ -410,6 +507,9 @@ export function BatchDetail() {
                 <h2>Từ bàn tay người làm nghề</h2>
                 <h3>{b.workshop?.name}</h3>
                 <p>{b.workshop?.description}</p>
+                {b.workshopFamilyHistory && (
+                  <p className="prose">{b.workshopFamilyHistory}</p>
+                )}
                 <Button to={"/nghe-nhan/" + b.workshop?.slug}>
                   Câu chuyện của xưởng
                 </Button>
@@ -480,9 +580,16 @@ export function NewsDetail() {
                 <p>{n.eventPlace}</p>
               </aside>
             )}
-            <Button tone="brown" to="/tin-tuc">
-              Về tin làng nghề
-            </Button>
+            <div className="actions">
+              <Button tone="brown" to="/tin-tuc">
+                Về tin làng nghề
+              </Button>
+              <ReportButton
+                targetType="NEWS"
+                targetId={n.id}
+                label={"Tin tức: " + n.title}
+              />
+            </div>
           </>
         )}
       </ApiState>

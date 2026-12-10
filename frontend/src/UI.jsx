@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { mediaUrl } from "./format";
+import { session } from "./api";
 import s from "./UI.module.css";
 export function Button({
   to,
@@ -137,6 +138,45 @@ export function Check({ label, ...props }) {
     </label>
   );
 }
+// Ảnh riêng tư (ảnh vừa tải chưa gắn, ảnh tham khảo RFQ, nội dung đang ẩn) chỉ
+// trả cho người có quyền qua header Authorization; thẻ <img> không gửi được
+// header nên khi ảnh lỗi và đang đăng nhập thì tải lại bằng fetch có token.
+function usePrivateImage(src, failed) {
+  const [blobUrl, setBlobUrl] = useState("");
+  const [done, setDone] = useState("");
+  useEffect(() => {
+    const token = session.get();
+    if (!failed || !token || !src || done === src) return;
+    const url = new URL(src, window.location.origin);
+    if (
+      url.origin !== window.location.origin ||
+      !/^\/(api\/)?media\//.test(url.pathname)
+    ) {
+      setDone(src);
+      return;
+    }
+    let objectUrl = "";
+    const controller = new AbortController();
+    fetch(url, {
+      headers: { Authorization: "Bearer " + token, Accept: "image/*" },
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(blob);
+        setBlobUrl(objectUrl);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setDone(src);
+      });
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [src, failed]);
+  return { blobUrl, settled: done === src };
+}
 export function Photo({
   image,
   alt,
@@ -146,16 +186,22 @@ export function Photo({
 }) {
   const src = mediaUrl(image, size);
   const [broken, setBroken] = useState("");
-  return src && broken !== src ? (
-    <img
-      src={src}
-      className={`${s.photo} ${className}`}
-      alt={alt}
-      loading={eager ? "eager" : "lazy"}
-      decoding="async"
-      onError={() => setBroken(src)}
-    />
-  ) : (
+  const failed = !!src && broken === src;
+  const { blobUrl, settled } = usePrivateImage(src, failed);
+  if (src && (!failed || blobUrl))
+    return (
+      <img
+        src={failed ? blobUrl : src}
+        className={`${s.photo} ${className}`}
+        alt={alt}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        onError={() => setBroken(src)}
+      />
+    );
+  if (failed && !settled)
+    return <div className={`${s.placeholder} ${className}`} aria-busy="true" />;
+  return (
     <div
       className={`${s.placeholder} ${className}`}
       role="img"

@@ -5,6 +5,7 @@ import { api, ApiError } from "./api";
 import { items, nullable } from "./format";
 import { ApiState, Field, Button, Check, Feedback, Notice } from "./UI";
 import { PortalHeading, Panel } from "./Portal";
+import MediaPicker from "./MediaPicker";
 export default function QuoteEditor() {
   const { id } = useParams();
   const resource = useApi(id ? "/api/buyer/quote-requests/" + id : null);
@@ -15,7 +16,7 @@ export default function QuoteEditor() {
     <>
       <PortalHeading
         title={id ? "Chỉnh sửa yêu cầu" : "Tạo yêu cầu mua sỉ"}
-        description="Có thể lưu nháp chưa đầy đủ. Khi gửi cần phân loại, số lượng, yêu cầu kỹ thuật và thông tin liên hệ."
+        description="Có thể lưu nháp chưa đầy đủ. Khi gửi cần tiêu đề, phân loại, số lượng, đơn vị, yêu cầu kỹ thuật, thời điểm cần hàng và thông tin liên hệ."
       />
       <ApiState resource={categories}>
         <ApiState resource={tags}>
@@ -53,6 +54,7 @@ function Editor({ initial, categories = [], tags = [], workshops = [] }) {
     initial?.mode || (params.get("xuong") ? "TARGETED" : "OPEN"),
   );
   const [tagIds, setTagIds] = useState(initial?.tagIds || []);
+  const [references, setReferences] = useState(initial?.referenceImages || []);
   const matched = workshops.find((w) => w.slug === params.get("xuong"));
   const locked = initial && initial.status !== "DRAFT";
   async function save(e) {
@@ -77,6 +79,7 @@ function Editor({ initial, categories = [], tags = [], workshops = [] }) {
       buyerContactName: nullable(f.get("buyerContactName")?.trim()),
       buyerContactEmail: nullable(f.get("buyerContactEmail")?.trim()),
       buyerContactPhone: nullable(f.get("buyerContactPhone")?.trim()),
+      mediaIds: references.map((image) => image.id),
     };
     const r = await mutation.execute(() =>
       api("/api/buyer/quote-requests" + (initial ? "/" + initial.id : ""), {
@@ -257,6 +260,17 @@ function Editor({ initial, categories = [], tags = [], workshops = [] }) {
         maxLength={2e3}
         error={fe("note")}
       />
+      <MediaPicker
+        label="Ảnh tham khảo (tùy chọn)"
+        images={references}
+        onChange={(next) => setReferences(next.slice(0, 10))}
+      />
+      <p className="muted">
+        <small>
+          Ảnh tham khảo chỉ hiển thị cho xưởng nhận yêu cầu, không công khai
+          trên website.
+        </small>
+      </p>
       <Feedback mutation={mutation} />
       {mutation.error?.status === 403 && (
         <Button tone="brown" to="/xac-thuc-email">

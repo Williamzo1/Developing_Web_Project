@@ -33,6 +33,7 @@ import {
   AdminModeration,
 } from "./Admin";
 import { AdminNewsList, AdminNewsEditor } from "./AdminNews";
+import AdminReports from "./AdminReports";
 import "./styles.css";
 class ErrorBoundary extends Component {
   state = { failed: false };
@@ -120,6 +121,7 @@ function App() {
               <Route path="lo-hang/:id" element={<BatchEditor />} />
               <Route path="yeu-cau" element={<QuoteList artisan />} />
               <Route path="yeu-cau/:id" element={<QuoteDetail artisan />} />
+              <Route path="tai-khoan" element={<Account />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Route>
@@ -133,6 +135,8 @@ function App() {
               <Route path="the" element={<AdminTags />} />
               <Route path="noi-bat" element={<AdminFeatured />} />
               <Route path="hau-kiem" element={<AdminModeration />} />
+              <Route path="bao-cao" element={<AdminReports />} />
+              <Route path="tai-khoan" element={<Account />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Route>

@@ -1,9 +1,17 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "./Auth";
 import { api } from "./api";
 import { useApi, useMutation } from "./useApi";
-import { ApiState, Button, Field, Confirm, Feedback, Notice } from "./UI";
+import {
+  ApiState,
+  Button,
+  Field,
+  Confirm,
+  Feedback,
+  Notice,
+  Gallery,
+} from "./UI";
 import { PortalHeading, Panel } from "./Portal";
 import { statuses, money, date, dateTime } from "./format";
 import s from "./QuoteDetail.module.css";
@@ -31,6 +39,13 @@ export default function QuoteDetail({ artisan = false }) {
   const [action, setAction] = useState(null);
   const [sort, setSort] = useState("price");
   const r = resource.data;
+  // Nghệ nhân mở yêu cầu thì đánh dấu đã đọc để badge ở thanh bên giảm.
+  useEffect(() => {
+    if (!artisan || !r?.id) return;
+    api("/api/artisan/quote-requests/" + r.id + "/read", { method: "POST" })
+      .then(() => window.dispatchEvent(new Event("vcraft:badge")))
+      .catch(() => {});
+  }, [artisan, r?.id]);
   const quotes = (r?.quotes || []).filter(
     (q) => !artisan || q.workshopId === actor.workshop,
   );
@@ -130,6 +145,15 @@ export default function QuoteDetail({ artisan = false }) {
                 <>
                   <h3>Ghi chú</h3>
                   <p className="prose">{r.note}</p>
+                </>
+              )}
+              {r.referenceImages?.length > 0 && (
+                <>
+                  <h3>Ảnh tham khảo</h3>
+                  <Gallery
+                    images={r.referenceImages}
+                    title={"Ảnh tham khảo · " + (r.title || "yêu cầu")}
+                  />
                 </>
               )}
               {r.buyerContact && (

@@ -9,6 +9,8 @@ import {
   Confirm,
   Check,
   Notice,
+  Dialog,
+  Gallery,
 } from "./UI";
 import { PortalHeading, Panel, PortalRow } from "./Portal";
 import { items } from "./format";
@@ -45,7 +47,37 @@ export function AdminHome() {
         to="/quan-tri/ho-gia-dinh"
       />
       <PortalRow title="Tin tức cộng đồng" to="/quan-tri/tin-tuc" />
+      <PortalRow
+        title="Báo cáo vi phạm"
+        description="Xử lý báo cáo về sản phẩm, lô hàng và tin tức"
+        to="/quan-tri/bao-cao"
+      />
+      <MediaCleanup />
     </>
+  );
+}
+function MediaCleanup() {
+  const mutation = useMutation();
+  return (
+    <Panel title="Dọn tệp ảnh">
+      <p className="muted">
+        Thử xóa lại các tệp ảnh đã gỡ khỏi nội dung nhưng chưa xóa được khỏi
+        bộ nhớ (tối đa 100 tệp mỗi lần).
+      </p>
+      <Feedback mutation={mutation} />
+      <Button
+        tone="brown"
+        disabled={mutation.pending}
+        onClick={() =>
+          mutation.execute(async () => {
+            const r = await api("/api/admin/media/cleanup", { method: "POST" });
+            return r;
+          }, "Đã chạy dọn tệp ảnh.")
+        }
+      >
+        {mutation.pending ? "Đang dọn…" : "Chạy dọn tệp"}
+      </Button>
+    </Panel>
   );
 }
 export function AdminWorkshops() {
@@ -54,6 +86,7 @@ export function AdminWorkshops() {
   const provision = useMutation();
   const [action, setAction] = useState(null);
   const [reason, setReason] = useState("");
+  const [review, setReview] = useState(null);
   return (
     <>
       <PortalHeading
@@ -72,6 +105,9 @@ export function AdminWorkshops() {
                   : "Chờ phê duyệt"}
             </p>
             <div className="actions">
+              <Button tone="brown" onClick={() => setReview(w)}>
+                Xem hồ sơ
+              </Button>
               {!w.approved && (
                 <Button
                   onClick={() =>
@@ -106,6 +142,7 @@ export function AdminWorkshops() {
         ))}
       </ApiState>
       <Feedback mutation={mutation} />
+      <ProfileReview workshop={review} onClose={() => setReview(null)} />
       <Panel title="Cấp tài khoản nghệ nhân">
         <form
           className="stack"
@@ -194,6 +231,61 @@ export function AdminWorkshops() {
         )}
       </Confirm>
     </>
+  );
+}
+function ProfileReview({ workshop, onClose }) {
+  const resource = useApi(
+    workshop ? "/api/admin/workshops/" + workshop.id + "/profile" : null,
+  );
+  const p = resource.data;
+  return (
+    <Dialog
+      open={!!workshop}
+      onClose={onClose}
+      title={"Hồ sơ · " + (workshop?.name || "")}
+    >
+      {workshop && (
+        <ApiState resource={resource}>
+          {p && (
+            <div className="stack">
+              <Gallery
+                images={[p.coverImage, ...(p.images || [])].filter(Boolean)}
+                title={p.name}
+              />
+              <p>
+                {p.approved ? "Đã duyệt" : "Chờ phê duyệt"}
+                {p.lockedAt ? " · Đang khóa" : ""}
+                {" · "}
+                {p.acceptsVisitors ? "Nhận khách tham quan" : "Không nhận khách"}
+              </p>
+              {p.address && <p>Địa chỉ: {p.address}</p>}
+              {(p.phone || p.contactEmail) && (
+                <p>
+                  Liên hệ: {[p.phone, p.contactEmail].filter(Boolean).join(" · ")}
+                </p>
+              )}
+              {p.description && <p className="prose">{p.description}</p>}
+              {p.familyHistory && (
+                <>
+                  <h3>Câu chuyện gia đình</h3>
+                  <p className="prose">{p.familyHistory}</p>
+                </>
+              )}
+              <p className="muted">
+                {p.products?.length || 0} sản phẩm ·{" "}
+                {p.publicBatches?.length || 0} lô công khai ·{" "}
+                {p.certificates?.length || 0} chứng nhận
+              </p>
+              {p.slug && p.approved && !p.lockedAt && (
+                <Button tone="brown" to={"/nghe-nhan/" + p.slug} target="_blank">
+                  Mở trang công khai
+                </Button>
+              )}
+            </div>
+          )}
+        </ApiState>
+      )}
+    </Dialog>
   );
 }
 export function AdminTags() {
