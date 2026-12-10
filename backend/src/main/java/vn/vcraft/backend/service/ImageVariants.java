@@ -57,6 +57,27 @@ final class ImageVariants {
             encode(large));
   }
 
+  /** Kết quả kiểm tra khi nơi lưu tự tạo các cỡ (Cloudinary): kích thước là cỡ lớn sẽ trả về. */
+  record Info(String contentType, int width, int height) {}
+
+  /**
+   * Kiểm tra như {@link #create} (loại tệp theo nội dung, giới hạn điểm ảnh, giải mã thử, xoay theo
+   * EXIF) nhưng không tạo biến thể. Kích thước trả về là ảnh sau khi thu về cạnh dài {@link #LARGE},
+   * khớp với cỡ lớn Cloudinary phát ra ({@code c_limit}).
+   */
+  static Info inspect(byte[] data) {
+    String contentType = detect(data);
+    BufferedImage image = decode(data, contentType);
+    int w = image.getWidth(), h = image.getHeight();
+    int longest = Math.max(w, h);
+    if (longest > LARGE) {
+      double scale = (double) LARGE / longest;
+      w = Math.max(1, (int) Math.round(w * scale));
+      h = Math.max(1, (int) Math.round(h * scale));
+    }
+    return new Info(contentType, w, h);
+  }
+
   /** Đọc đầu tệp để biết định dạng và kích thước mà không giải mã toàn bộ ảnh. */
   private static String detect(byte[] data) {
     try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(data))) {

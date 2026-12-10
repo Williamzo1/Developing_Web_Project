@@ -209,9 +209,9 @@ Giữ token ngẫu nhiên lưu băm trong DB. Bảo vệ cả byte ảnh private
 
 | Method | API | Quyền và kết quả |
 |---|---|---|
-| GET/HEAD | /api/media/{id}/{variant} | variant=thumb/medium/large; 200 JPEG khi có quyền, còn lại 404; lỗi storage đọc 503 MEDIA_STORAGE_UNAVAILABLE. |
+| GET/HEAD | /api/media/{id}/{variant} | variant=thumb/medium/large; 200 khi có quyền, còn lại 404; lỗi storage đọc 503 MEDIA_STORAGE_UNAVAILABLE. Ảnh lưu local trả `image/jpeg`; ảnh lưu Cloudinary (ADR-0016) trả AVIF/WebP/JPEG theo header `Accept`, có `Vary: Accept`. |
 | GET/HEAD | /media/{year}/{month}/{filename} | Tương thích URL cũ; tra đúng media và cùng quyền như canonical, không trả file trực tiếp. |
-| POST | /api/media | Tài khoản đăng nhập, gồm Buyer để chuẩn bị ảnh RFQ; ảnh rời chỉ chủ đọc được. Giữ 201 list MediaResponse. |
+| POST | /api/media | Tài khoản đăng nhập, gồm Buyer để chuẩn bị ảnh RFQ; ảnh rời chỉ chủ đọc được. Giữ 201 list MediaResponse. Khi lưu Cloudinary mà dịch vụ lỗi: 503 MEDIA_STORAGE_UNAVAILABLE. |
 | DELETE | /api/media/{id} | Chỉ chủ; sai chủ 404; đang được gắn hoặc làm bìa: 409 DATA_CONFLICT; thành công 204, file dọn sau commit. |
 | POST | /api/admin/media/cleanup | ADMIN; thử lại tối đa 100 key của hàng đợi; 200 `{attempted:n}` là số thử, không phải số thành công. |
 | GET | /api/admin/batches/{id} | ADMIN đọc để kiểm duyệt, gồm PRIVATE/hidden; không có quyền ghi/giao dịch mới; giữ quy tắc che giá của public DTO. |

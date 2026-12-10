@@ -23,6 +23,16 @@ Source có spring.mail.test-connection=false: ứng dụng khởi động đư�
 
 Profile local hiện có media.storage-path=/tmp/vcraft-media. Có thể override trong cấu hình private bằng đường dẫn hợp lệ trên máy; giữ thư mục ngoài public static. app.base-url và app.frontend-url phải đúng môi trường; QR local mã hóa localhost chỉ dùng local. HTTPS/domain/đọc media qua Nginx cần kiểm riêng trước VPS.
 
+### Lưu ảnh trên Cloudinary (tùy chọn, ADR-0016)
+
+Mặc định ảnh lưu trên đĩa (`MEDIA_STORAGE=local`). Để dùng Cloudinary:
+
+1. Vào Cloudinary Console → Settings → API Keys, copy dòng **API environment variable** có dạng `cloudinary://<api_key>:<api_secret>@<cloud_name>`.
+2. Chạy local: trong `backend/application-local-private.properties` (copy từ file `.example`), bỏ dấu `#` ở hai dòng `MEDIA_STORAGE=cloudinary` và `CLOUDINARY_URL=...`, rồi dán giá trị thật. Có thể đặt thêm `CLOUDINARY_FOLDER` (mặc định `vcraft`). Cách khác là đặt các biến môi trường cùng tên trong Run Configuration.
+3. Docker Compose: đặt ba biến trên trong `.env` ở gốc repo (xem `.env.example`).
+
+File private và `.env` không được commit. Nếu bật `cloudinary` mà thiếu `CLOUDINARY_URL`, backend sẽ dừng ngay khi khởi động và báo lỗi rõ ràng. Log khởi động chỉ ghi chế độ lưu ảnh, không ghi khóa.
+
 ## Build và kiểm tra
 
 - Backend tại backend/: `sh ./mvnw -B package` hoặc `.\mvnw.cmd -B package`.

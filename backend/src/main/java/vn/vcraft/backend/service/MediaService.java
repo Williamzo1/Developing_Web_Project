@@ -48,7 +48,8 @@ public class MediaService {
         this.media = media;
         this.matching=matching;
     }
-    private record Prepared(String name, int inputSize, ImageVariants.Result image) {}
+    /** Chế độ local: image có ba biến thể. Chế độ Cloudinary: original + info, nơi lưu tự tạo các cỡ. */
+    private record Prepared(String name, int inputSize, ImageVariants.Result image, byte[] original, ImageVariants.Info info) {}
 
     @Transactional
     public List<MediaResponse> upload(Actor actor, List<MultipartFile> files) {
@@ -58,6 +59,7 @@ public class MediaService {
         if (files.size() > maxFilesPerRequest)
             throw new ApiException(BAD_REQUEST, "TOO_MANY_FILES", "Tối đa " + maxFilesPerRequest + " ảnh mỗi lần.");
         // Kiểm tra tất cả ảnh trước khi ghi DB/đĩa.
+        boolean remote = storage.transformsOnDelivery();
         List<Prepared> prepared = new ArrayList<>();
         for (MultipartFile file : files) {
             if (file == null || file.isEmpty())
@@ -66,7 +68,10 @@ public class MediaService {
                 throw new ApiException(PAYLOAD_TOO_LARGE, "UPLOAD_TOO_LARGE", "Ảnh vượt giới hạn " + maxFileSizeMb + " MB.");
             try {
                 byte[] bytes = file.getBytes();
-                prepared.add(new Prepared(safeName(file.getOriginalFilename()), bytes.length, ImageVariants.create(bytes)));
+                String name = safeName(file.getOriginalFilename());
+                prepared.add(remote
+                        ? new Prepared(name, bytes.length, null, bytes, ImageVariants.inspect(bytes))
+                        : new Prepared(name, bytes.length, ImageVariants.create(bytes), null, null));
             } catch (IOException ex) {
                 throw new ApiException(BAD_REQUEST, "INVALID_IMAGE", "Không đọc được tệp ảnh.");
             }
@@ -80,16 +85,31 @@ public class MediaService {
         List<MediaResponse> result = new ArrayList<>();
         try {
             for (Prepared p : prepared) {
-                var image = p.image();
                 LocalDate date = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-                String prefix = "%d/%02d/%s".formatted(date.getYear(), date.getMonthValue(), UUID.randomUUID());
-                String thumb = prefix + "-320.jpg", medium = prefix + "-800.jpg", large = prefix + "-1600.jpg";
-                save(thumb, image.thumb(), written);
-                save(medium, image.medium(), written);
-                save(large, image.large(), written);
-                long id = media.create(actor.id(), p.name(), "image/jpeg", p.inputSize(), image.width(), image.height(), thumb, medium, large);
+                String base = "%d/%02d/%s".formatted(date.getYear(), date.getMonthValue(), UUID.randomUUID());
+                long id;
+                int width, height;
+                if (p.image() != null) {
+                    var image = p.image();
+                    String thumb = base + "-320.jpg", medium = base + "-800.jpg", large = base + "-1600.jpg";
+                    save(thumb, image.thumb(), written);
+                    save(medium, image.medium(), written);
+                    save(large, image.large(), written);
+                    width = image.width();
+                    height = image.height();
+                    id = media.create(actor.id(), p.name(), "image/jpeg", p.inputSize(), width, height, thumb, medium, large);
+                } else {
+                    // ADR-0016: lưu ảnh gốc một lần; ba khóa trỏ chung một ảnh, Cloudinary tạo cỡ khi đọc.
+                    var info = p.info();
+                    String prefix = CloudinaryMediaStorage.PREFIX + base;
+                    String thumb = prefix + "-320", medium = prefix + "-800", large = prefix + "-1600";
+                    save(large, p.original(), written);
+                    width = info.width();
+                    height = info.height();
+                    id = media.create(actor.id(), p.name(), info.contentType(), p.inputSize(), width, height, thumb, medium, large);
+                }
                 // URL tương đối hoạt động qua cả backend trực tiếp và Nginx.
-                result.add(new MediaResponse(id, "/api/media/" + id + "/thumb", "/api/media/" + id + "/medium", "/api/media/" + id + "/large", image.width(), image.height()));
+                result.add(new MediaResponse(id, "/api/media/" + id + "/thumb", "/api/media/" + id + "/medium", "/api/media/" + id + "/large", width, height));
             }
             return result;
         } catch (RuntimeException ex) {
@@ -102,6 +122,9 @@ public class MediaService {
         catch (MediaStorage.IncompleteWrite ex) {
             written.add(key); // chỉ tệp do lần save này tạo, không phải collision CREATE_NEW.
             throw ex;
+        } catch (UncheckedIOException ex) {
+            log.warn("Không lưu được ảnh vào nơi lưu trữ.");
+            throw new ApiException(SERVICE_UNAVAILABLE,"MEDIA_STORAGE_UNAVAILABLE","Chưa lưu được ảnh, vui lòng thử lại sau.");
         }
         written.add(key);
     }
@@ -154,7 +177,7 @@ public class MediaService {
     private ApiException missing() { return new ApiException(NOT_FOUND,"NOT_FOUND","Không tìm thấy ảnh."); }
 
     @Transactional(readOnly=true)
-    public byte[] read(Actor actor,long id,String variant,String batchCode,String token) {
+    public MediaStorage.Blob read(Actor actor,long id,String variant,String batchCode,String token,String accept) {
         var row=media.findById(id).orElseThrow(this::missing);
         requireRead(actor,row,batchCode,token);
         String key=switch(variant) {
@@ -163,18 +186,18 @@ public class MediaService {
             case "large" -> row.pathLarge();
             default -> throw missing();
         };
-        return bytes(key);
+        return bytes(key,accept);
     }
 
     @Transactional(readOnly=true)
-    public byte[] readLegacy(Actor actor,String key,String batchCode,String token) {
+    public MediaStorage.Blob readLegacy(Actor actor,String key,String batchCode,String token,String accept) {
         var row=media.findByStorageKey(key).orElseThrow(this::missing);
         requireRead(actor,row,batchCode,token);
-        return bytes(key);
+        return bytes(key,accept);
     }
 
-    private byte[] bytes(String key) {
-        try { return storage.read(key); }
+    private MediaStorage.Blob bytes(String key,String accept) {
+        try { return storage.fetch(key,accept); }
         catch (UncheckedIOException ex) {
             if (ex.getCause() instanceof NoSuchFileException) throw missing();
             throw new ApiException(SERVICE_UNAVAILABLE,"MEDIA_STORAGE_UNAVAILABLE","Chưa đọc được ảnh, vui lòng thử lại sau.");

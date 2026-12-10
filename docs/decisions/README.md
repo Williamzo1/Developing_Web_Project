@@ -60,3 +60,5 @@ ADR đã chốt thì không sửa nội dung; muốn đổi thì viết ADR mớ
 - [0014 — Đổi mật khẩu và thu hồi mọi phiên](0014-password-change-and-session-revocation.md): đã viết source FR-AUTH-06, chờ kiểm thử.
 
 - [0015 — Báo cáo nội dung và quyết định kiểm duyệt](0015-content-reports-and-moderation.md): Q-41, source/V11 đã viết, chờ kiểm thử.
+
+- [0016 — Lưu ảnh trên Cloudinary, tối ưu khi chuyển giao](0016-cloudinary-media-storage.md): tùy chọn qua `MEDIA_STORAGE`, đã viết source, chưa chạy với tài khoản thật.

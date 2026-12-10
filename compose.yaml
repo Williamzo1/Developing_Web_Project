@@ -23,6 +23,10 @@ services:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
       # Ảnh upload nằm trên volume media_data, không mất khi tạo lại container.
       MEDIA_STORAGE_PATH: /data/media
+      # ADR-0016: đặt MEDIA_STORAGE=cloudinary và CLOUDINARY_URL trong .env để lưu ảnh trên Cloudinary.
+      MEDIA_STORAGE: ${MEDIA_STORAGE:-local}
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+      CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-vcraft}
       # Địa chỉ công khai dùng cho mã QR và CORS; đổi khi triển khai có tên miền.
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
       APP_FRONTEND_URL: ${APP_BASE_URL:-http://localhost:5173}
