@@ -1,0 +1,4 @@
+$kind: collection
+name: 90 — Khóa/mở khóa xưởng demo và logout (chạy cuối)
+description: Chỉ khóa xưởng mới dofolder02tạo, không tự chọn xưởng đangdùng thật. Lock thu hồiphiên, unlock khôngđảm bảo tokencũ sốnglại. Sauđóloginlại nếu cần. Logoutlàkếtthúc cácflow.
+order: 17000

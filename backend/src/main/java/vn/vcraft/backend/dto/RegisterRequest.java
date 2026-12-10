@@ -21,6 +21,13 @@ public record RegisterRequest(
     @NotBlank @Size(max=254) @Email(message="Email không hợp lệ.")
     String email,
 
-    @NotBlank @Pattern(regexp="^[0-9+\\-\\s]{7,20}$", message="Số điện thoại không hợp lệ.")
+    @NotBlank @Pattern(regexp="^(?:0|\\+84)(?:[35789][0-9]{8}|2[0-9]{9})$", message="Số điện thoại không hợp lệ.")
     String phone
-) {}
+) {
+    public RegisterRequest {
+        username = username == null ? null : username.trim();
+        displayName = displayName == null ? null : displayName.trim();
+        email = email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
+        phone = phone == null ? null : phone.replaceAll("[\\s().-]", "");
+    }
+}

@@ -1,0 +1,51 @@
+﻿Folder,Request,Method,URL,Expected HTTP,Token
+00 — Chuẩn bị và login,01. Bắt đầu lượt mới và health,GET,{{baseUrl}}/api/health,200,Guest
+00 — Chuẩn bị và login,02. Login Admin (Artisan chỉ khi có),POST,{{baseUrl}}/api/login,200,Guest
+00 — Chuẩn bị và login,03. Login Buyer (Artisan chỉ khi có),POST,{{baseUrl}}/api/login,200,Guest
+00 — Chuẩn bị và login,04. Login Artisan (Artisan chỉ khi có),POST,{{baseUrl}}/api/login,200,Guest
+00 — Chuẩn bị và login,05. Lưu ID Buyer để đối chiếu người gửi,GET,{{baseUrl}}/api/me,200,reportBuyerToken
+"01 — Tin demo, gửi và kiểm quyền",01. Admin tạo tin công khai mới,POST,{{baseUrl}}/api/admin/news,201,reportAdminToken
+"01 — Tin demo, gửi và kiểm quyền",02. Public đọc tin trước báo cáo,GET,{{baseUrl}}/api/news/{{reportNewsSlug}},200,Guest
+"01 — Tin demo, gửi và kiểm quyền",03. Buyer gửi báo cáo,POST,{{baseUrl}}/api/reports,201,reportBuyerToken
+"01 — Tin demo, gửi và kiểm quyền",04. Buyer gửi trùng khi còn chờ,POST,{{baseUrl}}/api/reports,409,reportBuyerToken
+"01 — Tin demo, gửi và kiểm quyền",05. Guest gửi báo cáo cùng nội dung,POST,{{baseUrl}}/api/reports,201,Guest
+"01 — Tin demo, gửi và kiểm quyền",06. Guest gửi trùng từ cùng IP,POST,{{baseUrl}}/api/reports,409,Guest
+"01 — Tin demo, gửi và kiểm quyền",07. Admin không đóng vai người báo cáo,POST,{{baseUrl}}/api/reports,403,reportAdminToken
+"01 — Tin demo, gửi và kiểm quyền",08. Token không hợp lệ không bị hạ thành guest,POST,{{baseUrl}}/api/reports,401,Guest
+"01 — Tin demo, gửi và kiểm quyền",09. Guest không xem danh sách Admin,GET,{{baseUrl}}/api/admin/reports,401,Guest
+"01 — Tin demo, gửi và kiểm quyền",10. Buyer không đọc báo cáo qua Admin,GET,{{baseUrl}}/api/admin/reports/{{reportId}},403,reportBuyerToken
+"01 — Tin demo, gửi và kiểm quyền",11. Buyer không xử lý báo cáo,POST,{{baseUrl}}/api/admin/reports/{{reportId}}/resolve,403,reportBuyerToken
+"01 — Tin demo, gửi và kiểm quyền",12. Admin lọc báo cáo chờ,GET,{{baseUrl}}/api/admin/reports?status=PENDING&targetType=NEWS&page=0&size=12,200,reportAdminToken
+"01 — Tin demo, gửi và kiểm quyền",13. Admin đọc đúng người gửi và snapshot,GET,{{baseUrl}}/api/admin/reports/{{reportId}},200,reportAdminToken
+02 — Validation và version trước xử lý,01. Không nhận RFQ hoặc giao dịch làm target,POST,{{baseUrl}}/api/reports,400,reportBuyerToken
+02 — Validation và version trước xử lý,02. Lý do rỗng,POST,{{baseUrl}}/api/reports,400,reportBuyerToken
+02 — Validation và version trước xử lý,03. Target ID âm,POST,{{baseUrl}}/api/reports,400,reportBuyerToken
+02 — Validation và version trước xử lý,04. Nội dung không tồn tại,POST,{{baseUrl}}/api/reports,404,reportBuyerToken
+02 — Validation và version trước xử lý,05. Lọc status sai,GET,{{baseUrl}}/api/admin/reports?status=DONE,400,reportAdminToken
+02 — Validation và version trước xử lý,06. Phân trang sai,GET,{{baseUrl}}/api/admin/reports?size=51,400,reportAdminToken
+02 — Validation và version trước xử lý,07. Version cũ không ẩn nội dung,POST,{{baseUrl}}/api/admin/reports/{{reportId}}/resolve,409,reportAdminToken
+02 — Validation và version trước xử lý,08. Action sai,POST,{{baseUrl}}/api/admin/reports/{{reportId}}/resolve,400,reportAdminToken
+02 — Validation và version trước xử lý,09. Thiếu ghi chú xử lý,POST,{{baseUrl}}/api/admin/reports/{{reportId}}/resolve,400,reportAdminToken
+02 — Validation và version trước xử lý,10. Tin vẫn public sau các request lỗi,GET,{{baseUrl}}/api/news/{{reportNewsSlug}},200,Guest
+"03 — HIDE, xóa tin và giữ lịch sử",01. Admin xác nhận vi phạm và ẩn,POST,{{baseUrl}}/api/admin/reports/{{reportId}}/resolve,200,reportAdminToken
+"03 — HIDE, xóa tin và giữ lịch sử",02. Public không đọc tin đã ẩn,GET,{{baseUrl}}/api/news/{{reportNewsSlug}},404,Guest
+"03 — HIDE, xóa tin và giữ lịch sử",03. Admin thấy hidden thật,GET,{{baseUrl}}/api/admin/news/{{reportNewsId}},200,reportAdminToken
+"03 — HIDE, xóa tin và giữ lịch sử",04. Không xử lý lại report đã chốt,POST,{{baseUrl}}/api/admin/reports/{{reportId}}/resolve,409,reportAdminToken
+"03 — HIDE, xóa tin và giữ lịch sử",05. Không báo cáo mới một tin đã ẩn,POST,{{baseUrl}}/api/reports,404,reportBuyerToken
+"03 — HIDE, xóa tin và giữ lịch sử",06. Xóa vật lý tin demo,DELETE,{{baseUrl}}/api/admin/news/{{reportNewsId}},204,reportAdminToken
+"03 — HIDE, xóa tin và giữ lịch sử",07. Admin thấy snapshot khi target đã xóa,GET,{{baseUrl}}/api/admin/reports/{{reportGuestId}},200,reportAdminToken
+"03 — HIDE, xóa tin và giữ lịch sử",08. Không HIDE nội dung đã bị xóa,POST,{{baseUrl}}/api/admin/reports/{{reportGuestId}}/resolve,409,reportAdminToken
+"03 — HIDE, xóa tin và giữ lịch sử",09. DISMISS báo cáo mồ côi về mặt nội dung,POST,{{baseUrl}}/api/admin/reports/{{reportGuestId}}/resolve,200,reportAdminToken
+04 — Artisan và sản phẩm/lô (chạy riêng),01. Artisan báo cáo sản phẩm demo,POST,{{baseUrl}}/api/reports,201,reportArtisanToken
+04 — Artisan và sản phẩm/lô (chạy riêng),02. Artisan không đọc báo cáo qua Admin,GET,{{baseUrl}}/api/admin/reports/{{reportProductReportId}},403,reportArtisanToken
+04 — Artisan và sản phẩm/lô (chạy riêng),03. Admin ẩn sản phẩm theo report,POST,{{baseUrl}}/api/admin/reports/{{reportProductReportId}}/resolve,200,reportAdminToken
+04 — Artisan và sản phẩm/lô (chạy riêng),04. Public không đọc sản phẩm đã ẩn,GET,{{baseUrl}}/api/products/{{reportProductSlug}},404,Guest
+04 — Artisan và sản phẩm/lô (chạy riêng),05. Buyer báo cáo lô PUBLIC demo,POST,{{baseUrl}}/api/reports,201,reportBuyerToken
+04 — Artisan và sản phẩm/lô (chạy riêng),"06. Admin bác báo cáo, giữ nguyên lô",POST,{{baseUrl}}/api/admin/reports/{{reportBatchReportId}}/resolve,200,reportAdminToken
+04 — Artisan và sản phẩm/lô (chạy riêng),07. Lô vẫn công khai sau DISMISS,GET,{{baseUrl}}/api/batches/{{reportBatchCode}},200,Guest
+04 — Artisan và sản phẩm/lô (chạy riêng),08. Không báo cáo được lô PRIVATE kể cả biết ID,POST,{{baseUrl}}/api/reports,404,reportBuyerToken
+04 — Artisan và sản phẩm/lô (chạy riêng),09. Không báo cáo được sản phẩm đã ẩn,POST,{{baseUrl}}/api/reports,404,reportBuyerToken
+04 — Artisan và sản phẩm/lô (chạy riêng),10. Không báo cáo được tin nháp,POST,{{baseUrl}}/api/reports,404,reportBuyerToken
+90 — Logout (chạy cuối),01. Logout Buyer,POST,{{baseUrl}}/api/logout,204,reportBuyerToken
+90 — Logout (chạy cuối),02. Logout Artisan,POST,{{baseUrl}}/api/logout,204,reportArtisanToken
+90 — Logout (chạy cuối),03. Logout Admin,POST,{{baseUrl}}/api/logout,204,reportAdminToken

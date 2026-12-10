@@ -1,0 +1,1768 @@
+{
+  "info": {
+    "name": "vCraft — Bước 5 Lô, nhật ký, truy xuất và QR",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chưa chạy HTTP. Dùng DB thử có V1–V9 và category seed, Artisan đã duyệt/chưa khóa. Luồng chính tạo 2 sản phẩm và 1 lô, không gửi email. Không có cleanup toàn bộ; còn 1 mốc cuối. Ca độc lập cần token đúng vai trò. Không nhập/commit credential thật vào collection export."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "s5OwnerUsername",
+      "value": ""
+    },
+    {
+      "key": "s5OwnerPassword",
+      "value": ""
+    },
+    {
+      "key": "s5OwnerToken",
+      "value": ""
+    },
+    {
+      "key": "s5BuyerToken",
+      "value": ""
+    },
+    {
+      "key": "s5OtherToken",
+      "value": ""
+    },
+    {
+      "key": "s5AdminToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Luồng chính — chạy theo thứ tự",
+      "item": [
+        {
+          "name": "01 — Đăng nhập Artisan thử",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s5OwnerUsername}}\",\n  \"password\": \"{{s5OwnerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s5OwnerToken\",pm.response.json().token);pm.collectionVariables.set(\"s5Run\",\"b5-\"+Date.now().toString(36));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Đọc xưởng, câu chuyện",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s5WorkshopId\",r.id);pm.collectionVariables.set(\"s5FamilyHistory\",r.familyHistory??null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — Lấy category seed",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quote-categories",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const a=pm.response.json();pm.test(\"Có category\",()=>pm.expect(a.length).above(0));if(a.length)pm.collectionVariables.set(\"s5CategoryId\",a[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 — Tạo sản phẩm chính",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sản phẩm {{s5Run}}\",\n  \"categoryId\": {{s5CategoryId}},\n  \"referencePrice\": 40000,\n  \"priceVisible\": false,\n  \"mediaIds\": [],\n  \"tagIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s5ProductId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 — Tạo công đoạn chính",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{s5ProductId}}/steps",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"name\": \"Tạo hình\",\n    \"mediaIds\": []\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 — Đọc ID công đoạn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products/{{s5ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s5StepId\",pm.response.json().steps[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Tạo sản phẩm đối chứng cùng chủ",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sản phẩm đối chứng {{s5Run}}\",\n  \"categoryId\": {{s5CategoryId}},\n  \"referencePrice\": 40000,\n  \"priceVisible\": false,\n  \"mediaIds\": [],\n  \"tagIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s5OtherProductId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — Công đoạn của sản phẩm đối chứng",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{s5OtherProductId}}/steps",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"name\": \"Công đoạn đối chứng\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — Đọc ID công đoạn đối chứng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products/{{s5OtherProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s5OtherStepId\",pm.response.json().steps[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — Ngày server Việt Nam",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s5Today\",pm.response.json().today);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — Tạo lô PRIVATE, ẩn giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s5ProductId}},\n  \"code\": \"LOT-{{s5Run}}\",\n  \"name\": \"Lô truy xuất {{s5Run}}\",\n  \"description\": \"Dữ liệu thử bước 5\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 12,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 100000.5,\n  \"priceVisible\": false,\n  \"supplyCapacity\": \"100 chiếc/tuần\",\n  \"availableFrom\": \"{{s5Today}}\",\n  \"visibility\": \"PRIVATE\",\n  \"partnerNote\": \"Hộ chính chịu trách nhiệm; hộ cộng tác hỗ trợ nung.\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s5BatchId\",r.id);pm.collectionVariables.set(\"s5PublicCode\",r.publicCode);pm.test(\"Thông tin sửa lô\",()=>{pm.expect(r.productId).to.eql(Number(pm.collectionVariables.get(\"s5ProductId\")));pm.expect(r.priceVisible).to.eql(false);pm.expect(r.hidden).to.eql(false);pm.expect(r.partnerNote).to.include(\"hộ cộng tác\");});pm.test(\"Chủ thấy giá\",()=>pm.expect(r.referencePrice).to.eql(100000.5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — Đọc lại không mất ghi chú",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Thông tin sửa lô\",()=>{pm.expect(r.productId).to.eql(Number(pm.collectionVariables.get(\"s5ProductId\")));pm.expect(r.priceVisible).to.eql(false);pm.expect(r.hidden).to.eql(false);pm.expect(r.partnerNote).to.include(\"hộ cộng tác\");});pm.test(\"Chủ thấy giá\",()=>pm.expect(r.referencePrice).to.eql(100000.5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 — Public thiếu token không đọc private",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s5PublicCode}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 — Token sai không đọc private",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s5PublicCode}}?token=wrong-token",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 — Private không vào danh sách public",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches?productId={{s5ProductId}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không lộ private\",()=>pm.expect(pm.response.json().items.some(b=>b.publicCode===pm.collectionVariables.get(\"s5PublicCode\"))).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 — QR private cần liên kết trước",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/qr.png",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                  "pm.test(\"SHARE_TOKEN_REQUIRED\",()=>pm.expect(pm.response.json().code).to.eql(\"SHARE_TOKEN_REQUIRED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 — Tạo hai mốc mới",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/milestones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"title\": \"Tạo hình\",\n    \"happenedOn\": \"{{s5Today}}\",\n    \"processStepId\": {{s5StepId}},\n    \"mediaIds\": []\n  },\n  {\n    \"title\": \"Kiểm tra\",\n    \"note\": \"Biên bản thử\",\n    \"happenedOn\": \"{{s5Today}}\",\n    \"mediaIds\": []\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 — Lấy ID mốc và câu chuyện",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s5M1\",r.milestones[0].id);pm.collectionVariables.set(\"s5M2\",r.milestones[1].id);pm.test(\"Câu chuyện đúng xưởng\",()=>pm.expect(r.workshopFamilyHistory).to.eql(pm.collectionVariables.get(\"s5FamilyHistory\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 — Sửa mốc bằng ID",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/milestones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"id\": {{s5M1}},\n    \"title\": \"Tạo hình đã sửa\",\n    \"note\": \"Giữ ID\",\n    \"happenedOn\": \"{{s5Today}}\",\n    \"processStepId\": {{s5StepId}},\n    \"mediaIds\": null\n  },\n  {\n    \"id\": {{s5M2}},\n    \"title\": \"Kiểm tra\",\n    \"happenedOn\": \"{{s5Today}}\",\n    \"mediaIds\": []\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 — Xác nhận ID không đổi",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const a=pm.response.json().milestones;pm.test(\"Giữ hai ID\",()=>pm.expect(a.map(x=>x.id)).to.eql([Number(pm.collectionVariables.get(\"s5M1\")),Number(pm.collectionVariables.get(\"s5M2\"))]));pm.test(\"Tên đã sửa\",()=>pm.expect(a[0].title).to.eql(\"Tạo hình đã sửa\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 — Không đổi sản phẩm khi có mốc",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s5OtherProductId}},\n  \"code\": \"LOT-{{s5Run}}\",\n  \"name\": \"Lô truy xuất {{s5Run}}\",\n  \"description\": \"Dữ liệu thử bước 5\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 12,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 100000.5,\n  \"priceVisible\": false,\n  \"supplyCapacity\": \"100 chiếc/tuần\",\n  \"availableFrom\": \"{{s5Today}}\",\n  \"visibility\": \"PRIVATE\",\n  \"partnerNote\": \"Hộ chính chịu trách nhiệm; hộ cộng tác hỗ trợ nung.\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 — Không nhận công đoạn của sản phẩm khác",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/milestones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"title\": \"Sai công đoạn\",\n    \"happenedOn\": \"{{s5Today}}\",\n    \"processStepId\": {{s5OtherStepId}}\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 — Rollback không mất mốc cũ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Hai mốc vẫn giữ\",()=>pm.expect(pm.response.json().milestones.map(x=>x.id)).to.eql([Number(pm.collectionVariables.get(\"s5M1\")),Number(pm.collectionVariables.get(\"s5M2\"))]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 — Sinh liên kết riêng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/share-token",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const url=pm.response.json().shareUrl;const token=decodeURIComponent(/[?&]token=([^&]+)/.exec(url)[1]);pm.test(\"Có token\",()=>pm.expect(token).to.have.lengthOf(32));pm.collectionVariables.set(\"s5Token\",token);pm.collectionVariables.set(\"s5OldToken\",token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 — Khách xem landing qua token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s5PublicCode}}?token={{s5Token}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Ẩn giá và không trả trường token\",()=>{pm.expect(r.referencePrice).to.eql(null);pm.expect(r).not.to.have.property(\"shareToken\");});pm.test(\"Có nội dung truy xuất\",()=>{pm.expect(r.milestones.length).to.eql(2);pm.expect(r.partnerNote).to.include(\"hộ cộng tác\");pm.expect(r.workshopFamilyHistory).to.eql(pm.collectionVariables.get(\"s5FamilyHistory\"));});pm.test(\"No-store\",()=>pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 — Chủ tải QR private",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/qr.png",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": "Lưu PNG và giải mã khi kiểm thử tích hợp; collection không tự giải mã ZXing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"PNG download\",()=>{pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/png\");pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 — Không tải QR private qua route public",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s5PublicCode}}/qr.png",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 — Sinh lại liên kết, thay token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/share-token",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const url=pm.response.json().shareUrl;const token=decodeURIComponent(/[?&]token=([^&]+)/.exec(url)[1]);pm.test(\"Có token\",()=>pm.expect(token).to.have.lengthOf(32));pm.collectionVariables.set(\"s5Token\",token);pm.test(\"Token đã đổi\",()=>pm.expect(token).not.to.eql(pm.collectionVariables.get(\"s5OldToken\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 — Token cũ bị vô hiệu",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s5PublicCode}}?token={{s5OldToken}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 — Token mới xem được",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s5PublicCode}}?token={{s5Token}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Ẩn giá và không trả trường token\",()=>{pm.expect(r.referencePrice).to.eql(null);pm.expect(r).not.to.have.property(\"shareToken\");});pm.test(\"Có nội dung truy xuất\",()=>{pm.expect(r.milestones.length).to.eql(2);pm.expect(r.partnerNote).to.include(\"hộ cộng tác\");pm.expect(r.workshopFamilyHistory).to.eql(pm.collectionVariables.get(\"s5FamilyHistory\"));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 — Thu hồi liên kết",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/share-token",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "32 — Token thu hồi trả 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s5PublicCode}}?token={{s5Token}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33 — QR riêng cần sinh liên kết mới",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/qr.png",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "34 — Sinh token trước chuyển visibility",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/share-token",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const url=pm.response.json().shareUrl;const token=decodeURIComponent(/[?&]token=([^&]+)/.exec(url)[1]);pm.test(\"Có token\",()=>pm.expect(token).to.have.lengthOf(32));pm.collectionVariables.set(\"s5Token\",token);pm.collectionVariables.set(\"s5BeforeSwitchToken\",token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "35 — Chuyển PUBLIC không ảnh private",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s5ProductId}},\n  \"code\": \"LOT-{{s5Run}}\",\n  \"name\": \"Lô truy xuất {{s5Run}}\",\n  \"description\": \"Dữ liệu thử bước 5\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 12,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 100000.5,\n  \"priceVisible\": false,\n  \"supplyCapacity\": \"100 chiếc/tuần\",\n  \"availableFrom\": \"{{s5Today}}\",\n  \"visibility\": \"PUBLIC\",\n  \"partnerNote\": \"Hộ chính chịu trách nhiệm; hộ cộng tác hỗ trợ nung.\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "36 — Khách xem public, giá vẫn ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s5PublicCode}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Ẩn giá và không trả trường token\",()=>{pm.expect(r.referencePrice).to.eql(null);pm.expect(r).not.to.have.property(\"shareToken\");});pm.test(\"Có nội dung truy xuất\",()=>{pm.expect(r.milestones.length).to.eql(2);pm.expect(r.partnerNote).to.include(\"hộ cộng tác\");pm.expect(r.workshopFamilyHistory).to.eql(pm.collectionVariables.get(\"s5FamilyHistory\"));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "37 — Lọc kết hợp lô public",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches?productId={{s5ProductId}}&workshopId={{s5WorkshopId}}&kind=IN_STOCK",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Đúng lô thử\",()=>pm.expect(pm.response.json().items.some(b=>b.id==pm.collectionVariables.get(\"s5BatchId\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "38 — Public QR PNG",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s5PublicCode}}/qr.png",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"PNG\",()=>pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/png\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "39 — Không sinh private share cho PUBLIC",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/share-token",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "40 — Chuyển về PRIVATE, không khôi phục token",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s5ProductId}},\n  \"code\": \"LOT-{{s5Run}}\",\n  \"name\": \"Lô truy xuất {{s5Run}}\",\n  \"description\": \"Dữ liệu thử bước 5\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 12,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 100000.5,\n  \"priceVisible\": false,\n  \"supplyCapacity\": \"100 chiếc/tuần\",\n  \"availableFrom\": \"{{s5Today}}\",\n  \"visibility\": \"PRIVATE\",\n  \"partnerNote\": \"Hộ chính chịu trách nhiệm; hộ cộng tác hỗ trợ nung.\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "41 — Token trước đổi visibility không sống lại",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{s5PublicCode}}?token={{s5BeforeSwitchToken}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "42 — Xóa mốc bị bỏ khỏi danh sách",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/milestones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"id\": {{s5M1}},\n    \"title\": \"Tạo hình đã sửa\",\n    \"note\": \"Giữ ID\",\n    \"happenedOn\": \"{{s5Today}}\",\n    \"processStepId\": {{s5StepId}},\n    \"mediaIds\": null\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "43 — Đọc lại còn mốc ID cũ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Một mốc cũ được giữ\",()=>pm.expect(pm.response.json().milestones.map(x=>x.id)).to.eql([Number(pm.collectionVariables.get(\"s5M1\"))]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ca đầu vào và quyền — chạy sau luồng chính",
+      "item": [
+        {
+          "name": "ID âm",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches?productId=-1",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ID xưởng 0",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches?workshopId=0",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Loại không hợp lệ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches?kind=OTHER",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "size quá lớn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches?size=51",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Giá ba số lẻ",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s5ProductId}},\n  \"code\": \"LOT-{{s5Run}}\",\n  \"name\": \"Lô truy xuất {{s5Run}}\",\n  \"description\": \"Dữ liệu thử bước 5\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 12,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 1.234,\n  \"priceVisible\": false,\n  \"supplyCapacity\": \"100 chiếc/tuần\",\n  \"availableFrom\": \"{{s5Today}}\",\n  \"visibility\": \"PRIVATE\",\n  \"partnerNote\": \"Hộ chính chịu trách nhiệm; hộ cộng tác hỗ trợ nung.\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Giá vượt NUMERIC(15,2)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s5ProductId}},\n  \"code\": \"LOT-{{s5Run}}\",\n  \"name\": \"Lô truy xuất {{s5Run}}\",\n  \"description\": \"Dữ liệu thử bước 5\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 12,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 10000000000000,\n  \"priceVisible\": false,\n  \"supplyCapacity\": \"100 chiếc/tuần\",\n  \"availableFrom\": \"{{s5Today}}\",\n  \"visibility\": \"PRIVATE\",\n  \"partnerNote\": \"Hộ chính chịu trách nhiệm; hộ cộng tác hỗ trợ nung.\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Số lượng 0",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s5ProductId}},\n  \"code\": \"LOT-{{s5Run}}\",\n  \"name\": \"Lô truy xuất {{s5Run}}\",\n  \"description\": \"Dữ liệu thử bước 5\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 0,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 100000.5,\n  \"priceVisible\": false,\n  \"supplyCapacity\": \"100 chiếc/tuần\",\n  \"availableFrom\": \"{{s5Today}}\",\n  \"visibility\": \"PRIVATE\",\n  \"partnerNote\": \"Hộ chính chịu trách nhiệm; hộ cộng tác hỗ trợ nung.\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mã toàn khoảng trắng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s5ProductId}},\n  \"code\": \"   \",\n  \"name\": \"Lô truy xuất {{s5Run}}\",\n  \"description\": \"Dữ liệu thử bước 5\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 12,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 100000.5,\n  \"priceVisible\": false,\n  \"supplyCapacity\": \"100 chiếc/tuần\",\n  \"availableFrom\": \"{{s5Today}}\",\n  \"visibility\": \"PRIVATE\",\n  \"partnerNote\": \"Hộ chính chịu trách nhiệm; hộ cộng tác hỗ trợ nung.\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ID mốc lặp",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/milestones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"id\": {{s5M1}},\n    \"title\": \"Tạo hình đã sửa\",\n    \"note\": \"Giữ ID\",\n    \"happenedOn\": \"{{s5Today}}\",\n    \"processStepId\": {{s5StepId}},\n    \"mediaIds\": null\n  },\n  {\n    \"id\": {{s5M1}},\n    \"title\": \"Tạo hình đã sửa\",\n    \"note\": \"Giữ ID\",\n    \"happenedOn\": \"{{s5Today}}\",\n    \"processStepId\": {{s5StepId}},\n    \"mediaIds\": null\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ID mốc không thuộc lô",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/milestones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"id\": 9223372036854775807,\n    \"title\": \"Tạo hình đã sửa\",\n    \"note\": \"Giữ ID\",\n    \"happenedOn\": \"{{s5Today}}\",\n    \"processStepId\": {{s5StepId}},\n    \"mediaIds\": null\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quá 100 mốc",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/milestones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  },\n  {\n    \"title\": \"Mốc\",\n    \"happenedOn\": \"{{s5Today}}\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest không sửa",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s5ProductId}},\n  \"code\": \"LOT-{{s5Run}}\",\n  \"name\": \"Lô truy xuất {{s5Run}}\",\n  \"description\": \"Dữ liệu thử bước 5\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 12,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 100000.5,\n  \"priceVisible\": false,\n  \"supplyCapacity\": \"100 chiếc/tuần\",\n  \"availableFrom\": \"{{s5Today}}\",\n  \"visibility\": \"PRIVATE\",\n  \"partnerNote\": \"Hộ chính chịu trách nhiệm; hộ cộng tác hỗ trợ nung.\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer không sửa",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s5ProductId}},\n  \"code\": \"LOT-{{s5Run}}\",\n  \"name\": \"Lô truy xuất {{s5Run}}\",\n  \"description\": \"Dữ liệu thử bước 5\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 12,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 100000.5,\n  \"priceVisible\": false,\n  \"supplyCapacity\": \"100 chiếc/tuần\",\n  \"availableFrom\": \"{{s5Today}}\",\n  \"visibility\": \"PRIVATE\",\n  \"partnerNote\": \"Hộ chính chịu trách nhiệm; hộ cộng tác hỗ trợ nung.\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Artisan khác không đọc",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OtherToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Artisan khác không tạo link",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}/share-token",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5OtherToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin đọc kiểm duyệt",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không mở giá riêng tư\",()=>pm.expect(pm.response.json().referencePrice).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin không dùng route Artisan",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s5BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s5AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

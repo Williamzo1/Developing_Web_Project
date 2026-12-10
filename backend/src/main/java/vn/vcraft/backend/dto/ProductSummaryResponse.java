@@ -9,7 +9,7 @@ import java.time.*;
 public record ProductSummaryResponse(
     Long id, String slug, String name,
     String workshopName, String categoryName,
-    BigDecimal referencePrice,  // null nếu ẩn giá
+    BigDecimal referencePrice,  // Public: null khi ẩn; API quản lý của chủ xưởng trả giá đã lưu.
     MediaResponse coverImage,
     String description, String imageUrl
 ) {

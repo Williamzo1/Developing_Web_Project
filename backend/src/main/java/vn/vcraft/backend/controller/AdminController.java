@@ -37,14 +37,22 @@ public class AdminController {
     void hideProduct(@PathVariable long id) { admin.hideProduct(id); }
     @PostMapping("/batches/{id}/hide") @ResponseStatus(HttpStatus.NO_CONTENT)
     void hideBatch(@PathVariable long id) { admin.hideBatch(id); }
+    @GetMapping("/featured")
+    FeaturedResponse featured() { return admin.getFeatured(); }
     @PutMapping("/featured") @ResponseStatus(HttpStatus.NO_CONTENT)
     void featured(@Valid @RequestBody FeaturedInput i) { admin.setFeatured(i); }
     @GetMapping("/news")
-    PageResponse<NewsResponse> news(@Valid @ModelAttribute PageQuery q) { return admin.listNewsAdmin(q); }
+    PageResponse<AdminNewsResponse> news(@Valid @ModelAttribute PageQuery q) { return admin.listNewsAdmin(q); }
+    @GetMapping("/news/{id}")
+    AdminNewsResponse newsDetail(@PathVariable long id) { return admin.getNewsAdmin(id); }
+    @PostMapping("/news/{id}/hide") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void hideNews(@PathVariable long id) { admin.setNewsHidden(id,true); }
+    @PostMapping("/news/{id}/unhide") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void unhideNews(@PathVariable long id) { admin.setNewsHidden(id,false); }
     @PostMapping("/news") @ResponseStatus(HttpStatus.CREATED)
-    NewsResponse createNews(@AuthenticationPrincipal Actor a,@Valid @RequestBody NewsCreateInput i) { return admin.createNews(a,i); }
+    AdminNewsResponse createNews(@AuthenticationPrincipal Actor a,@Valid @RequestBody NewsCreateInput i) { return admin.createNews(a,i); }
     @PutMapping("/news/{id}")
-    NewsResponse updateNews(@AuthenticationPrincipal Actor actor,@PathVariable long id,@Valid @RequestBody NewsCreateInput i) { return admin.updateNews(actor,id,i); }
+    AdminNewsResponse updateNews(@AuthenticationPrincipal Actor actor,@PathVariable long id,@Valid @RequestBody NewsCreateInput i) { return admin.updateNews(actor,id,i); }
     @DeleteMapping("/news/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteNews(@PathVariable long id) { admin.deleteNews(id); }
 

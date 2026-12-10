@@ -1,0 +1,3 @@
+$kind: collection
+description: PUT featured thaytoànbộ 3nhóm, ảnhhưởng trangchủ toànhệthống. Chỉ dùng DB thử, lưu config trước để tham khảo; không tự restore config có thể đã khôngcòn hợplệ.
+order: 13000

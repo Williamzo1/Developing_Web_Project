@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.time.*;
 
 public record FeaturedInput(
-    List<@NotNull @Positive Long> workshopIds,
-    List<@NotNull @Positive Long> productIds,
-    List<@NotNull @Positive Long> batchIds
+    @Size(max=3) List<@NotNull @Positive Long> workshopIds,
+    @Size(max=6) List<@NotNull @Positive Long> productIds,
+    @Size(max=3) List<@NotNull @Positive Long> batchIds
 ) {}

@@ -1,108 +1,26 @@
-- Lỗi API thống nhất `{timestamp,status,code,message,path,fieldErrors}`, kể cả 401/403 từ Spring Security. Không trả stack trace, mật khẩu hoặc token trong lỗi.
-- Bean Validation tại DTO và service cho đăng nhập, cấp tài khoản hộ, sửa tên xưởng. Mật khẩu giới hạn **72 byte UTF-8** để phù hợp BCrypt; mật khẩu tạo mới ít nhất 10 ký tự và không chỉ chứa khoảng trắng.
-- Phân trang thật tại PostgreSQL qua JPA: `GET /api/products/page?page=0&size=12`. React danh mục dùng endpoint này. Endpoint cũ `/api/products` vẫn trả mảng để giữ tương thích.
-- `/api/buyer/**` chỉ cho BUYER; endpoint `GET /api/buyer/me` giúp kiểm tra quyền trước khi làm nghiệp vụ báo giá. ADMIN không tự động có quyền BUYER. `/api/me` vẫn dùng chung cho mọi tài khoản đã xác thực.
+# vCraft
 
-## 2. Chạy local từ bản ZIP
+Nền tảng triển lãm số làng nghề gốm Bát Tràng và kết nối mua sỉ. Ba vai trò: Buyer, Artisan và Admin. Dự án Spring Boot/PostgreSQL này không phải bản Express/Prisma; không có giỏ hàng hoặc thanh toán bán lẻ.
 
-Cần **JDK 17** (không chỉ JRE), Node 22 LTS hoặc Node >=20.19, PostgreSQL đang chạy, IntelliJ và Postman. Lần đầu Maven/npm cần Internet tải dependency.
+## Bắt đầu từ đây
 
-### Bước 1 — PostgreSQL
+1. [Cài đặt và chạy](docs/03-engineering/setup.md).
+2. [Luồng backend và nơi đặt mã](docs/03-engineering/backend-guide.md).
+3. [Hiện trạng và phần còn thiếu](docs/04-plan/status.md).
+4. [Mục lục tài liệu](docs/README.md).
 
+## Cấu trúc
 
-
-### Bước 2 — Backend trong IntelliJ
-
-Nếu wrapper báo `'powershell' is not recognized`, kiểm tra PATH Windows có `C:\Windows\System32\WindowsPowerShell\v1.0\`; hoặc chạy Maven goal `spring-boot:run` trong cửa sổ Maven của IntelliJ. Không đổi Spring Boot chỉ để sửa lỗi PATH.
-
-### Bước 3 — React ở terminal thứ hai
-
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-
-Mở `http://localhost:5173`. React chạy bằng Vite, backend chạy riêng bằng IntelliJ ở cổng 8080. Vite proxy `/api` đến backend nên không cần tắt CORS trên trình duyệt. Dừng server bằng Ctrl+C. File `.env.example` là mẫu tham khảo; Spring Boot không tự đọc file `.env`.
-
-### Bước 4 — Postman
-
-Import **file JSON Collection** và **file JSON Environment** trong `postman/`, chọn môi trường **vCraft local**. Folder **Phase 02 — Tài khoản và quyền xưởng** và **M1 — Backend foundation** là folder bên trong Collection của Postman, không phải thư mục trên ổ đĩa.
-
-Chạy folder M1 từ trên xuống: ba request đăng nhập lưu `buyerToken`, `artisanToken`, `adminToken`; tiếp đó kiểm tra phân trang, lỗi nhập liệu, 404, Buyer 200/Artisan 403/Admin 403/Guest 401. Token được lấy từ phản hồi đăng nhập, không lấy `token_hash` trong DB. Chạy folder Phase02 để chứng minh quyền sở hữu, cấp/duyệt hộ và đăng xuất. Token lưu trong Postman khi chạy trên máy; file environment bàn giao không chứa token.
-
-| Tên đăng nhập | Vai trò | Mật khẩu demo |
-|---|---|---|
-| buyer | BUYER | VcraftDemo17! |
-| admin | ADMIN | VcraftDemo17! |
-| xuong-men-lam | ARTISAN | VcraftDemo17! |
-| xuong-dat-nung | ARTISAN | VcraftDemo17! |
-
-Chỉ tài khoản demo trên profile local/demo. Không dùng mật khẩu này cho dữ liệu thật.
-
-## 3. Cấu trúc file và trách nhiệm MVC
-
-| Đường dẫn dưới backend/src/main/java/vn/vcraft/backend/ | Trách nhiệm |
+| Thư mục | Nội dung |
 |---|---|
-| controller/ | Nhận HTTP, bind DTO, `@Valid`, gọi service; không truy vấn DB trực tiếp ở endpoint mới. BuyerController cung cấp endpoint kiểm tra vùng Buyer. |
-| dto/ApiErrorResponse.java | Hợp đồng lỗi chung cho advice và Security. |
-| dto/LoginRequest.java, NewArtisanRequest.java, WorkshopUpdateRequest.java | Ràng buộc Bean Validation trên dữ liệu ghi. |
-| dto/PageQuery.java, PageResponse.java | Bind page/size có giá trị mặc định; DTO phản hồi phân trang, không lộ Spring Page/entity. PageQuery dùng JavaBean để bind query parameters. |
-| service/ | Nghiệp vụ, quyền sở hữu, giao dịch; `@Validated` kiểm tra đầu vào khi service được gọi qua Spring proxy. |
-| repository/ | Truy vấn JPA/JDBC hiện có; ProductRepository phân trang và count ở DB, fetch workshop/category trong cùng truy vấn. |
-| model/ | Entity và Actor (principal đã xác thực). |
-| validation/Utf8Bytes.java, Utf8BytesValidator.java | Constraint riêng đo số byte UTF-8 của mật khẩu, không chỉ số ký tự. |
-| exception/ApiException.java, ApiErrors.java | Lỗi nghiệp vụ có mã; một advice chuyển lỗi MVC/service/DB thành JSON an toàn. |
-| security/SecurityErrorWriter.java | Ghi cùng JSON cho lỗi Security xảy ra trước controller. |
-| security/BearerTokenFilter.java, BearerTokens.java | Đọc Bearer token, hash rồi tra phiên, tạo Actor. Không đổi cơ chế token sang JWT. |
-| config/SecurityConfig.java | Phân vai theo tiền tố URL; kiểm tra sở hữu vẫn ở service. |
-| config/DemoData.java, DemoAccounts.java | Nạp dữ liệu mẫu khi bật local/demo; không tạo lại schema. |
+| backend/ | Spring Boot 4.1.2, Java 17; controller → service → repository; migration Flyway |
+| frontend/ | React/Vite; giao diện và cấu hình Nginx |
+| postman/ | Collection và environment kiểm tra API |
+| docs/ | Yêu cầu, thiết kế, hướng dẫn và quyết định của nhóm |
+| scripts/ | Sao lưu/khôi phục dữ liệu và ảnh |
 
-Các file mới/sửa ngoài Java: `backend/pom.xml` (starter-validation), `backend/src/main/resources/application*.properties`, mẫu cấu hình private, `backend/tests/m1.py`, `frontend/src/main.jsx` và `styles.css`, Postman, tài liệu API/status/roadmap. Giữ mã frontend hiện có, chưa tái cấu trúc frontend trong chặng backend này.
+Backend/database đã được bổ sung source đến bước 7. Đổi mật khẩu và báo cáo vi phạm P2 còn thiếu; build tích hợp, migration/HTTP/quyền ảnh/đồng thời/VPS còn cần kiểm chứng. Không suy “chạy được” từ việc có endpoint. Xem [kết quả kiểm chứng](docs/03-engineering/verification.md).
 
-## 4. Workflow chạy
+Chạy backend tại backend/ bằng `sh ./mvnw spring-boot:run` (Git Bash/WSL) hoặc `.\mvnw.cmd spring-boot:run` (PowerShell), sau khi cấu hình database theo hướng dẫn. Frontend chạy ở terminal khác: `cd frontend`, `npm ci`, `npm run dev`. Không chạy Maven tại gốc nếu không chỉ rõ `-f backend/pom.xml`.
 
-**Khởi động:** cấu hình local → kết nối PostgreSQL → Flyway migrate → JPA validate → seed local/demo → nhận HTTP.
-
-**Đọc danh mục:** React gọi `/api/products/page` → Security cho GET công khai → controller bind và validate PageQuery → service tạo PageRequest → repository query có limit/offset + count → DTO PageResponse → React cập nhật danh sách và nút trang.
-
-**Ghi dữ liệu:** Bearer filter nhận diện Actor → Security kiểm vai trò → controller `@Valid` DTO → service kiểm sở hữu/nghiệp vụ → repository → PostgreSQL. Vi phạm input trả 400 và `fieldErrors`; thiếu/sai token 401; sai vai trò hoặc sửa xưởng khác 403. Luồng sở hữu xưởng giữ HTTP 403 của Phase02; các tài nguyên riêng tư sau này theo quy tắc 404 trong docs.
-
-**Lỗi:** lỗi controller/service qua ApiErrors; lỗi Security qua SecurityErrorWriter; cả hai dùng ApiErrorResponse. React hiển thị `message`, ánh xạ `fieldErrors` tới từng ô nhập; không dựa vào việc tách chuỗi message.
-
-## 5. Hợp đồng nhanh cho frontend
-
-```http
-GET /api/products/page?page=0&size=12
-```
-
-```json
-{"items":[],"page":0,"size":12,"totalElements":0,"totalPages":0,"first":true,"last":true}
-```
-
-`page` từ 0 đến 100000; `size` mặc định 12, từ 1 đến 50. Sắp xếp cố định `id ASC`. Trang vượt dữ liệu trả 200 với items rỗng. Chưa hỗ trợ sort/filter; không tự suy ra đây là CRUD sản phẩm hoàn chỉnh.
-
-Ví dụ lỗi nhập liệu:
-
-```json
-{"timestamp":"2026-11-12T00:00:00Z","status":400,"code":"VALIDATION_FAILED","message":"Vui lòng kiểm tra dữ liệu nhập.","path":"/api/login","fieldErrors":{"username":"Vui lòng nhập tên đăng nhập.","password":"Vui lòng nhập mật khẩu."}}
-```
-
-Danh sách đầy đủ: `docs/02-design/api-contract.md`; chi tiết chặng: `docs/03-engineering/m1-backend.md`.
-
-## 6. SQL, kiểm thử và bàn giao
-
-- Seed: `backend/src/main/resources/db/seed/`, chỉ local/demo. JPA `validate`, SQL init `never`. Kiểm tra DB: `SELECT version,description,success FROM flyway_schema_history ORDER BY installed_rank;`, `SELECT COUNT(*) FROM products;`, `SELECT COUNT(*) FROM accounts;`. Khởi động lại không tăng số bản ghi seed; bộ test HTTP chủ động tạo thêm hộ với username riêng, đó không phải seed bị trùng.
-- Build backend: tại backend chạy `.\mvnw.cmd clean package` (Linux `./mvnw clean package`). Build frontend: `npm ci` rồi `npm run build` trong frontend.
-- Backend đang chạy với DB **test riêng**, từ gốc chạy `python backend/tests/m1.py`. Test này chạy cả Phase02, tạo/duyệt thêm một hộ để kiểm tra; không chạy trên dữ liệu thật.
-- Kết quả kiểm tra thực tế và giới hạn môi trường: `docs/03-engineering/m1-verification.md`.
-
-Lỗi thường gặp: `password authentication failed` → kiểm tra user/password đúng PostgreSQL; `database does not exist` → tạo DB trống đúng tên; Flyway báo schema non-empty/no history → đổi sang DB mới và giữ DB cũ; cổng 8080 bận → dừng phiên backend cũ; React lỗi tải → gọi health/db trước và kiểm tra backend 8080; Java release không đúng → kiểm tra cả Maven Runner JRE, không chỉ Project SDK.
-
-
-## Bản cập nhật THẮNG — M1 Backend bước 1–10
-
-Đọc [hướng dẫn cập nhật, kiểm thử và phần cần làm ở bước 11](docs/03-engineering/m1-steps-1-10.md).
-Hợp đồng API mới nằm ở [api-contract.md](docs/02-design/api-contract.md).
-Folder Postman `M1 steps 1–10` có 54 request bổ sung. Chạy kiểm thử mới bằng
-`python backend/tests/m1_extension.py` với backend local/demo đang chạy.
+Không commit `.env`, cấu hình private, mật khẩu, token hoặc ảnh thử. AI đọc [AGENTS.md](AGENTS.md) trước khi làm; chỉ chuẩn bị lệnh Git khi được yêu cầu, không tự push/merge.

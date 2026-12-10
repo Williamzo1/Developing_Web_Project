@@ -1,0 +1,1308 @@
+{
+  "info": {
+    "_postman_id": "ead481f5-bf88-4146-8fe4-c3f15dd3db91",
+    "name": "vCraft — Bước 4 Sản phẩm và tra cứu",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Thao tác DB thử sau V1–V9. Chọn Artisan đã duyệt/không khóa, có seed category/tag. Luồng tạo 3 sản phẩm và 1 lô PRIVATE demo; không chạy trên dữ liệu thật. Ca riêng cần token tương ứng. Chưa chạy HTTP trong phiên triển khai."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "s4OwnerUsername",
+      "value": ""
+    },
+    {
+      "key": "s4OwnerPassword",
+      "value": ""
+    },
+    {
+      "key": "s4OwnerToken",
+      "value": ""
+    },
+    {
+      "key": "s4OtherToken",
+      "value": ""
+    },
+    {
+      "key": "s4BuyerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Luồng chính — thao tác theo thứ tự",
+      "item": [
+        {
+          "name": "01 — Artisan đăng nhập",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s4OwnerUsername}}\",\n  \"password\": \"{{s4OwnerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s4OwnerToken\",pm.response.json().token);pm.collectionVariables.set(\"s4Run\",\"p4-\"+Date.now().toString(36));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Lấy ID xưởng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s4WorkshopId\",pm.response.json().workshop);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — Lấy phân loại có sẵn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quote-categories",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const a=pm.response.json();pm.test(\"Có phân loại\",()=>pm.expect(a.length).above(0));if(a.length)pm.collectionVariables.set(\"s4CategoryId\",a[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 — Lấy tag có sẵn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quote-tags",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const a=pm.response.json();pm.test(\"Có tag seed\",()=>pm.expect(a.length).above(0));if(a.length){pm.collectionVariables.set(\"s4TagIdsJson\",JSON.stringify([a[0].id]));pm.collectionVariables.set(\"s4TagSlug\",a[0].slug);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 — Hồ sơ xưởng để tìm tên",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s4WorkshopNameQuery\",encodeURIComponent(pm.response.json().name));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 — Tạo sản phẩm A ẩn giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bình {{s4Run}} A\",\n  \"categoryId\": {{s4CategoryId}},\n  \"description\": \"Sản phẩm thử bước 4\",\n  \"referencePrice\": 150000.25,\n  \"priceVisible\": false,\n  \"tagIds\": {{s4TagIdsJson}},\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s4ProductId\",r.id);pm.collectionVariables.set(\"s4ProductSlug\",r.slug);pm.test(\"Chủ thấy giá\",()=>pm.expect(r.referencePrice).to.eql(150000.25));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Tạo B ẩn giá khác",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Chén {{s4Run}} B\",\n  \"categoryId\": {{s4CategoryId}},\n  \"description\": \"Sản phẩm thử bước 4\",\n  \"referencePrice\": 900000,\n  \"priceVisible\": false,\n  \"tagIds\": {{s4TagIdsJson}},\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s4SecondId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — Tạo C công khai giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Đĩa {{s4Run}} C\",\n  \"categoryId\": {{s4CategoryId}},\n  \"description\": \"Sản phẩm thử bước 4\",\n  \"referencePrice\": 80000,\n  \"priceVisible\": true,\n  \"tagIds\": {{s4TagIdsJson}},\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s4PublicPriceId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — Public detail vẫn che giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/{{s4ProductSlug}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Giá null\",()=>pm.expect(r.referencePrice).to.eql(null));pm.test(\"Có categoryId/tagIds để sửa\",()=>{pm.expect(r.categoryId).to.exist;pm.expect(r.tagIds).to.be.an(\"array\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — Bearer chủ trên URL public vẫn che giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/{{s4ProductSlug}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không unmask qua public\",()=>pm.expect(pm.response.json().referencePrice).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — Owner detail thấy giá và trạng thái",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Giá đã lưu\",()=>pm.expect(r.referencePrice).to.eql(150000.25));pm.test(\"Chưa ẩn sản phẩm\",()=>pm.expect(r.hidden).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — Lọc kết hợp và tìm tên",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?q={{s4Run}}&workshopId={{s4WorkshopId}}&categoryId={{s4CategoryId}}&tagSlug={{s4TagSlug}}&sort=name&direction=asc&page=0&size=12",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Đúng ba sản phẩm demo\",()=>pm.expect(r.totalElements).to.eql(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 — Sort giá ASC không lộ giá ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?q={{s4Run}}&sort=price&direction=asc&size=50",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "const ids=[Number(pm.collectionVariables.get(\"s4ProductId\")),Number(pm.collectionVariables.get(\"s4SecondId\"))];",
+                  "const hidden=r.items.filter(p=>ids.includes(p.id));",
+                  "pm.test(\"Giá ẩn null\",()=>pm.expect(hidden.every(p=>p.referencePrice===null)).to.eql(true));",
+                  "pm.test(\"Giá ẩn xếp theo id, không theo số tiền\",()=>pm.expect(hidden.map(p=>p.id)).to.eql([...ids].sort((a,b)=>a-b)));",
+                  "pm.test(\"Giá public có trước nhóm null\",()=>pm.expect(r.items[0].id).to.eql(Number(pm.collectionVariables.get(\"s4PublicPriceId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 — Sort giá DESC vẫn không lộ giá ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?q={{s4Run}}&sort=price&direction=desc&size=50",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "const ids=[Number(pm.collectionVariables.get(\"s4ProductId\")),Number(pm.collectionVariables.get(\"s4SecondId\"))];",
+                  "const hidden=r.items.filter(p=>ids.includes(p.id));",
+                  "pm.test(\"Giá ẩn null\",()=>pm.expect(hidden.every(p=>p.referencePrice===null)).to.eql(true));",
+                  "pm.test(\"Giá ẩn xếp theo id, không theo số tiền\",()=>pm.expect(hidden.map(p=>p.id)).to.eql([...ids].sort((a,b)=>a-b)));",
+                  "pm.test(\"Giá public có trước nhóm null\",()=>pm.expect(r.items[0].id).to.eql(Number(pm.collectionVariables.get(\"s4PublicPriceId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 — Trang đầu size=2",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?q={{s4Run}}&page=0&size=2",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Hai phần tử, hai trang\",()=>{pm.expect(r.items.length).to.eql(2);pm.expect(r.totalPages).to.eql(2);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 — Trang sau có phần còn lại",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?q={{s4Run}}&page=1&size=2",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Một phần tử còn lại\",()=>pm.expect(pm.response.json().items.length).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 — Tag không tồn tại trả trang rỗng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?q={{s4Run}}&tagSlug=missing-{{s4Run}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không khớp\",()=>pm.expect(pm.response.json().totalElements).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 — Tìm xưởng theo tên",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workshops?q={{s4WorkshopNameQuery}}&sort=name&direction=asc",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Có xưởng của mình\",()=>pm.expect(r.items.some(w=>w.id==pm.collectionVariables.get(\"s4WorkshopId\"))).to.eql(true));pm.test(\"openNow boolean\",()=>pm.expect(r.items.every(w=>typeof w.openNow===\"boolean\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 — Tạo quy trình hai công đoạn",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}/steps",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"name\": \"Tạo hình\",\n    \"mediaIds\": []\n  },\n  {\n    \"name\": \"Nung\",\n    \"mediaIds\": []\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 — Đọc ID công đoạn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const s=pm.response.json().steps;pm.collectionVariables.set(\"s4StepA\",s[0].id);pm.collectionVariables.set(\"s4StepB\",s[1].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 — Đổi thứ tự bằng ID, giữ liên kết",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}/steps",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"id\": {{s4StepB}},\n    \"name\": \"Nung\",\n    \"mediaIds\": []\n  },\n  {\n    \"id\": {{s4StepA}},\n    \"name\": \"Tạo hình đã sửa\",\n    \"mediaIds\": []\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 — Đọc lại ID và thứ tự",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const s=pm.response.json().steps;pm.test(\"Giữ ID khi đổi thứ tự\",()=>pm.expect(s.map(x=>x.id)).to.eql([Number(pm.collectionVariables.get(\"s4StepB\")),Number(pm.collectionVariables.get(\"s4StepA\"))]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 — Lấy ngày Việt Nam để tạo mốc demo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s4Today\",pm.response.json().today);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 — Tạo lô riêng demo kiểm liên kết",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s4ProductId}},\n  \"code\": \"S4-{{s4Run}}\",\n  \"name\": \"Lô kiểm liên kết công đoạn\",\n  \"kind\": \"IN_STOCK\",\n  \"visibility\": \"PRIVATE\",\n  \"quantity\": 1,\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s4BatchId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 — Mốc lô tham chiếu công đoạn A",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s4BatchId}}/milestones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"title\": \"Đã tạo hình\",\n    \"happenedOn\": \"{{s4Today}}\",\n    \"processStepId\": {{s4StepA}},\n    \"mediaIds\": []\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 — Chặn xóa công đoạn còn được dùng",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}/steps",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"id\": {{s4StepB}},\n    \"name\": \"Nung\",\n    \"mediaIds\": []\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                  "pm.test(\"Giữ lịch sử\",()=>pm.expect(pm.response.json().code).to.eql(\"STEP_IN_USE\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 — Tháo mốc demo có chủ đích",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{s4BatchId}}/milestones",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Chỉ dùng dữ liệu thử vừa tạo. Request thay toàn bộ mốc, không chạy trên lô thật.",
+            "body": {
+              "mode": "raw",
+              "raw": "[]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 — Xóa công đoạn không còn tham chiếu",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}/steps",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"id\": {{s4StepB}},\n    \"name\": \"Nung\",\n    \"mediaIds\": []\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 — Ẩn sản phẩm A",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 — Public không đọc sản phẩm đã ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/{{s4ProductSlug}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 — Chủ vẫn đọc bản đã ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Đã ẩn\",()=>pm.expect(pm.response.json().hidden).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ca độc lập — điều kiện và quyền",
+      "item": [
+        {
+          "name": "A — Sort không thuộc whitelist",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?sort=referencePrice",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B — Chiều sort không hợp lệ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?direction=up",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C — ID bộ lọc phải dương",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?workshopId=-1",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D — Giới hạn trang",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?size=51",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E — Trang bắt đầu từ 0",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?page=-1",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F — Tìm tên quá 160 ký tự",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?q=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G — Dấu phần trăm được tìm như ký tự",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?q=%25",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Literal %\",()=>pm.expect(pm.response.json().items.every(p=>p.name.includes(\"%\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H — Dấu gạch dưới được tìm như ký tự",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?q=_",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Literal _\",()=>pm.expect(pm.response.json().items.every(p=>p.name.includes(\"_\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "I — Giá quá hai số lẻ",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bình {{s4Run}} A\",\n  \"categoryId\": {{s4CategoryId}},\n  \"description\": \"Sản phẩm thử bước 4\",\n  \"referencePrice\": 1.234,\n  \"priceVisible\": false,\n  \"tagIds\": {{s4TagIdsJson}},\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "J — Giá vượt NUMERIC(15,2)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bình {{s4Run}} A\",\n  \"categoryId\": {{s4CategoryId}},\n  \"description\": \"Sản phẩm thử bước 4\",\n  \"referencePrice\": 10000000000000,\n  \"priceVisible\": false,\n  \"tagIds\": {{s4TagIdsJson}},\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K — Buyer không sửa sản phẩm",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bình {{s4Run}} A\",\n  \"categoryId\": {{s4CategoryId}},\n  \"description\": \"Sản phẩm thử bước 4\",\n  \"referencePrice\": 150000.25,\n  \"priceVisible\": false,\n  \"tagIds\": {{s4TagIdsJson}},\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L — Artisan khác không sửa sản phẩm",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{s4ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s4OtherToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bình {{s4Run}} A\",\n  \"categoryId\": {{s4CategoryId}},\n  \"description\": \"Sản phẩm thử bước 4\",\n  \"referencePrice\": 150000.25,\n  \"priceVisible\": false,\n  \"tagIds\": {{s4TagIdsJson}},\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M — Guest không tạo sản phẩm",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bình {{s4Run}} A\",\n  \"categoryId\": {{s4CategoryId}},\n  \"description\": \"Sản phẩm thử bước 4\",\n  \"referencePrice\": 150000.25,\n  \"priceVisible\": false,\n  \"tagIds\": {{s4TagIdsJson}},\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "N — Tìm tên không phân biệt hoa thường",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?q=BÌNH&sort=id&direction=asc",
+            "header": [],
+            "description": "Không bỏ dấu tự động: binh không được đảm bảo khớp Bình."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Tên chứa BÌNH\",()=>pm.expect(pm.response.json().items.every(p=>p.name.toLocaleUpperCase(\"vi\").includes(\"BÌNH\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

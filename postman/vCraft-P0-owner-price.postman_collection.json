@@ -1,0 +1,1351 @@
+{
+  "info": {
+    "_postman_id": "298548f5-9a75-4fb9-9e1e-9d64e506da68",
+    "name": "vCraft P0 — Giá nội bộ và ẩn giá công khai",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "DB local/demo riêng. Chạy tất cả theo thứ tự, 1 iteration. Không đăng ký Buyer/không gửi email; tạo 2 xưởng test, sản phẩm và lô. Tài khoản xưởng test còn lại trong DB. Dùng environment baseUrl/adminUsername/adminPassword. Bộ mới chưa chạy qua HTTP trong môi trường soạn."
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "00 | Chuẩn bị riêng — không đăng ký Buyer, không gửi email",
+      "item": [
+        {
+          "name": "PRICE-001 | Health và tạo mã lần chạy",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health",
+            "header": [],
+            "description": "Health và tạo mã lần chạy; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.clear();",
+                  "pm.collectionVariables.set(\"p0RunId\",Date.now().toString(36)+Math.random().toString(36).slice(2,6));",
+                  "pm.collectionVariables.set(\"p0DemoPassword\",\"PriceDemo17!\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-002 | Admin đăng nhập",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Admin đăng nhập; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"p0AdminToken\",b.token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-003 | Lấy category",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quote-categories",
+            "header": [],
+            "description": "Lấy category; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b).to.be.an(\"array\").and.not.empty; });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"p0CategoryId\",b[0].id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-004 | Cấp xưởng A",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/workshops",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Cấp xưởng A; HTTP 201. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workshopName\": \"Xưởng kiểm giá A {{p0RunId}}\",\n  \"username\": \"price-a-{{p0RunId}}\",\n  \"password\": \"{{p0DemoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"p0WorkshopA\",b.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-005 | Duyệt xưởng A",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/workshops/{{p0WorkshopA}}/approve",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0AdminToken}}"
+              }
+            ],
+            "description": "Duyệt xưởng A; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-006 | Xưởng A đăng nhập",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Xưởng A đăng nhập; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"price-a-{{p0RunId}}\",\n  \"password\": \"{{p0DemoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"p0TokenA\",b.token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-007 | Cấp xưởng B",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/workshops",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Cấp xưởng B; HTTP 201. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workshopName\": \"Xưởng kiểm giá B {{p0RunId}}\",\n  \"username\": \"price-b-{{p0RunId}}\",\n  \"password\": \"{{p0DemoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"p0WorkshopB\",b.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-008 | Duyệt xưởng B",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/workshops/{{p0WorkshopB}}/approve",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0AdminToken}}"
+              }
+            ],
+            "description": "Duyệt xưởng B; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-009 | Xưởng B đăng nhập",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Xưởng B đăng nhập; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"price-b-{{p0RunId}}\",\n  \"password\": \"{{p0DemoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"p0TokenB\",b.token); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 | Giá sản phẩm — owner đọc được, public không thấy",
+      "item": [
+        {
+          "name": "PRICE-010 | A tạo sản phẩm ẩn giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "A tạo sản phẩm ẩn giá; HTTP 201. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sản phẩm kiểm giá {{p0RunId}}\",\n  \"categoryId\": {{p0CategoryId}},\n  \"referencePrice\": 150000.25,\n  \"priceVisible\": false,\n  \"tagIds\": [],\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(150000.25); pm.expect(b.priceVisible).to.eql(false); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"p0ProductId\",b.id); pm.collectionVariables.set(\"p0ProductSlug\",b.slug); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-011 | A đọc lại giá nội bộ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products/{{p0ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "A đọc lại giá nội bộ; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(150000.25); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-012 | Danh sách quản lý trả giá nội bộ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "Danh sách quản lý trả giá nội bộ; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.find(x=>x.id===Number(pm.collectionVariables.get(\"p0ProductId\"))).referencePrice).to.eql(150000.25); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-013 | Guest đọc id không thấy giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/{{p0ProductId}}",
+            "header": [],
+            "description": "Guest đọc id không thấy giá; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-014 | Owner token gọi API public vẫn bị ẩn giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/{{p0ProductSlug}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "Owner token gọi API public vẫn bị ẩn giá; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-015 | Danh mục public không lộ giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/page?workshopId={{p0WorkshopA}}",
+            "header": [],
+            "description": "Danh mục public không lộ giá; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.items.find(x=>x.id===Number(pm.collectionVariables.get(\"p0ProductId\"))).referencePrice).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-016 | Guest không vào quản lý",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products/{{p0ProductId}}",
+            "header": [],
+            "description": "Guest không vào quản lý; HTTP 401. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-017 | Xưởng B không đọc giá A",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products/{{p0ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenB}}"
+              }
+            ],
+            "description": "Xưởng B không đọc giá A; HTTP 404. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-018 | A sửa giá nhưng tiếp tục ẩn",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{p0ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "A sửa giá nhưng tiếp tục ẩn; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sản phẩm kiểm giá {{p0RunId}}\",\n  \"categoryId\": {{p0CategoryId}},\n  \"referencePrice\": 175000.5,\n  \"priceVisible\": false,\n  \"tagIds\": [],\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(175000.50); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-019 | Giá public sau sửa vẫn null",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/{{p0ProductId}}",
+            "header": [],
+            "description": "Giá public sau sửa vẫn null; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-020 | B không sửa giá A",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{p0ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "B không sửa giá A; HTTP 404. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sản phẩm kiểm giá {{p0RunId}}\",\n  \"categoryId\": {{p0CategoryId}},\n  \"referencePrice\": 175000.5,\n  \"priceVisible\": false,\n  \"tagIds\": [],\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-021 | Bật công khai giá",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{p0ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Bật công khai giá; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sản phẩm kiểm giá {{p0RunId}}\",\n  \"categoryId\": {{p0CategoryId}},\n  \"referencePrice\": 175000.5,\n  \"priceVisible\": true,\n  \"tagIds\": [],\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(175000.50); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-022 | Public thấy đúng giá khi bật",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/{{p0ProductId}}",
+            "header": [],
+            "description": "Public thấy đúng giá khi bật; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(175000.50); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-023 | Ẩn lại giá sản phẩm",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/products/{{p0ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Ẩn lại giá sản phẩm; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sản phẩm kiểm giá {{p0RunId}}\",\n  \"categoryId\": {{p0CategoryId}},\n  \"referencePrice\": 175000.5,\n  \"priceVisible\": false,\n  \"tagIds\": [],\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(175000.50); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 | Giá lô — public, nested và share token",
+      "item": [
+        {
+          "name": "PRICE-024 | Tạo lô ẩn giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Tạo lô ẩn giá; HTTP 201. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{p0ProductId}},\n  \"code\": \"PRICE-{{p0RunId}}\",\n  \"name\": \"Lô kiểm giá\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 5,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 250000.75,\n  \"priceVisible\": false,\n  \"visibility\": \"PUBLIC\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(250000.75); pm.expect(b.product.referencePrice).to.eql(null); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"p0BatchId\",b.id); pm.collectionVariables.set(\"p0PublicCode\",b.publicCode); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-025 | A đọc lô có giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{p0BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "A đọc lô có giá; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(250000.75); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-026 | Danh sách lô quản lý có giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "Danh sách lô quản lý có giá; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.find(x=>x.id===Number(pm.collectionVariables.get(\"p0BatchId\"))).referencePrice).to.eql(250000.75); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-027 | Landing public ẩn giá lô và sản phẩm",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{p0PublicCode}}",
+            "header": [],
+            "description": "Landing public ẩn giá lô và sản phẩm; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(null); pm.expect(b.product.referencePrice).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-028 | Danh sách public ẩn giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches?workshopId={{p0WorkshopA}}",
+            "header": [],
+            "description": "Danh sách public ẩn giá; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.items.find(x=>x.id===Number(pm.collectionVariables.get(\"p0BatchId\"))).referencePrice).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-029 | Lô nhúng trong owner product vẫn là public summary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/products/{{p0ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "Lô nhúng trong owner product vẫn là public summary; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(175000.50); pm.expect(b.publicBatches.find(x=>x.id===Number(pm.collectionVariables.get(\"p0BatchId\"))).referencePrice).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-030 | B không đọc lô A",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{p0BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenB}}"
+              }
+            ],
+            "description": "B không đọc lô A; HTTP 404. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-031 | B không sửa lô A",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{p0BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "B không sửa lô A; HTTP 404. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{p0ProductId}},\n  \"code\": \"PRICE-{{p0RunId}}\",\n  \"name\": \"Lô kiểm giá\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 5,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 250000.75,\n  \"priceVisible\": false,\n  \"visibility\": \"PUBLIC\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-032 | Admin không dùng API Artisan để đọc giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{p0BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0AdminToken}}"
+              }
+            ],
+            "description": "Admin không dùng API Artisan để đọc giá; HTTP 403. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-033 | A sửa giá và chuyển private",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{p0BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "A sửa giá và chuyển private; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{p0ProductId}},\n  \"code\": \"PRICE-{{p0RunId}}\",\n  \"name\": \"Lô kiểm giá\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 5,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 275000.5,\n  \"priceVisible\": false,\n  \"visibility\": \"PRIVATE\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(275000.50); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-034 | Private không token trả 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{p0PublicCode}}",
+            "header": [],
+            "description": "Private không token trả 404; HTTP 404. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-035 | Tạo link chia sẻ",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches/{{p0BatchId}}/share-token",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "Tạo link chia sẻ; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"p0ShareToken\",b.shareUrl.split(\"?token=\")[1]); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-036 | Link chia sẻ không tiết lộ giá đã ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{p0PublicCode}}?token={{p0ShareToken}}",
+            "header": [],
+            "description": "Link chia sẻ không tiết lộ giá đã ẩn; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(null); pm.expect(b.product.referencePrice).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-037 | Token chủ xưởng trên URL public vẫn không lộ giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{p0PublicCode}}?token={{p0ShareToken}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "Token chủ xưởng trên URL public vẫn không lộ giá; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-038 | Thu hồi link",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/artisan/batches/{{p0BatchId}}/share-token",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "Thu hồi link; HTTP 204. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-039 | Link đã thu hồi trả 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{p0PublicCode}}?token={{p0ShareToken}}",
+            "header": [],
+            "description": "Link đã thu hồi trả 404; HTTP 404. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-040 | Bật giá và public lô",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{p0BatchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Bật giá và public lô; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{p0ProductId}},\n  \"code\": \"PRICE-{{p0RunId}}\",\n  \"name\": \"Lô kiểm giá\",\n  \"kind\": \"IN_STOCK\",\n  \"quantity\": 5,\n  \"unit\": \"chiếc\",\n  \"referencePrice\": 275000.5,\n  \"priceVisible\": true,\n  \"visibility\": \"PUBLIC\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(275000.50); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-041 | Public thấy giá lô nhưng sản phẩm vẫn ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{p0PublicCode}}",
+            "header": [],
+            "description": "Public thấy giá lô nhưng sản phẩm vẫn ẩn; HTTP 200. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}",
+                  "pm.test(\"Giá và quyền truy cập\", () => { pm.expect(b.referencePrice).to.eql(275000.50); pm.expect(b.product.referencePrice).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 | Kết thúc — chỉ ẩn dữ liệu vừa tạo",
+      "item": [
+        {
+          "name": "PRICE-042 | Admin ẩn lô kiểm thử",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/batches/{{p0BatchId}}/hide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0AdminToken}}"
+              }
+            ],
+            "description": "Admin ẩn lô kiểm thử; HTTP 204. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-043 | A ẩn sản phẩm kiểm thử",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/artisan/products/{{p0ProductId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "A ẩn sản phẩm kiểm thử; HTTP 204. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-044 | Xưởng A logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logout",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenA}}"
+              }
+            ],
+            "description": "Xưởng A logout; HTTP 204. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PRICE-045 | Xưởng B logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logout",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{p0TokenB}}"
+              }
+            ],
+            "description": "Xưởng B logout; HTTP 204. Biến phát sinh tự lưu ở collection. Chỉ dùng DB test."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "let b; try { b=pm.response.json(); } catch (_) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

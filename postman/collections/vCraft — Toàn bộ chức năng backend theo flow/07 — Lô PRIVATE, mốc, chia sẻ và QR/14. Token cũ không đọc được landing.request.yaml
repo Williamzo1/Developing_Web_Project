@@ -1,0 +1,26 @@
+$kind: http-request
+description: Token cũ không đọc được landing
+url: "{{baseUrl}}/api/batches/{{batchPublicCode}}?token={{shareToken}}"
+method: GET
+queryParams:
+  token: "{{shareToken}}"
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["batchPublicCode", "shareToken"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 404",()=>pm.response.to.have.status(404));
+      if(pm.response.code===404){
+
+
+      }
+    language: text/javascript
+order: 14000

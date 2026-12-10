@@ -4,6 +4,7 @@ import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import vn.vcraft.backend.dto.*;
+import vn.vcraft.backend.model.Actor;
 
 @Repository
 public class QuoteMatchingRepository {
@@ -13,7 +14,7 @@ public class QuoteMatchingRepository {
     this.db = db;
   }
 
-  // Q-38: change ONLY this function when tag matching is decided.
+  // Q-03/Q-38: trùng ít nhất một tag; giữ quy tắc này ở một nơi.
   private String eligibilityPredicate() {
     return """
            ((r.mode='TARGETED' AND r.target_workshop_id=w.id) OR
@@ -28,7 +29,7 @@ public class QuoteMatchingRepository {
   public boolean isEligible(long requestId, long workshopId) {
     return Boolean.TRUE.equals(
         db.queryForObject(
-            "SELECT EXISTS(SELECT 1 FROM quote_requests r JOIN workshops w ON w.id=? AND w.approved"
+            "SELECT EXISTS(SELECT 1 FROM quote_requests r JOIN workshops w ON w.id=? AND w.approved AND w.locked_at IS NULL"
                 + " WHERE r.id=? AND "
                 + eligibilityPredicate()
                 + ")",
@@ -39,13 +40,7 @@ public class QuoteMatchingRepository {
 
   public org.springframework.data.domain.Page<Long> visiblePage(
       long workshopId, int page, int size) {
-    String from =
-        " FROM quote_requests r JOIN workshops w ON w.id=? AND w.approved WHERE "
-            + "EXISTS(SELECT 1 FROM quotes q WHERE q.request_id=r.id AND q.workshop_id=w.id) OR "
-            + "(r.status<>'DRAFT' AND (r.mode='TARGETED' OR r.status IN ('SENT','BIDDING')) AND "
-            + eligibilityPredicate()
-            + ")";
-    // Parenthesize the visibility predicate to keep approval applied to every branch.
+    String from=visibleFrom();
     Long total = db.queryForObject("SELECT count(*)" + from, Long.class, workshopId);
     List<Long> ids =
         db.queryForList(
@@ -58,10 +53,42 @@ public class QuoteMatchingRepository {
         ids, org.springframework.data.domain.PageRequest.of(page, size), total);
   }
 
+  private String visibleFrom() {
+    return " FROM quote_requests r JOIN workshops w ON w.id=? AND w.approved AND w.locked_at IS NULL WHERE ("
+        + "EXISTS(SELECT 1 FROM quotes q WHERE q.request_id=r.id AND q.workshop_id=w.id) OR "
+        + "(r.status<>'DRAFT' AND (r.mode='TARGETED' OR r.status IN ('SENT','BIDDING')) AND "
+        + eligibilityPredicate()+"))";
+  }
+
+  public boolean canView(long requestId,long workshopId) {
+    return Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1"+visibleFrom()+" AND r.id=?)",
+        Boolean.class,workshopId,requestId));
+  }
+
+  public boolean canReadRequest(Actor actor,long requestId) {
+    if(actor==null) return false;
+    if("BUYER".equals(actor.role())) return Boolean.TRUE.equals(db.queryForObject(
+        "SELECT EXISTS(SELECT 1 FROM quote_requests WHERE id=? AND buyer_account_id=?)",
+        Boolean.class,requestId,actor.id()));
+    return "ARTISAN".equals(actor.role()) && actor.workshop()!=null && canView(requestId,actor.workshop());
+  }
+
+  public long unreadCount(long workshopId) {
+    Long count=db.queryForObject("SELECT count(*)"+visibleFrom()+" "+"""
+        AND r.status IN ('SENT','BIDDING') AND (r.bidding_deadline IS NULL OR r.bidding_deadline>now())
+        AND NOT EXISTS(SELECT 1 FROM quotes q WHERE q.request_id=r.id AND q.workshop_id=w.id)
+        AND NOT EXISTS(SELECT 1 FROM quote_request_reads seen WHERE seen.request_id=r.id AND seen.workshop_id=w.id)
+        """,Long.class,workshopId);
+    return count==null ? 0 : count;
+  }
+  public void markRead(long requestId,long workshopId) {
+    db.update("INSERT INTO quote_request_reads(request_id,workshop_id) VALUES (?,?) ON CONFLICT DO NOTHING",requestId,workshopId);
+  }
+
   public boolean approved(long id) {
     return Boolean.TRUE.equals(
         db.queryForObject(
-            "SELECT EXISTS(SELECT 1 FROM workshops WHERE id=? AND approved)", Boolean.class, id));
+            "SELECT EXISTS(SELECT 1 FROM workshops WHERE id=? AND approved AND locked_at IS NULL)", Boolean.class, id));
   }
 
   public boolean categoryExists(long id) {

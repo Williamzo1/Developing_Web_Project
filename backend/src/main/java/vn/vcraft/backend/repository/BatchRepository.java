@@ -19,7 +19,7 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
     /** Danh sách lô của xưởng (kể cả ẩn — artisan xem). */
     @Query("""
         SELECT b FROM Batch b WHERE b.workshopId = :workshopId
-        ORDER BY b.createdAt DESC
+        ORDER BY b.createdAt DESC, b.id DESC
         """)
     java.util.List<Batch> findByWorkshopId(@Param("workshopId") long workshopId);
 
@@ -30,7 +30,7 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
           AND (:workshopId IS NULL OR b.workshopId = :workshopId)
           AND (:productId IS NULL OR b.productId = :productId)
           AND (:kind IS NULL OR b.kind = :kind)
-        ORDER BY b.featured DESC, b.createdAt DESC
+        ORDER BY b.featured DESC, b.createdAt DESC, b.id DESC
         """,
             countQuery = """
         SELECT COUNT(b) FROM Batch b
@@ -60,4 +60,9 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
     @Modifying
     @Query("UPDATE Batch b SET b.featured = :featured WHERE b.id = :id")
     void setFeatured(@Param("id") long id, @Param("featured") boolean featured);
+
+    @Query("select b.id from Batch b where b.featured=true order by b.id")
+    java.util.List<Long> featuredIds();
+    @Query("select b from Batch b where b.featured=true and b.hidden=false and b.visibility='PUBLIC' and exists(select w.id from Workshop w where w.id=b.workshopId and w.approved=true and w.lockedAt is null) order by b.id")
+    java.util.List<Batch> findFeaturedPage(org.springframework.data.domain.Pageable page);
 }

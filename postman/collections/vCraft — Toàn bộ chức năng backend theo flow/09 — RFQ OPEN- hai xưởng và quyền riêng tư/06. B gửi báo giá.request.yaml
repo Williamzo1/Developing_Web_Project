@@ -1,0 +1,38 @@
+$kind: http-request
+description: B gửi báo giá
+url: "{{baseUrl}}/api/artisan/quote-requests/{{openRequestId}}/quotes"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "unitPrice": 115000,
+      "leadTimeDays": 7,
+      "note": "Báo giá kiểm thử"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{otherArtisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["openRequestId", "otherArtisanToken"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();
+      pm.environment.set("openQuoteIdB", d.id);
+      pm.environment.set("openQuoteVersionB", d.version);
+      }
+    language: text/javascript
+order: 6000

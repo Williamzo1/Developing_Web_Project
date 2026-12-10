@@ -21,6 +21,7 @@ import java.util.Optional;
 public class ProductService {
 
     private final ProductRepository products;
+    private final CatalogRepository catalog;
     private final ProcessStepRepository stepRepo;
     private final MediaRepository mediaRepo;
     private final ProductTagRepository tagRepo;
@@ -31,8 +32,9 @@ public class ProductService {
     private String baseUrl;
 
     public ProductService(ProductRepository products, ProcessStepRepository stepRepo,
-                          MediaRepository mediaRepo, ProductTagRepository tagRepo, jakarta.persistence.EntityManager entities, BatchRepository batches) {
+                          MediaRepository mediaRepo, ProductTagRepository tagRepo, jakarta.persistence.EntityManager entities, BatchRepository batches, CatalogRepository catalog) {
         this.products = products;
+        this.catalog = catalog;
         this.stepRepo = stepRepo;
         this.mediaRepo = mediaRepo;
         this.tagRepo = tagRepo;
@@ -92,6 +94,13 @@ public class ProductService {
         return PageResponse.from(page.map(this::toSummary));
     }
 
+    /** Read model public, không nhận ownerView từ token hoặc query client. */
+    @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public PageResponse<ProductSummaryResponse> search(ProductSearchQuery query) {
+        try { return catalog.products(query,baseUrl); }
+        catch(IllegalArgumentException ex) { throw new ApiException(BAD_REQUEST,"INVALID_INPUT",ex.getMessage()); }
+    }
+
     /** GET /api/products/{slug}/steps */
     public List<StepResponse> getSteps(String slug) {
         Product product = products.findBySlugPublic(slug)
@@ -112,6 +121,7 @@ public class ProductService {
 
     @Transactional
     public ProductDetailResponse create(Actor actor, ProductCreateInput input) {
+        mediaRepo.lockMutations();
         long workshopId = requireWorkshop(actor);
 
         String slug = SlugUtils.uniqueSlug(input.name(), products::existsBySlug);
@@ -149,6 +159,7 @@ public class ProductService {
     @Transactional
     public ProductDetailResponse update(Actor actor, long productId,
                                         ProductUpdateInput input) {
+        mediaRepo.lockMutations();
         Product p = ownedProduct(actor, productId);
         p.setName(input.name().strip());
         p.setDescription(input.description());
@@ -175,6 +186,7 @@ public class ProductService {
     /** "Xóa" = ẩn, không xóa DB vì lô có thể tham chiếu sản phẩm */
     @Transactional
     public void hide(Actor actor, long productId) {
+        mediaRepo.lockMutations();
         ownedProduct(actor, productId); // kiểm tra quyền
         products.hide(productId);
     }
@@ -183,36 +195,68 @@ public class ProductService {
     @Transactional
     public List<StepResponse> updateSteps(Actor actor, long productId,
                                           List<StepInput> steps) {
+        mediaRepo.lockMutations();
         Product p = ownedProduct(actor, productId);
 
-        stepRepo.findByProductId(p.getId()).forEach(step ->
-                mediaRepo.replaceLinks("PROCESS_STEP", step.getId(), List.of()));
-        stepRepo.deleteByProductId(p.getId());
+        if(steps==null || steps.size()>100 || steps.stream().anyMatch(java.util.Objects::isNull))
+            throw new ApiException(BAD_REQUEST,"INVALID_INPUT","Danh sách cần tối đa 100 công đoạn hợp lệ.");
+        var current=stepRepo.findByProductId(p.getId());
+        var byId=new java.util.HashMap<Long,ProcessStep>();current.forEach(step -> byId.put(step.getId(),step));
+        var used=new java.util.HashSet<Long>();
+        var retained=new java.util.ArrayList<ProcessStep>();
+        boolean legacy=steps.stream().allMatch(input -> input.id()==null);
+        for(int i=0;i<steps.size();i++) {
+            StepInput input=steps.get(i);ProcessStep step;
+            if(input.id()!=null) {
+                step=byId.get(input.id());
+                if(step==null) throw new ApiException(NOT_FOUND,"NOT_FOUND","Không tìm thấy công đoạn thuộc sản phẩm.");
+            } else if(legacy && i<current.size()) step=current.get(i);
+            else step=new ProcessStep();
+            if(step.getId()!=null && !used.add(step.getId()))
+                throw new ApiException(BAD_REQUEST,"INVALID_INPUT","Không lặp id công đoạn.");
+            retained.add(step);
+        }
+        var removed=current.stream().map(ProcessStep::getId).filter(id -> !used.contains(id)).toList();
+        if(!removed.isEmpty() && stepRepo.countMilestoneReferences(removed)>0)
+            throw new ApiException(CONFLICT,"STEP_IN_USE","Công đoạn đang có mốc nhật ký tham chiếu; hãy xử lý liên kết mốc trước khi xóa.");
+        for(Long id:removed) {
+            mediaRepo.replaceLinks("PROCESS_STEP",id,List.of());
+            stepRepo.deleteById(id);
+        }
         stepRepo.flush();
-
-        // Tạo mới theo thứ tự
-        for (int i = 0; i < steps.size(); i++) {
-            StepInput s = steps.get(i);
-            ProcessStep step = new ProcessStep();
-            step.setProductId(p.getId());
-            step.setPosition((short) i);
-            step.setName(s.name().strip());
-            step.setDescription(s.description());
+        // UNIQUE(product_id, position) is immediate and position must stay nonnegative.
+        // Move retained rows into distinct free SMALLINT slots before assigning final order.
+        var occupied=new java.util.HashSet<Short>();
+        retained.stream().filter(step -> step.getId()!=null).forEach(step -> occupied.add(step.getPosition()));
+        int temporary=Short.MAX_VALUE;
+        for(ProcessStep step:retained) {
+            if(step.getId()==null) continue;
+            while(occupied.contains((short)temporary)) temporary--;
+            short slot=(short)temporary--;
+            occupied.add(slot);
+            step.setPosition(slot);stepRepo.saveAndFlush(step);
+        }
+        for(int i=0;i<steps.size();i++) {
+            StepInput input=steps.get(i);ProcessStep step=retained.get(i);
+            step.setProductId(p.getId());step.setPosition((short)i);
+            step.setName(input.name().strip());step.setDescription(input.description());
             stepRepo.saveAndFlush(step);
-
-            if (s.mediaIds() != null && !s.mediaIds().isEmpty()) {
-                validateMediaOwnership(actor.id(), s.mediaIds());
-                mediaRepo.replaceLinks("PROCESS_STEP", step.getId(), s.mediaIds());
+            if(input.mediaIds()!=null) {
+                validateMediaOwnership(actor.id(),input.mediaIds());
+                mediaRepo.replaceLinks("PROCESS_STEP",step.getId(),input.mediaIds());
             }
         }
+        p.setUpdatedAt(Instant.now());products.saveAndFlush(p);
 
         return stepsOf(p.getId());
     }
 
     @Transactional
     public void updateTags(Actor actor, long productId, List<Long> tagIds) {
-        ownedProduct(actor, productId);
+        mediaRepo.lockMutations();
+        Product product=ownedProduct(actor, productId);
         tagRepo.replaceTags(productId, tagIds);
+        product.setUpdatedAt(Instant.now());products.saveAndFlush(product);
     }
 
     // ----------------------------------------------------------------
@@ -224,7 +268,7 @@ public class ProductService {
     }
 
     private long requireWorkshop(Actor actor) {
-        if (actor.workshop() == null) {
+        if (actor==null || !"ARTISAN".equals(actor.role()) || actor.workshop() == null) {
             throw new ApiException(FORBIDDEN, "FORBIDDEN",
                     "Tài khoản không có xưởng.");
         }
@@ -266,12 +310,12 @@ public class ProductService {
         return toDetail(p, false);
     }
 
-    // Giá đang ẩn chỉ trả cho chủ sở hữu đã được ownedProduct kiểm tra.
-    private ProductDetailResponse toDetail(Product p, boolean owner) {
+    /** ownerView chỉ do luồng quản lý đã kiểm quyền chọn, không nhận từ request. */
+    private ProductDetailResponse toDetail(Product p, boolean ownerView) {
         List<MediaResponse> images = mediaRepo.findByEntity("PRODUCT", p.getId(), baseUrl);
         List<StepResponse> steps  = stepsOf(p.getId());
-        // Giá: ẩn nếu price_visible = false
-        var price = owner || Boolean.TRUE.equals(p.getPriceVisible()) ? p.getReferencePrice() : null;
+        // Giá quản lý thuộc chủ xưởng; phản hồi công khai vẫn tuân theo priceVisible.
+        var price = ownerView || Boolean.TRUE.equals(p.getPriceVisible()) ? p.getReferencePrice() : null;
 
         return new ProductDetailResponse(
                 p.getId(), p.getSlug(), p.getName(),
@@ -285,7 +329,8 @@ public class ProductService {
                     return new BatchSummaryResponse(b.getId(),b.getPublicCode(),b.getCode(),b.getName(),b.getKind(),
                             b.getQuantity(),b.getUnit(),Boolean.TRUE.equals(b.getPriceVisible())?b.getReferencePrice():null,
                             media.isEmpty()?null:media.get(0),b.getAvailableFrom());
-                }).toList(), images.isEmpty()?p.getImagePath():images.get(0).largeUrl()
+                }).toList(), images.isEmpty()?p.getImagePath():images.get(0).largeUrl(),
+                p.getCategory().getId(),tagRepo.ids(p.getId()),p.getHidden()
         );
     }
 
@@ -293,10 +338,10 @@ public class ProductService {
         return toSummary(p, false);
     }
 
-    private ProductSummaryResponse toSummary(Product p, boolean owner) {
+    private ProductSummaryResponse toSummary(Product p, boolean ownerView) {
         List<MediaResponse> images = mediaRepo.findByEntity("PRODUCT", p.getId(), baseUrl);
         MediaResponse cover = images.isEmpty() ? null : images.get(0);
-        var price = owner || Boolean.TRUE.equals(p.getPriceVisible()) ? p.getReferencePrice() : null;
+        var price = ownerView || Boolean.TRUE.equals(p.getPriceVisible()) ? p.getReferencePrice() : null;
         return new ProductSummaryResponse(
                 p.getId(), p.getSlug(), p.getName(),
                 p.getWorkshop().name(), p.getCategory().name(),

@@ -1,0 +1,42 @@
+$kind: http-request
+description: Tạo sản phẩm A
+url: "{{baseUrl}}/api/artisan/products"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "PM sản phẩm A {{runId}}",
+      "categoryId": {{categoryId}},
+      "description": "Sản phẩm kiểm thử theo flow",
+      "referencePrice": 120000,
+      "priceVisible": false,
+      "tagIds": {{tagIdsJson}},
+      "mediaIds": {{productMediaIds}}
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "categoryId", "productMediaIds", "runId", "tagIdsJson"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();
+      pm.environment.set("productId", d.id);
+      pm.environment.set("productSlug", d.slug);
+      }
+    language: text/javascript
+order: 1000

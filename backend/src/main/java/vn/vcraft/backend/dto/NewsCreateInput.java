@@ -13,5 +13,10 @@ public record NewsCreateInput(
     Instant eventStart, Instant eventEnd,
     @Size(max=300) String eventPlace,
     boolean publish,            // true = published_at = now()
-    Long coverMediaId
-) {}
+    @Positive Long coverMediaId
+ ) {
+    public NewsCreateInput {
+        title=title==null?null:title.trim();
+        eventPlace=eventPlace==null?null:eventPlace.trim();
+    }
+}

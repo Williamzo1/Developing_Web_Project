@@ -1,0 +1,34 @@
+$kind: http-request
+description: Login lại Artisan sau mở khóa
+url: "{{baseUrl}}/api/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{artisanUsername}}",
+      "password": "{{artisanPassword}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanPassword", "artisanUsername"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      const d=pm.response.json();
+      pm.environment.set("artisanToken", d.token);
+      }
+    language: text/javascript
+order: 3000

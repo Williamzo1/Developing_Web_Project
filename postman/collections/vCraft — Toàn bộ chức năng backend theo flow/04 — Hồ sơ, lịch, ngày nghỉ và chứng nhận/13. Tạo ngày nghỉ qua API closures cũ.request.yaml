@@ -1,0 +1,36 @@
+$kind: http-request
+description: Tạo ngày nghỉ qua API closures cũ
+url: "{{baseUrl}}/api/artisan/workshop/closures"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "closedOn": "{{closureDate}}",
+      "reason": "Ngày nghỉ Postman {{runId}}"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "closureDate", "runId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();
+      pm.environment.set("closureId", d.id);
+      }
+    language: text/javascript
+order: 13000

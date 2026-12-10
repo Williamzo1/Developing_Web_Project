@@ -4,6 +4,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import vn.vcraft.backend.model.Actor;
+import vn.vcraft.backend.dto.CurrentUserResponse;
 
 @Repository
 public class AccountRepository {
@@ -17,13 +18,33 @@ public class AccountRepository {
 
     public record Credentials(long id, String passwordHash, String role) {}
 
-    public Optional<Credentials> findActiveCredentials(String username) {
+    /** Chỉ gọi trong transaction; login và đổi mật khẩu cùng khóa parent account. */
+    public Optional<Credentials> lockActiveCredentials(String username) {
         return db.query("""
                 SELECT a.id, a.password_hash, a.role
                 FROM accounts a LEFT JOIN workshops w ON w.id = a.workshop_id
                 WHERE a.username = ? AND (a.role != 'ARTISAN' OR (w.approved = TRUE AND w.locked_at IS NULL))
+                FOR UPDATE OF a
                 """, (rs, row) -> new Credentials(rs.getLong("id"), rs.getString("password_hash"),
                 rs.getString("role")), username).stream().findFirst();
+    }
+
+    /** Khóa trước, đọc lại session bằng câu SQL riêng sau khi đã lấy được khóa. */
+    public Optional<Credentials> lockCredentials(long accountId) {
+        return db.query("""
+                SELECT id, password_hash, role FROM accounts WHERE id = ? FOR UPDATE
+                """, (rs, row) -> new Credentials(rs.getLong("id"), rs.getString("password_hash"),
+                rs.getString("role")), accountId).stream().findFirst();
+    }
+
+    public void updatePassword(long accountId, String passwordHash) {
+        if (db.update("UPDATE accounts SET password_hash = ? WHERE id = ?", passwordHash, accountId) != 1) {
+            throw new IllegalStateException("Không cập nhật được mật khẩu tài khoản.");
+        }
+    }
+
+    public void revokeAllSessions(long accountId) {
+        db.update("DELETE FROM account_sessions WHERE account_id = ?", accountId);
     }
 
     public void createSession(long accountId, String tokenHash) {
@@ -85,13 +106,13 @@ public class AccountRepository {
 
     public boolean existsByUsername(String username) {
         var c = db.queryForObject(
-                "SELECT COUNT(*) FROM accounts WHERE username = ?", Integer.class, username);
+                "SELECT COUNT(*) FROM accounts WHERE username = ? AND role = 'BUYER'", Integer.class, username);
         return c != null && c > 0;
     }
 
     public boolean existsByEmail(String email) {
         var c = db.queryForObject(
-                "SELECT COUNT(*) FROM accounts WHERE email = ?", Integer.class, email);
+                "SELECT COUNT(*) FROM accounts WHERE lower(email) = lower(?)", Integer.class, email);
         return c != null && c > 0;
     }
 
@@ -100,11 +121,31 @@ public class AccountRepository {
     public Optional<AccountEmailInfo> findEmailInfo(String username) {
         return db.query("""
         SELECT id, email, (email_verified_at IS NOT NULL) AS verified
-        FROM accounts WHERE username = ?
+        FROM accounts WHERE username = ? AND role = 'BUYER'
         """,
                 (rs, r) -> new AccountEmailInfo(rs.getLong("id"), rs.getString("email"),
                         rs.getBoolean("verified")),
                 username).stream().findFirst();
+    }
+
+    /** Khóa parent thống nhất cho resend/verify; luôn gọi bên trong transaction. */
+    public Optional<AccountEmailInfo> lockBuyerEmail(long accountId) {
+        return db.query("""
+            SELECT id,email,(email_verified_at IS NOT NULL) AS verified
+            FROM accounts WHERE id=? AND role='BUYER' FOR UPDATE
+            """, (rs,row) -> new AccountEmailInfo(rs.getLong("id"), rs.getString("email"),
+                rs.getBoolean("verified")), accountId).stream().findFirst();
+    }
+
+    public Optional<CurrentUserResponse> profile(long accountId) {
+        return db.query("""
+            SELECT id,role,workshop_id,username,display_name,email,phone,
+                   (email_verified_at IS NOT NULL) AS verified
+            FROM accounts WHERE id=?
+            """, (rs,row) -> new CurrentUserResponse(rs.getLong("id"), rs.getString("role"),
+                rs.getObject("workshop_id", Long.class), rs.getString("username"),
+                rs.getString("display_name"), rs.getString("email"), rs.getString("phone"),
+                rs.getBoolean("verified")), accountId).stream().findFirst();
     }
 
     public void markEmailVerified(long accountId) {

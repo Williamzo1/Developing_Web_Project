@@ -1,6 +1,6 @@
 # Máy trạng thái yêu cầu báo giá
 
-> Trạng thái tài liệu: **Nhóm đã chốt** các điểm nghiệp vụ ngày 2026-11-10 (Q-03, Q-04, Q-11, Q-14, Q-15, Q-31); chi tiết cài đặt (khóa, mã lỗi) là đề xuất kỹ thuật. Còn chờ: cách tổ chức tag (Q-38) — chỉ ảnh hưởng câu truy vấn "hộ phù hợp". Đáp ứng đề gốc §4.2 (6 trạng thái + khóa bản ghi) trong giới hạn của đặc tả (không quản lý hợp đồng/thanh toán/giao hàng).
+> Trạng thái tài liệu: **Nhóm đã chốt** các điểm nghiệp vụ ngày 2026-11-10 (Q-03, Q-04, Q-11, Q-14, Q-15, Q-31); chi tiết cài đặt (khóa, mã lỗi) là đề xuất kỹ thuật. Q-38 đã chốt Admin CRUD tag và khớp ít nhất một tag (ADR-0005); không dùng giả định seed cố định. Đáp ứng đề gốc §4.2 (6 trạng thái + khóa bản ghi) trong giới hạn của đặc tả (không quản lý hợp đồng/thanh toán/giao hàng).
 
 ## 1. Trạng thái của yêu cầu (`quote_requests.status`)
 
@@ -85,4 +85,8 @@ Mở hai tab cùng tài khoản Buyer, cùng bấm chấp nhận hai báo giá k
 
 ## Đối chiếu mã ngày 30/11/2026
 
-Luồng đã có trong QuoteRequestService, không còn chỉ là thiết kế. Request mutation khóa cha qua lockById; JPA @Version trên request/quote; accept kiểm quote version, send/cancel/start/deliver/delete kiểm request version. V4 có UNIQUE một ACCEPTED và composite FK. Deadline chỉ chặn submit/resubmit, không cấm edit/withdraw/accept của báo giá đang có. Chưa chạy concurrency/held-lock trong phiên này; log cũ là lịch sử. Điều kiện verified email trước create/send chưa được cài.
+Luồng đã có trong QuoteRequestService, không còn chỉ là thiết kế. Request mutation khóa cha qua lockById; JPA @Version trên request/quote; accept kiểm quote version, send/cancel/start/deliver/delete kiểm request version. V4 có UNIQUE một ACCEPTED và composite FK. Deadline chỉ chặn submit/resubmit, không cấm edit/withdraw/accept của báo giá đang có. Chưa chạy concurrency/held-lock trong phiên này; log cũ là lịch sử. Gate email trước create/send đã bổ sung bước1. Bước6 giữ state machine/khóa/version, thêm ảnh RFQ và unread; trạng thái triển khai không có nghĩa concurrency đã kiểm thử.
+
+## Bổ sung bước6 — 2026-12-05
+
+Thứ tự cha trước con áp dụng cho chuyển trạng thái/quote. Riêng writer DRAFT có ảnh dùng advisory media trước row RFQ; không có transition nào lấy advisory sau parent. GET detail/list/history snapshot REPEATABLE_READ, writer READ_COMMITTED. Visibility list/detail/ảnh dùng chung và yêu cầu xưởng unlocked. Badge/read không đổi status hoặc ghi event trạng thái; định nghĩa mới/read theo ADR-0012 và backend-guide.md. Accept body vẫn quoteVersion, không phải requestVersion. V1–V9 giữ nguyên, V10 ảnh/read không thay partial unique một ACCEPTED.

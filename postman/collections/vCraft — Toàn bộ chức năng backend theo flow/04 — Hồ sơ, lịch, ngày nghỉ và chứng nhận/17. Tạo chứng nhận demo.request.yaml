@@ -1,0 +1,38 @@
+$kind: http-request
+description: Tạo chứng nhận demo
+url: "{{baseUrl}}/api/artisan/workshop/certificates"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Chứng nhận kiểm thử {{runId}}",
+      "issuer": "Dữ liệu demo",
+      "issuedOn": "{{today}}",
+      "mediaIds": {{certificateMediaIds}}
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "certificateMediaIds", "runId", "today"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();
+      pm.environment.set("certificateId", d.id);
+      }
+    language: text/javascript
+order: 17000

@@ -13,4 +13,6 @@ public interface ProcessStepRepository extends JpaRepository<ProcessStep, Long> 
     @Modifying
     @Query("DELETE FROM ProcessStep s WHERE s.productId = :pid")
     void deleteByProductId(@Param("pid") long productId);
+    @Query("SELECT count(m) FROM BatchMilestone m WHERE m.processStepId IN :ids")
+    long countMilestoneReferences(@Param("ids") List<Long> ids);
 }

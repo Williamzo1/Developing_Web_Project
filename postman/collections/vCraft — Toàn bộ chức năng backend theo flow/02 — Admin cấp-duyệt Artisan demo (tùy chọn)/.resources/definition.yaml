@@ -1,0 +1,4 @@
+$kind: collection
+name: 02 — Admin cấp/duyệt Artisan demo (tùy chọn)
+description: Chạy nếu chưa có hai Artisan đãduyệt. Tạo A/B mới theo runId, dùng testPassword>=10ký tự. Không có API xóa account/xưởng nên còn dữ liệu demo sau chạy.
+order: 3000

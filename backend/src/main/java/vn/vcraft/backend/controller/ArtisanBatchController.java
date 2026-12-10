@@ -28,14 +28,16 @@ public class ArtisanBatchController {
     @PutMapping("/{id}")
     BatchDetailResponse update(@AuthenticationPrincipal Actor a,@PathVariable long id,@Valid @RequestBody BatchUpdateInput i) { return batches.update(a,id,i); }
     @PutMapping("/{id}/milestones") @ResponseStatus(HttpStatus.NO_CONTENT)
-    void milestones(@AuthenticationPrincipal Actor a,@PathVariable long id,@RequestBody @NotNull @Valid List<@NotNull @Valid MilestoneInput> i) { batches.updateMilestones(a,id,i); }
+    void milestones(@AuthenticationPrincipal Actor a,@PathVariable long id,@RequestBody @NotNull @Valid @Size(max=100) List<@NotNull @Valid MilestoneInput> i) { batches.updateMilestones(a,id,i); }
     @PostMapping("/{id}/share-token")
     Map<String,String> share(@AuthenticationPrincipal Actor a,@PathVariable long id) { return Map.of("shareUrl",batches.generateShareToken(a,id)); }
     @DeleteMapping("/{id}/share-token") @ResponseStatus(HttpStatus.NO_CONTENT)
     void revoke(@AuthenticationPrincipal Actor a,@PathVariable long id) { batches.revokeShareToken(a,id); }
     @GetMapping(value="/{id}/qr.png",produces="image/png")
     ResponseEntity<byte[]> qr(@AuthenticationPrincipal Actor a,@PathVariable long id) throws Exception {
-        return ResponseEntity.ok().header("Cache-Control","no-store").body(batches.generateArtisanQr(a,id));
+        return ResponseEntity.ok().header("Cache-Control","private, no-store")
+                .header("Content-Disposition","attachment; filename=\"batch-"+id+"-qr.png\"")
+                .header("Referrer-Policy","no-referrer").body(batches.generateArtisanQr(a,id));
     }
 
 }

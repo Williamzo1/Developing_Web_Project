@@ -1,0 +1,40 @@
+$kind: http-request
+description: Cấp tài khoản xưởng A
+url: "{{baseUrl}}/api/admin/workshops"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "workshopName": "Xưởng PM A {{runId}}",
+      "username": "{{newArtisanUsername}}",
+      "password": "{{testPassword}}"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["adminToken", "newArtisanUsername", "runId", "testPassword"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();
+      pm.environment.set("workshopId", d.id);
+      pm.environment.set("provisionedAId", d.id);
+      pm.environment.set("artisanUsername", pm.environment.get("newArtisanUsername"));
+      pm.environment.set("artisanPassword", pm.environment.get("testPassword"));
+      }
+    language: text/javascript
+order: 2000

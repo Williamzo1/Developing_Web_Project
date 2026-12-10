@@ -1,0 +1,38 @@
+$kind: http-request
+description: Đăng ký Buyer mới
+url: "{{baseUrl}}/api/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{registerUsername}}",
+      "password": "{{testPassword}}",
+      "displayName": "Buyer Postman {{runId}}",
+      "email": "{{registerEmail}}",
+      "phone": "{{registerPhone}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["registerEmail", "registerPhone", "registerUsername", "runId", "testPassword"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+      pm.test("Có trạng thái giao thư",()=>pm.expect(pm.response.json().emailDeliveryStatus).to.be.oneOf(["SENT","FAILED"]));
+      const d=pm.response.json();
+      pm.environment.set("registeredBuyerId", d.id);
+      pm.environment.set("otpDeliveryStatus", d.emailDeliveryStatus);
+      }
+    language: text/javascript
+order: 1000

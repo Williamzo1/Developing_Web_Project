@@ -1,0 +1,3 @@
+$kind: collection
+description: Chọn JPEG/PNG vào files trước khi gửi. Mỗi mục upload dành cho scope riêng, không dùng cùng media cho product public, lô private và RFQ. Các mảng ảnh mặc định [] để flow không bắt buộc upload.
+order: 6000

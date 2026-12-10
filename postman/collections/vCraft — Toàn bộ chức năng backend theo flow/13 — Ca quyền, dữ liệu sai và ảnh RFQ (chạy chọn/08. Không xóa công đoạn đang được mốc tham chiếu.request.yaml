@@ -1,0 +1,37 @@
+$kind: http-request
+description: Không xóa công đoạn đang được mốc tham chiếu
+url: "{{baseUrl}}/api/artisan/products/{{productId}}/steps"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    [
+      {
+        "id": {{processStepId2}},
+        "name": "Nung"
+      }
+    ]
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "processStepId2", "productId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 409",()=>pm.response.to.have.status(409));
+      if(pm.response.code===409){
+
+
+      }
+    language: text/javascript
+order: 8000

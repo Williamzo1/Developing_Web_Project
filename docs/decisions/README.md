@@ -40,3 +40,23 @@ ADR đã chốt thì không sửa nội dung; muốn đổi thì viết ADR mớ
 | [0004](0004-backend-foundation.md) | Hợp đồng lỗi, validation, phân trang và cấu hình M1 backend | Đã áp dụng |
 
 | [0005](0005-chot-pham-vi-backend-m2.md) | Chốt backend M2: OTP, VPS, lịch, tag, thư viện và phân vai | Đã chốt |
+
+| [0006](0006-chot-cac-quyet-dinh-con-lai.md) | Token DB, bảo mật media riêng tư, kiểm thử, dữ liệu demo và cách làm việc | Đã chốt; ngày lịch chờ dữ liệu |
+
+| [0007](0007-uu-tien-trien-khai-chuc-nang.md) | Hoàn thiện chức năng trước, kiểm thử tổng thể sau | Đã chốt |
+
+| [0008](0008-media-access-and-file-lifecycle.md) | Quyền media theo ngữ cảnh, cache/token và vòng đời tệp | Đã triển khai, chờ kiểm thử |
+
+| [0009](0009-workshop-schedule-and-profile.md) | Lịch nhiều khung/ngoại lệ ngày và hồ sơ xét duyệt | Đã triển khai source, chờ kiểm thử |
+
+| [0010](0010-product-catalog-and-step-identity.md) | Tra cứu public, che giá khi sort và công đoạn giữ ID | Đã triển khai source, chờ kiểm thử |
+
+- [0011 — Nội dung truy xuất và danh tính mốc lô](0011-batch-trace-content-and-milestone-identity.md): source bước5, chờ kiểm thử.
+
+- [0012 — Ảnh RFQ và badge theo xưởng](0012-quote-reference-media-and-workshop-unread.md): V10/source bước6, chờ kiểm thử.
+
+- [0013 — Vòng đời tin và cấu hình nổi bật](0013-news-lifecycle-and-featured-selection.md): source bước 7, chờ kiểm thử.
+
+- [0014 — Đổi mật khẩu và thu hồi mọi phiên](0014-password-change-and-session-revocation.md): đã viết source FR-AUTH-06, chờ kiểm thử.
+
+- [0015 — Báo cáo nội dung và quyết định kiểm duyệt](0015-content-reports-and-moderation.md): Q-41, source/V11 đã viết, chờ kiểm thử.

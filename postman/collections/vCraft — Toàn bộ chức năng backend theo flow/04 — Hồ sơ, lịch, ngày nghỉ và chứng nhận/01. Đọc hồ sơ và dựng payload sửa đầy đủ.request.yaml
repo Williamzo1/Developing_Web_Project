@@ -1,0 +1,30 @@
+$kind: http-request
+description: Đọc hồ sơ và dựng payload sửa đầy đủ
+url: "{{baseUrl}}/api/artisan/workshop"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      const d=pm.response.json();pm.environment.set("workshopId",d.id);pm.environment.set("workshopSlug",d.slug);
+      const p={};for(const k of ["name","description","familyHistory","address","latitude","longitude","contactEmail","phone","facebookUrl","acceptsVisitors","coverMediaId"])p[k]=d[k]??null;
+      if(p.latitude===null&&p.longitude===null){p.latitude=20.974;p.longitude=105.912;}
+      p.description="Xưởng kiểm thử Postman "+pm.environment.get("runId");p.acceptsVisitors=true;
+      p.mediaIds=(d.images||[]).map(x=>x.id);pm.environment.set("profilePayload",JSON.stringify(p));pm.environment.set("contactPayload",JSON.stringify({email:d.contactEmail??null,phone:d.phone??null}));
+      }
+    language: text/javascript
+order: 1000

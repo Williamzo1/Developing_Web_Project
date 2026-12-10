@@ -1,0 +1,4 @@
+$kind: collection
+name: 13 — Ca quyền, dữ liệu sai và ảnh RFQ (chạy chọn lọc)
+description: Các HTTP400/401/403/404/409 ở đây là kết quả mongđợi. ẢnhRFQ cần upload trước08, otherBuyerToken nếu kiểm Buyerkhác phải làtoken đúng role.
+order: 14000

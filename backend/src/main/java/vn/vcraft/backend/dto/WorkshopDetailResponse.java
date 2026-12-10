@@ -11,11 +11,12 @@ public record WorkshopDetailResponse(
     String description, String familyHistory, String address,
     BigDecimal latitude, BigDecimal longitude,
     String contactEmail, String phone, String facebookUrl,
-    Boolean acceptsVisitors, Boolean openNow,    // null = không có giờ khai báo
+    Boolean acceptsVisitors, Boolean openNow,    // luôn boolean; false nếu không có lịch/không nhận khách
     MediaResponse coverImage,
     List<MediaResponse> images,
     List<CertificateResponse> certificates,
     List<WorkshopHourResponse> hours,
     List<ProductSummaryResponse> products,
-    List<BatchSummaryResponse> publicBatches
+    List<BatchSummaryResponse> publicBatches,
+    Boolean approved, Instant lockedAt, Long coverMediaId
 ) {}

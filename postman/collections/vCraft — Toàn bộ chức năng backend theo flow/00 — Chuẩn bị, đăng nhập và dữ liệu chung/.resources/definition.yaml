@@ -1,0 +1,3 @@
+$kind: collection
+description: Chạy reset, health và các login cần dùng. Chọn Buyer có sẵn đã verified HOẶC folder01 để đăng ký. Artisan A/B phải khác xưởng, duyệt/unlocked; nếu chưa có dùng folder02 tạo mới.
+order: 1000

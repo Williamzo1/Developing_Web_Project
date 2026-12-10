@@ -1,4 +1,5 @@
 package vn.vcraft.backend.controller;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
@@ -17,17 +18,25 @@ public class WorkshopController {
     }
 
     @GetMapping
-    PageResponse<WorkshopSummaryResponse> list(@Valid @ModelAttribute PageQuery page) {
-        return workshopService.listPublic(page);
+    PageResponse<WorkshopSummaryResponse> list(@Valid @ModelAttribute WorkshopSearchQuery page) {
+        return workshopService.searchPublic(page);
     }
 
     @GetMapping("/map")
-    List<MapPinResponse> map() {
-        return workshopService.mapPins();
+    List<MapPinResponse> map(@RequestParam(required=false) Boolean openNow,
+                             @RequestParam(required=false) Boolean acceptsVisitors) {
+        return workshopService.mapPins(openNow,acceptsVisitors);
     }
 
     @GetMapping("/{slug}")
     WorkshopDetailResponse detail(@PathVariable String slug) {
         return workshopService.getBySlug(slug);
     }
+    @GetMapping("/{slug}/schedule")
+    WorkshopScheduleResponse schedule(@PathVariable String slug,
+            @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) java.time.LocalDate to) {
+        return workshopService.publicSchedule(slug,from,to);
+    }
+
 }

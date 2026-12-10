@@ -1,0 +1,33 @@
+$kind: http-request
+description: Body → form-data → files → chọn tệp. Không chạy request này khi chưa chọn file. Chỉ chạy upload cần dùng, không bắt buộc tất cả.
+url: "{{baseUrl}}/api/media"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: file
+      key: files
+      src:
+        - ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();if(!d.length)throw new Error("Không có ảnh được upload");pm.environment.set("milestoneImageId",d[0].id);pm.environment.set("milestoneMediaIds",JSON.stringify(d.map(x=>x.id)));
+      }
+    language: text/javascript
+order: 3000

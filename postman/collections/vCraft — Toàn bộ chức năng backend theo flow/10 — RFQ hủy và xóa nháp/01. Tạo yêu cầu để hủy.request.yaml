@@ -1,0 +1,49 @@
+$kind: http-request
+description: Tạo yêu cầu để hủy
+url: "{{baseUrl}}/api/buyer/quote-requests"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "categoryId": {{categoryId}},
+      "title": "PM CANCEL {{runId}}",
+      "quantity": 10,
+      "unit": "chiếc",
+      "spec": "Gốm men trắng theo mẫu kiểm thử",
+      "note": "Dữ liệu Postman",
+      "desiredBy": "{{desiredBy}}",
+      "mode": "TARGETED",
+      "targetWorkshopId": {{workshopId}},
+      "tagIds": {{tagIdsJson}},
+      "buyerContactName": "Buyer Postman",
+      "buyerContactEmail": "demo@example.invalid",
+      "buyerContactPhone": "0900000000",
+      "mediaIds": []
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{buyerToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["buyerToken", "categoryId", "desiredBy", "runId", "tagIdsJson", "workshopId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();
+      pm.environment.set("cancelRequestId", d.id);
+      pm.environment.set("cancelRequestVersion", d.version);
+      }
+    language: text/javascript
+order: 1000
