@@ -430,12 +430,10 @@ public class WorkshopService {
 
     // Ảnh bìa
     MediaResponse coverImage = null;
-    if (row.pathThumb() != null) {
+    if (row.coverMediaId() != null) {
+      String prefix = baseUrl.replaceAll("/+$", "") + "/api/media/" + row.coverMediaId() + "/";
       coverImage = new MediaResponse(row.coverMediaId(),
-              baseUrl + "/media/" + row.pathThumb(),
-              baseUrl + "/media/" + row.pathMedium(),
-              baseUrl + "/media/" + row.pathLarge(),
-              row.width(), row.height());
+              prefix + "thumb", prefix + "medium", prefix + "large", row.width(), row.height());
     }
 
     // Ảnh xưởng (từ media_links)

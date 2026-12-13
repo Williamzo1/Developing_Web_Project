@@ -75,7 +75,7 @@ public class WorkshopRepository {
             SELECT
                 w.id, w.slug, w.name, w.description,
                 w.accepts_visitors,
-                m.path_thumb AS cover_thumb,
+                m.id AS cover_media_id,
                 m.width AS cover_w, m.height AS cover_h
             FROM workshops w
             LEFT JOIN media m ON m.id = w.cover_media_id
@@ -88,7 +88,7 @@ public class WorkshopRepository {
                     rs.getString("slug"),
                     rs.getString("name"),
                     rs.getString("description"),
-                    toMediaThumb(rs.getString("cover_thumb"), rs.getInt("cover_w"),
+                    toMediaCover(rs.getObject("cover_media_id", Long.class), rs.getInt("cover_w"),
                             rs.getInt("cover_h"), baseUrl),
                     rs.getBoolean("accepts_visitors"),
                     null),  // openNow tính riêng nếu cần; để null cho list (tiết kiệm query)
@@ -102,8 +102,7 @@ public class WorkshopRepository {
         WHERE w.featured AND w.approved AND w.locked_at IS NULL ORDER BY w.id LIMIT 3
         """,(rs,row)-> {
           Long mediaId=rs.getObject("media_id",Long.class);
-          String prefix=baseUrl.replaceAll("/+$","")+"/api/media/"+mediaId+"/";
-          MediaResponse cover=mediaId==null?null:new MediaResponse(mediaId,prefix+"thumb",prefix+"medium",prefix+"large",rs.getInt("width"),rs.getInt("height"));
+          MediaResponse cover=toMediaCover(mediaId,rs.getInt("width"),rs.getInt("height"),baseUrl);
           return new WorkshopSummaryResponse(rs.getLong("id"),rs.getString("slug"),rs.getString("name"),
               rs.getString("description"),cover,rs.getBoolean("accepts_visitors"),null);
         });
@@ -191,7 +190,7 @@ public class WorkshopRepository {
             SELECT
                 w.id, w.slug, w.name, w.address,
                 w.latitude, w.longitude, w.accepts_visitors,
-                m.path_thumb, m.width, m.height
+                m.id AS cover_media_id, m.width, m.height
             FROM workshops w
             LEFT JOIN media m ON m.id = w.cover_media_id
             WHERE w.approved = TRUE AND w.locked_at IS NULL
@@ -202,7 +201,7 @@ public class WorkshopRepository {
                     rs.getLong("id"), rs.getString("slug"), rs.getString("name"),
                     rs.getObject("latitude", BigDecimal.class),
                     rs.getObject("longitude", BigDecimal.class),
-                    toMediaThumb(rs.getString("path_thumb"), rs.getInt("width"),
+                    toMediaCover(rs.getObject("cover_media_id", Long.class), rs.getInt("width"),
                             rs.getInt("height"), baseUrl),
                     rs.getBoolean("accepts_visitors"),
                     null,  // openNow — tính trong WorkshopService
@@ -302,10 +301,10 @@ public class WorkshopRepository {
   // Utility
   // ----------------------------------------------------------------
 
-  private static MediaResponse toMediaThumb(String path, int w, int h, String baseUrl) {
-    if (path == null) return null;
-    return new MediaResponse(0L,
-            baseUrl + "/media/" + path, null, null, w, h);
+  private static MediaResponse toMediaCover(Long id, int w, int h, String baseUrl) {
+    if (id == null) return null;
+    String prefix = baseUrl.replaceAll("/+$", "") + "/api/media/" + id + "/";
+    return new MediaResponse(id, prefix + "thumb", prefix + "medium", prefix + "large", w, h);
   }
 
   // DTO nội bộ — không expose ra ngoài package nếu chỉ dùng trong repo
