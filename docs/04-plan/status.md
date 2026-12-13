@@ -1,5 +1,69 @@
 # Hiện trạng cài đặt
 
+## Sửa tích hợp sau rà soát ZIP — 2026-12-13
+
+**Đã sửa source và kiểm phần lõi.** Bìa hồ sơ/list/map dùng URL canonical có ID thật, tương thích local/Cloudinary, không phát URL /media/cloudinary/... sai route. PUT lô thiếu/null visibility/priceVisible giữ giá trị đang lưu và share token khi quyền không đổi; lựa chọn tường minh vẫn đổi quyền/thu hồi token. POST giữ default cũ, không đổi UI/schema/migration.
+
+Harness giá đã được cấp baseUrl và runner cũ dùng source hiện tại thay cache target/classes. Chạy 37+59 service checks bằng repository doubles ở chế độ core-only (155 main Java, loại7 file phụ thuộc media/Cloudinary) đạt; npm test11/11 đạt. Full Maven còn chặn vì cache thiếu parent4.1.2; 29 request Postman chưa HTTP. Không nâng thành nghiệm thu toàn backend; xem verification/testing.
+
+Còn cần: build sạch có SDK Cloudinary, HTTP/DB/Cloudinary thực và test cleanup timeout; trusted proxy/quota; production profile/CI/backup-restore và dữ liệu demo. Gói vá không chứa cấu hình riêng, dependency, build output hoặc .git; không xóa cấu hình cá nhân trên máy người dùng. Các mục dưới là lịch sử và trạng thái theo từng mốc.
+
+## Lưu ảnh trên Cloudinary (tùy chọn) — 2026-12-11
+
+Theo [ADR-0016](../decisions/0016-cloudinary-media-storage.md). Mặc định `media.storage=local` nên hành vi cũ không đổi. Đặt `MEDIA_STORAGE=cloudinary` và `CLOUDINARY_URL` thì ảnh mới được tải bản gốc lên Cloudinary (kiểu `authenticated`). Ba biến thể thumb/medium/large (320/800/1600, `c_limit,q_auto,f_auto`) do Cloudinary sinh khi đọc. Backend vẫn kiểm quyền mọi lần đọc rồi chuyển tiếp byte, nên trình duyệt không thấy URL Cloudinary; ảnh trả về là WebP/AVIF tùy header `Accept`, kèm `Vary: Accept`. Ảnh cũ trên đĩa vẫn đọc được vì storage chọn nơi lưu theo tiền tố khóa `cloudinary/`. Không có migration mới.
+
+Kiểm chứng: `mvnw -B package` (JDK 24) đạt. Có một harness offline, ngoài repo, gồm 23/23 kiểm tra đạt: đọc kích thước/EXIF và từ chối GIF/không phải ảnh; kiểm cấu hình URL/thư mục; ánh xạ khóa → public id và từ chối khóa lạ/`../`; link ký có `authenticated` và tham số tối ưu, không lộ secret; định tuyến local/Cloudinary; khóa giả → lỗi lưu trữ, không lộ secret. **Chưa kiểm** với tài khoản Cloudinary thật, chưa chạy HTTP/DB đầu-cuối (upload trên web → xem ảnh → xóa → hàng đợi dọn).
+
+## Thiết kế lại giao diện theo hướng Organic — 2026-12-10
+
+Thiết kế lại giao diện theo skill `frontend-design` (trong `skill/`), hướng **Organic**: chất liệu của làng gốm thay cho kiểu nền kem + Cormorant của bản Figma. Không đổi API, route hay thư viện npm.
+
+- Token trong `frontend/src/styles.css`: nền cát `#e8dcc7`, yến mạch, đất sét, đất nung, hoàng thổ, rêu, xô thơm, chữ màu mực `#2b2117`; bo góc 16–32 px; lớp hạt 2,5 %. Tên biến cũ (`--accent`, `--navy`…) giữ nguyên và trỏ sang màu mới, nên các module khác không phải đổi tên biến.
+- Font: Fraunces (tiêu đề) và Epilogue (nội dung), đều có bộ tiếng Việt, lưu cục bộ ở `public/fonts/*.woff2` (giấy phép SIL OFL). Đã xóa 4 file font Cormorant/IBM Plex và `google.css` không còn dùng.
+- Điểm nhấn: vân bàn xoay sau ảnh hero trang chủ, quay chậm dần trong 4,5 giây rồi dừng; tắt khi bật giảm chuyển động. Ô ảnh trống cũng dùng vân này.
+- Bỏ nền SVG/PNG trang trí lấy từ Figma (nút, thanh menu, nền giấy). Ký tự dùng thay icon (×, +, −, ●) đổi thành SVG hoặc CSS.
+- Nội dung: trang chủ, footer, trang đăng nhập và tiêu đề danh mục viết lại để mô tả đúng chức năng có thật; bỏ câu trích dẫn không nguồn và các câu slogan.
+- Tương phản đã tính: chữ ≥ 5,29:1, viền ô nhập 4,11:1, viền focus ≥ 5,38:1.
+
+Kiểm chứng: `npm run build` đạt, `npm test` 11/11; Playwright (Edge headless, API giả lập) ở 390 px và 1440 px đạt, gồm trang chủ, đăng nhập, danh mục, bản đồ, khu vực xưởng; không tràn ngang, không lỗi console. Chưa xem với dữ liệu thật (thẻ sản phẩm/lô/tin có ảnh) và chưa rà chữ ở trang chi tiết, câu chuyện, quản trị.
+
+## Rà soát UI/UX theo Web Interface Guidelines — 2026-12-10
+
+Rà toàn bộ `frontend/src` theo bộ quy tắc trong `skill/` (Vercel Web Interface Guidelines) và sửa các điểm chưa đạt; không đổi API, schema hay thư viện.
+
+- Biểu mẫu: gửi lỗi thì focus vào ô sai đầu tiên (`Feedback`); `Field` mặc định `autocomplete="off"` cho ô không phải xác thực, tắt kiểm chính tả/viết hoa ở tên đăng nhập, email, OTP; ô tìm kiếm dùng `type="search"`.
+- Khu vực tài khoản: cảnh báo khi rời trang (đóng tab hoặc bấm liên kết) trong lúc biểu mẫu còn thay đổi chưa lưu.
+- Bản đồ: xưởng đang chọn và bộ lọc "đang mở cửa" nằm trong URL (`?xuong=`, `?dang-mo=1`); phím +/− để thu phóng, Enter để đặt tọa độ tại tâm khi chọn vị trí xưởng.
+- Ảnh có `width/height` (chống nhảy bố cục), ảnh chính dùng `fetchpriority="high"`; preconnect tới máy chủ tile bản đồ.
+- Typography/theme: `text-wrap` cho tiêu đề và đoạn văn, số dạng bảng (`tabular-nums`) ở giá, bảng, phân trang; mô tả thẻ giới hạn 3 dòng; `color-scheme`, `theme-color` khớp nền; `touch-action: manipulation`; hộp thoại `overscroll-behavior: contain`; tên thương hiệu `translate="no"`; ngày giờ dùng `Intl.DateTimeFormat`.
+
+Kiểm chứng: `npm run build` đạt, `npm test` 11/11. Kiểm thử Playwright (Edge headless) trên bản build, API giả lập, ở 390 px và 1440 px: không tràn ngang, không lỗi console, focus tới ô lỗi khi đăng nhập sai, trạng thái bản đồ giữ được sau khi tải lại. Chưa kiểm với backend thật và chưa bấm thử cảnh báo rời trang trên từng trình soạn thảo.
+
+## Nối giao diện với backend bước 1–7 và chạy Docker — 2026-12-10
+
+Đã merge `feat/thang-m1-backend` vào `feat/huy_fontend`, rồi bổ sung giao diện cho các chức năng backend trước đó chưa có màn hình:
+
+- Tài khoản (cả 3 vai trò): xem thông tin `/api/me`, đổi mật khẩu (sau khi đổi, đưa về trang đăng nhập vì mọi phiên đã bị thu hồi).
+- Báo cáo vi phạm: nút gửi báo cáo ở trang sản phẩm, lô và tin tức (khách chưa đăng nhập cũng gửi được). Admin có trang `/quan-tri/bao-cao` để lọc, ẩn nội dung hoặc bỏ qua báo cáo.
+- Yêu cầu báo giá: Buyer đính kèm ảnh tham khảo; hai bên xem ảnh trong chi tiết. Nghệ nhân thấy badge số yêu cầu chưa đọc; mở yêu cầu thì tự đánh dấu đã đọc.
+- Lịch đón khách: nhiều khung giờ mỗi ngày, ngày ngoại lệ (nghỉ / mở giờ riêng), trạng thái hôm nay. Trang xưởng công khai hiển thị lịch theo `/api/workshops/{slug}/schedule`.
+- Admin: ẩn/hiện tin, sửa tin đọc trực tiếp `/api/admin/news/{id}`, xem hồ sơ xưởng để duyệt, dọn tệp ảnh.
+- Sửa lỗi: ảnh riêng tư (ảnh vừa tải chưa gắn, ảnh tham khảo RFQ, nội dung đang ẩn) trước đây hiện ô "Chưa có ảnh" vì `<img>` không gửi token; `Photo` nay tải lại bằng fetch có token. Khung Portal ở 390 px bị cột nội dung giãn quá màn hình do menu ngang; đã sửa.
+
+Docker Compose thêm Mailpit để nhận email OTP khi chạy local. Kiểm chứng ngày 2026-12-10 trên stack Docker thật (PostgreSQL 16, Flyway V1–V11): `backend/tests/docker_smoke.py` đạt **59/59** qua Nginx, gồm đăng ký + OTP qua Mailpit, RFQ có ảnh đến DELIVERED, quyền ảnh riêng tư (khách/xưởng khác 404), Buyer khác 404, Buyer gọi API Admin 403, đầu vào xấu 400, phiên cũ 401 sau khi đổi mật khẩu. Chụp màn hình 12 trang ở 390 px và 1440 px bằng Chrome headless: không tràn ngang, không lỗi console, không ảnh hỏng.
+
+Chưa làm/chưa kiểm: dữ liệu demo vẫn là seed tối thiểu (2 xưởng, 3 sản phẩm, chưa có ảnh thật; bộ ảnh Q-24 còn ở mức đề xuất) nên trang công khai còn thưa; chưa kiểm SMTP thật; chưa kiểm thủ công từng thao tác bấm trên giao diện (chỉ kiểm API qua Nginx và hiển thị trang).
+
+## Chuyển Figma thành giao diện ngày 01/12/2026
+
+Đã triển khai frontend React theo [Figma vCraft](https://www.figma.com/design/BSaGawWPJ6KR50zdyx8GeH): trang chủ, danh mục/tìm kiếm/lọc, nghệ nhân/hồ sơ xưởng, sản phẩm/quy trình, lô/QR/truy xuất, tin tức, bản đồ và các biểu mẫu tài khoản. Có khu Buyer, Artisan, Admin theo vai trò; dùng API client/hooks chung, CSS Modules, font/ảnh cục bộ, hiệu ứng cuộn và giảm chuyển động. Không có tài khoản demo hoặc đăng nhập giả trong UI.
+
+Đã nối các thao tác tương ứng với controller hiện có: nháp/gửi/hủy/chấp nhận báo giá, cập nhật sản xuất/giao hàng; hồ sơ/ảnh/chứng nhận/lịch, sản phẩm/tag/công đoạn, lô/mốc/QR/share token; thống kê/duyệt/khóa/cấp tài khoản/tag/tin/nổi bật/hậu kiểm. Đây là phạm vi **đã viết và tích hợp mã**, chưa nâng toàn bộ FR thành ✅: luồng ghi dữ liệu sau đăng nhập và SMTP thật chưa kiểm đầu-cuối bằng tài khoản thực tế.
+
+Bổ sung đọc giá quản lý đúng cho chủ sở hữu; public/token/nested public vẫn ẩn giá. BatchDetailResponse thêm `priceVisible`, `partnerNote` để biểu mẫu không đoán trạng thái giá hoặc làm mất ghi chú. Không đổi schema/endpoint/dependency ứng dụng. Đích QR `/batches/:code` được giao diện hỗ trợ bên cạnh `/lo/:code`.
+
+Kiểm chứng và giới hạn: [biên bản giao diện](../03-engineering/verification/frontend-figma-2026-12-01.md), [hướng dẫn chạy](../../frontend/README.md). Database QA riêng có 0 tài khoản, không chạy bộ seed demo. Tìm theo tên/sort hiện lọc toàn bộ tập public theo trang size≤50 vì API chưa có keyword/sort. Lịch còn một khung/ngày, chưa GET ngày nghỉ; email gate/OTP rate limit, SMTP error, ảnh RFQ, gỡ công bố tin, Q-40 vẫn là các khoảng trống backend đã nêu trước đó.
+
 > Tài liệu **sống**: cập nhật trong cùng thay đổi mỗi khi một yêu cầu đổi tình trạng. Đây là nơi duy nhất ghi "đã làm đến đâu".
 >
 
@@ -98,7 +162,7 @@ Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và ch�
 | MAP | Backend bước 3 đã cập nhật, chờ test | Ghim/detail/ghi tọa độ; lọc openNow/acceptsVisitors, lịch tuần/ngoại lệ; chưa kiểm tích hợp frontend. |
 | NEWS | Bước 7 đã bổ sung, chờ test | Nháp/đăng/sửa/ẩn/hiện/rút xuất bản, chi tiết quản trị và validation sự kiện; DELETE vật lý giữ riêng; chưa HTTP/DB/media. |
 | HOME / ADMIN | Bước 7 đã bổ sung, chờ test | Featured được kiểm/đọc lại, Home có bìa tin và thống kê snapshot; luồng quản trị cũ giữ nguyên. Reports P2 đã bổ sung source/V11 ngày 2026-12-08, chờ test; Admin không xem giao dịch. |
-| MEDIA | Bước 2 đã triển khai, chờ test | JPEG/PNG resize, quyền byte ảnh/HEAD/legacy, token scoped/revoke, chống mixed scope, queue dọn tệp; V8 chưa chạy. WebP ngoài phạm vi BTL đã chốt. |
+| MEDIA | Bước 2 đã triển khai, chờ test | JPEG/PNG resize, quyền byte ảnh/HEAD/legacy, token scoped/revoke, chống mixed scope, queue dọn tệp; V8 chưa chạy. WebP/AVIF có khi bật Cloudinary (ADR-0016), chưa kiểm tài khoản thật. |
 | DB / OPS | Một phần kiểm chứng | Nền V1–V6 có 21 bảng/29 FK; V7 thêm OTP/IP, V8 media lifecycle, V9 lịch chi tiết, V10 RFQ media/read; chưa chạy Flyway trong các phiên bước 3–5. CI/Compose/backup có; chưa kiểm vận hành, Compose chưa truyền SMTP env. |
 
 Các mục sau giữ nguyên thông tin frontend/tích hợp của bản trước; không dùng bảng này để kết luận backend chưa có API.
@@ -115,7 +179,7 @@ Các mục sau giữ nguyên thông tin frontend/tích hợp của bản trướ
 | MAP | 🟡 | API ghim, tọa độ và openNow | Bản đồ frontend |
 | NEWS | 🟡 | API tin công khai và CRUD admin, ảnh bìa | Giao diện M3 |
 | ADMIN | 🟡 | Cấp/duyệt/khóa hộ, thống kê thật, tag, hậu kiểm, nổi bật; backend report V11 đã viết | Giao diện; kiểm chứng build/HTTP/DB/transaction report |
-| MEDIA | 🟡 | Upload nhiều ảnh, kiểm MIME/dung lượng, resize và phục vụ ảnh, kiểm chủ ảnh | UI upload, WebP cần codec JVM |
+| MEDIA | 🟡 | Upload nhiều ảnh, kiểm MIME/dung lượng, resize và phục vụ ảnh, kiểm chủ ảnh | UI upload; WebP/AVIF qua Cloudinary (ADR-0016) chưa kiểm thật |
 
 ## Nợ kỹ thuật đã biết
 

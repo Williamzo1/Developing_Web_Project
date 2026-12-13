@@ -106,6 +106,9 @@ public final class OwnerPriceServiceCheck {
         BatchService bs=new BatchService(br,media,milestones,steps,workshops,pr,new WorkshopHourRepository(null) {
             @Override public Boolean isOpenNow(long id) { return false; }
         });
+        // @Value được Spring inject ở runtime; harness gọi constructor trực tiếp phải tự cấp.
+        set(ps,"baseUrl","http://localhost:8080");
+        set(bs,"baseUrl","http://localhost:8080");
         // Public methods still mask; privileged methods require ownership before selecting owner mapping.
         check("owner product detail",ps.getMine(owner,100).referencePrice(),p.getReferencePrice());
         check("owner product list",ps.listMine(owner).get(0).referencePrice(),p.getReferencePrice());
