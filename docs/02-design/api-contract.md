@@ -170,7 +170,9 @@ Inventory: 88 mapping HTTP trong 18 controller; /media GET/HEAD là resource han
 | API công khai gọi kèm token của chủ xưởng | Vẫn null |
 | Sản phẩm/lô nhúng theo kiểu public trong response khác, kể cả quản lý | Tiếp tục theo priceVisible, không lan quyền từ đối tượng cha |
 
-Giá DB vốn null thì owner cũng nhận null; không tạo giá giả. priceVisible không bị đổi bởi thao tác đọc. ownerView chỉ là tham số mapper private, không nhận từ request/query. Sai chủ vẫn 404, sai vai trò/thiếu token do SecurityConfig xử lý như cũ. Không dùng null của giá trong API quản lý để suy ra giá có đang public không. Product detail có priceVisible, các field khác chưa mở rộng trong bản vá.
+Giá DB vốn null thì owner cũng nhận null; không tạo giá giả. priceVisible không bị đổi bởi thao tác đọc. ownerView chỉ là tham số mapper private, không nhận từ request/query. Sai chủ vẫn 404, sai vai trò/thiếu token do SecurityConfig xử lý như cũ. Không dùng null của giá trong API quản lý để suy ra giá có đang public không. Product detail có priceVisible. Từ 01/12/2026 BatchDetailResponse thêm Boolean `priceVisible` và String `partnerNote` (có thể null), dùng ở biểu mẫu quản lý lô. Giá nhúng của sản phẩm/lô công khai vẫn tuân theo quyền công khai, không kế thừa owner của đối tượng cha.
+
+Kiểm tra đọc phục vụ frontend: `backend/tests/OwnerReadCheck.java` (repository doubles, không DB/tài khoản), chạy bằng `python backend/tests/run_owner_read_check.py` sau Maven package; Postman chỉ đọc: `postman/vCraft-frontend-owner-read.postman_collection.json` dùng token/ID thực tế, không cấp tài khoản.
 Postman hồi quy: postman/vCraft-P0-owner-price.postman_collection.json và environment cùng tên.
 
 ## Mục tiêu thiết kế đã chốt, chưa phải hợp đồng/schema đang có
@@ -207,9 +209,9 @@ Giữ token ngẫu nhiên lưu băm trong DB. Bảo vệ cả byte ảnh private
 
 | Method | API | Quyền và kết quả |
 |---|---|---|
-| GET/HEAD | /api/media/{id}/{variant} | variant=thumb/medium/large; 200 JPEG khi có quyền, còn lại 404; lỗi storage đọc 503 MEDIA_STORAGE_UNAVAILABLE. |
+| GET/HEAD | /api/media/{id}/{variant} | variant=thumb/medium/large; 200 khi có quyền, còn lại 404; lỗi storage đọc 503 MEDIA_STORAGE_UNAVAILABLE. Ảnh lưu local trả `image/jpeg`; ảnh lưu Cloudinary (ADR-0016) trả AVIF/WebP/JPEG theo header `Accept`, có `Vary: Accept`. |
 | GET/HEAD | /media/{year}/{month}/{filename} | Tương thích URL cũ; tra đúng media và cùng quyền như canonical, không trả file trực tiếp. |
-| POST | /api/media | Tài khoản đăng nhập, gồm Buyer để chuẩn bị ảnh RFQ; ảnh rời chỉ chủ đọc được. Giữ 201 list MediaResponse. |
+| POST | /api/media | Tài khoản đăng nhập, gồm Buyer để chuẩn bị ảnh RFQ; ảnh rời chỉ chủ đọc được. Giữ 201 list MediaResponse. Khi lưu Cloudinary mà dịch vụ lỗi: 503 MEDIA_STORAGE_UNAVAILABLE. |
 | DELETE | /api/media/{id} | Chỉ chủ; sai chủ 404; đang được gắn hoặc làm bìa: 409 DATA_CONFLICT; thành công 204, file dọn sau commit. |
 | POST | /api/admin/media/cleanup | ADMIN; thử lại tối đa 100 key của hàng đợi; 200 `{attempted:n}` là số thử, không phải số thành công. |
 | GET | /api/admin/batches/{id} | ADMIN đọc để kiểm duyệt, gồm PRIVATE/hidden; không có quyền ghi/giao dịch mới; giữ quy tắc che giá của public DTO. |
@@ -299,7 +301,7 @@ Hiện trạng source, chưa xác nhận HTTP/DB. Các route đã có được g
 | GET /api/batches/{publicCode}/qr.png | Public PUBLIC chưa ẩn | PNG300×300; PRIVATE404; mã hóa frontend-url/batches/publicCode (private QR có token chỉ qua owner route) |
 | GET /api/admin/batches/{id} | Admin | Đọc kiểm duyệt kể cả private/ẩn, che giá private, không thay quyền sửa của Artisan |
 
-Giá DTO NUMERIC(15,2), tối đa10 media; quantity nếu có>=1. Mã nội bộ code trim/notblank120, không UNIQUE; publicCode do server sinh UNIQUE. partnerNote là nội dung truy xuất được chia sẻ, không phải ghi chú bí mật. Đổi sản phẩm khi còn mốc409 DATA_CONFLICT; công đoạn sai sản phẩm400, mốc ID khác lô404, ID mốc lặp400. PUT giữ mặc định cũ visibility null=PUBLIC/priceVisible null=true, nên client gửi rõ cả hai. Giữ guard media private bước2, không coi chuyển visibility là cơ chế thu hồi dữ liệu đã công khai.
+Giá DTO NUMERIC(15,2), tối đa10 media; quantity nếu có>=1. Mã nội bộ code trim/notblank120, không UNIQUE; publicCode do server sinh UNIQUE. partnerNote là nội dung truy xuất được chia sẻ, không phải ghi chú bí mật. Đổi sản phẩm khi còn mốc409 DATA_CONFLICT; công đoạn sai sản phẩm400, mốc ID khác lô404, ID mốc lặp400. Từ bản sửa 2026-12-13: PUT thiếu/null visibility hoặc priceVisible giữ giá trị hiện có của riêng trường đó. Không đổi visibility thì không xóa share token; guard media dùng quyền hiệu lực đang lưu. Chọn rõ PUBLIC/PRIVATE hoặc true/false vẫn cập nhật như trước. POST thiếu/null hai trường vẫn giữ mặc định cũ PUBLIC/true; frontend hiện gửi lựa chọn rõ (mặc định UI PRIVATE/ẩn giá). Giữ guard media private bước2, không coi chuyển visibility là cơ chế thu hồi dữ liệu đã công khai.
 
 
 ## Bước 6 — RFQ ảnh tham khảo và badge (2026-12-05)
@@ -364,3 +366,10 @@ EVENT cần eventStart và địa điểm không rỗng; end nếu có không tr
 - AdminReportResponse: id,targetType,targetId,targetTitle,targetPath,targetExists,reporterAccountId,reason,status,version,createdAt,resolvedAt,resolvedBy,resolutionNote. Title/path là snapshot của lúc target công khai; path tương đối chỉ là dấu vết, có thể trả 404 nếu đã ẩn/xóa. Không chứa nội dung lô riêng/giao dịch hoặc key/IP.
 - action HIDE/DISMISS, version>=0 bắt buộc, note không trắng <=1000 ký tự. PENDING → HIDDEN/DISMISSED. Sai version hoặc đã xử lý: 409 REPORT_CHANGED. Không tự động ẩn theo số lượng; HIDE và cập nhật quyết định chung transaction, dùng quyền Admin hide hiện có. DISMISS không bỏ ẩn/khôi phục target. Target đã xóa: HIDE 409 REPORT_TARGET_REMOVED, DISMISS được phép.
 - Response thành công dùng Cache-Control: private, no-store. Vai trò sai 403, chưa đăng nhập vào vùng Admin 401, validation 400. HTTP/DB/rollback/race chưa chạy trong phiên này; dùng Postman P2 Reports và reports.py để kiểm trên DB riêng.
+
+## Hồi quy ảnh xưởng và PUT lô — 2026-12-13
+
+- Không thêm route/DTO/schema. Cover của GET /api/artisan/workshop, hồ sơ public/Admin, list legacy/featured và map dùng MediaResponse có id thực và đủ URL /api/media/{id}/thumb|medium|large. Không ghép storage key /media/cloudinary/... vào response. Không có bìa thì trả null; base URL được bỏ slash cuối trước khi ghép.
+- Ảnh local cũ vẫn đọc qua canonical ID; legacy /media/{year}/{month}/{filename} giữ tương thích, quyền byte/cache và Cloudinary authenticated không đổi. Đây là sửa URL, không chứng minh tài khoản Cloudinary hoặc mạng ngoài đã chạy được.
+- PUT lô thiếu hoặc null hai flags giữ giá trị cũ của từng trường; không coi null là lựa chọn công khai. Các scalar khác vẫn là hợp đồng thay thế hiện có; không biến PUT thành PATCH tổng quát. mediaIds null giữ/[] gỡ như trước.
+- Postman kiểm HTTP riêng: vCraft-Integration-Fix*.json, 29 request chuẩn bị. Cần dùng xưởng/DB demo; upload chọn file và restore hồ sơ là nhánh chạy tay. Chưa chạy HTTP trong phiên này.
