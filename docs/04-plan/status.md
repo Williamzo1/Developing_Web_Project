@@ -1,5 +1,9 @@
 # Hiện trạng cài đặt
 
+## Database ngoài (Neon) — 2026-12-15
+
+`compose.yaml` nhận `DB_URL`, `DB_USER`, `DB_PASSWORD` để trỏ backend sang database ngoài; không đặt thì vẫn dùng dịch vụ `db`. Đã chép dữ liệu demo lên Neon (PostgreSQL 18.7) và chạy Docker local: 28 bảng khớp số dòng, Flyway validate 11 migration, khách đọc được 140 ảnh, đăng nhập và upload/xóa ảnh đạt. API đo được khoảng 0,5–2,2 giây mỗi lượt. Chưa kiểm luồng báo giá/khóa dòng trên Neon và chưa có sao lưu Neon. Cách dùng: [setup](../03-engineering/setup.md).
+
 ## Ảnh demo cho 6 xưởng — 2026-12-15
 
 `scripts/import_demo_images.py` tải ảnh theo [danh sách nguồn](demo-image-sources.md) rồi nhập qua API: tạo 4 xưởng còn thiếu, 86 sản phẩm, ảnh bìa/ảnh xưởng và mục nổi bật trang chủ (chỉ khi chưa chọn gì). Chạy lại không tạo trùng. `db/seed/catalog.sql` thêm phân loại `tuong-trang-tri` và đổi tên `coc-gom` thành "Ấm chén, bát đĩa"; cả hai theo **đề xuất** trong danh sách nguồn.

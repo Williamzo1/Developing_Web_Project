@@ -17,9 +17,10 @@ services:
     build: ./backend
     restart: unless-stopped
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-vcraft}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-vcraft}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
+      # Đặt DB_URL/DB_USER/DB_PASSWORD trong .env để dùng database ngoài (ví dụ Neon); để trống thì dùng dịch vụ db.
+      SPRING_DATASOURCE_URL: ${DB_URL:-jdbc:postgresql://db:5432/${POSTGRES_DB:-vcraft}}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-${POSTGRES_USER:-vcraft}}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-${POSTGRES_PASSWORD:?Copy .env.example to .env}}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
       # Ảnh upload nằm trên volume media_data, không mất khi tạo lại container.
       MEDIA_STORAGE_PATH: /data/media

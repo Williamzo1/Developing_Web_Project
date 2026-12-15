@@ -33,6 +33,22 @@ Mặc định ảnh lưu trên đĩa (`MEDIA_STORAGE=local`). Để dùng Cloudi
 
 File private và `.env` không được commit. Nếu bật `cloudinary` mà thiếu `CLOUDINARY_URL`, backend sẽ dừng ngay khi khởi động và báo lỗi rõ ràng. Log khởi động chỉ ghi chế độ lưu ảnh, không ghi khóa.
 
+### Dùng chung database trên Neon (tùy chọn)
+
+Docker Compose: đặt trong `.env` ở gốc repo rồi chạy `docker compose up -d --build`. Bỏ ba dòng này thì backend dùng lại dịch vụ `db` trên máy.
+
+```properties
+DB_URL=jdbc:postgresql://<host>/<database>?sslmode=require
+DB_USER=<user>
+DB_PASSWORD=<mật khẩu>
+```
+
+- Lấy ở Neon → Connect, **tắt Connection pooling** (host không có `-pooler`) vì Flyway cần kết nối trực tiếp. User và mật khẩu nằm trong chuỗi `postgresql://user:mật-khẩu@host/database`.
+- Muốn thấy ảnh thì phải dùng chung cả `CLOUDINARY_URL`. Dữ liệu và ảnh là của chung: xóa trên một máy là mất ở mọi máy.
+- Không chạy `backend/tests/*` với database chung. Thống nhất trước khi chạy nhánh có migration mới.
+- Database chung đã có ảnh demo, không cần chạy lại `import_demo_images.py`.
+- `scripts/backup.ps1` và `restore.ps1` chỉ làm việc với dịch vụ `db` trên máy, **không sao lưu Neon**.
+
 ### Nhập ảnh demo
 
 Sau khi stack Docker chạy: `python scripts/import_demo_images.py` (cần mạng, vài phút). Ảnh lưu theo `MEDIA_STORAGE` đang dùng. Lỗi giữa chừng thì chạy lại, script làm tiếp phần thiếu. Xưởng mới đăng nhập bằng `lo-men-ran`, `xuong-am-chen`, `xuong-tuong-gom`, `xuong-gom-son-mai`, mật khẩu chung của tài khoản demo.
