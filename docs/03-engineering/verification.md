@@ -10,6 +10,22 @@ Lệnh Maven tại backend/: `timeout 25 sh ./mvnw -o -DskipTests package`, exit
 
 Lệnh parse sử dụng compiler JDK/JavacTask.parse, không analyze/generate; node --check chỉ kiểm cú pháp script Postman. Các helper parse của phiên AI không được coi là công cụ cài sẵn trong repo.
 
+## Cloudinary với tài khoản thật — 2026-12-15
+
+Môi trường: commit `9d91366`, Docker Compose local (Windows, backend Java 17, PostgreSQL 16), `MEDIA_STORAGE=cloudinary`. Gọi HTTP qua Nginx `http://localhost:5173` bằng script tạm ngoài repo, tài khoản `buyer`, ảnh `backend/tests/fixtures/sample-2400x1200.jpg` (70.166 byte).
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `docker compose up -d --build` | Build được, backend healthy; Flyway validate 11 migration, schema ở V11 |
+| API Secret sai | `POST /api/media` trả 503 `MEDIA_STORAGE_UNAVAILABLE`; log backend không ghi nguyên nhân gốc |
+| API Secret đúng, `POST /api/media` | 201, kích thước trả về 1600×800 |
+| GET thumb / medium / large, `Accept` có AVIF và WebP | 200 `image/webp`: 2.184 / 7.602 / 21.042 byte |
+| GET thumb / medium / large, `Accept: image/jpeg` | 200 `image/jpeg`: 2.981 / 11.489 / 29.796 byte |
+| Khách GET ảnh rời | 404 |
+| Chủ ảnh DELETE rồi GET lại | 204 rồi 404; `media_file_deletions` còn 0 dòng |
+
+Chưa kiểm: upload trên giao diện; trả AVIF (lần thử này nhận WebP dù `Accept` có AVIF); ảnh đã gắn sản phẩm/lô/RFQ; thử lại hàng đợi dọn khi Cloudinary lỗi. Không chạy `backend/tests/media.py` ở chế độ này.
+
 ## Nhật ký cũ
 
 Các log M1/P0/Step1–7, báo cáo audit và bản sửa cú pháp đã đưa vào gói sao lưu trước dọn. Có log lịch sử báo build/HTTP/service checks đạt ở các bản trước, nhưng **không dùng chúng làm kết quả của bản bước7**. Muốn truy nguyên đầy đủ mở bản sao lưu hoặc Git lịch sử. Không xóa bằng chứng gốc khỏi bản sao lưu và không bịa lại log.

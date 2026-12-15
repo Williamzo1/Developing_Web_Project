@@ -4,7 +4,9 @@
 
 Theo [ADR-0016](../decisions/0016-cloudinary-media-storage.md). Mặc định `media.storage=local` nên hành vi cũ không đổi. Đặt `MEDIA_STORAGE=cloudinary` và `CLOUDINARY_URL` thì ảnh mới được tải bản gốc lên Cloudinary (kiểu `authenticated`). Ba biến thể thumb/medium/large (320/800/1600, `c_limit,q_auto,f_auto`) do Cloudinary sinh khi đọc. Backend vẫn kiểm quyền mọi lần đọc rồi chuyển tiếp byte, nên trình duyệt không thấy URL Cloudinary; ảnh trả về là WebP/AVIF tùy header `Accept`, kèm `Vary: Accept`. Ảnh cũ trên đĩa vẫn đọc được vì storage chọn nơi lưu theo tiền tố khóa `cloudinary/`. Không có migration mới.
 
-Kiểm chứng: `mvnw -B package` (JDK 24) đạt. Có một harness offline, ngoài repo, gồm 23/23 kiểm tra đạt: đọc kích thước/EXIF và từ chối GIF/không phải ảnh; kiểm cấu hình URL/thư mục; ánh xạ khóa → public id và từ chối khóa lạ/`../`; link ký có `authenticated` và tham số tối ưu, không lộ secret; định tuyến local/Cloudinary; khóa giả → lỗi lưu trữ, không lộ secret. **Chưa kiểm** với tài khoản Cloudinary thật, chưa chạy HTTP/DB đầu-cuối (upload trên web → xem ảnh → xóa → hàng đợi dọn).
+Kiểm chứng: `mvnw -B package` (JDK 24) đạt. Có một harness offline, ngoài repo, gồm 23/23 kiểm tra đạt: đọc kích thước/EXIF và từ chối GIF/không phải ảnh; kiểm cấu hình URL/thư mục; ánh xạ khóa → public id và từ chối khóa lạ/`../`; link ký có `authenticated` và tham số tối ưu, không lộ secret; định tuyến local/Cloudinary; khóa giả → lỗi lưu trữ, không lộ secret.
+
+Ngày 2026-12-15 đã chạy qua HTTP với tài khoản Cloudinary thật trên Docker Compose local: upload, đọc ba cỡ (WebP/JPEG), chặn khách xem ảnh rời và xóa đều đạt; chi tiết ở [verification](../03-engineering/verification.md). **Chưa kiểm**: upload trên giao diện, trả AVIF, ảnh đã gắn sản phẩm/lô/RFQ và thử lại hàng đợi dọn khi Cloudinary lỗi.
 
 ## Thiết kế lại giao diện theo hướng Organic — 2026-12-10
 
@@ -154,7 +156,7 @@ Bước 11 trên máy nhóm vẫn cần cấu hình DB/SMTP thực tế và ch�
 | MAP | Backend bước 3 đã cập nhật, chờ test | Ghim/detail/ghi tọa độ; lọc openNow/acceptsVisitors, lịch tuần/ngoại lệ; chưa kiểm tích hợp frontend. |
 | NEWS | Bước 7 đã bổ sung, chờ test | Nháp/đăng/sửa/ẩn/hiện/rút xuất bản, chi tiết quản trị và validation sự kiện; DELETE vật lý giữ riêng; chưa HTTP/DB/media. |
 | HOME / ADMIN | Bước 7 đã bổ sung, chờ test | Featured được kiểm/đọc lại, Home có bìa tin và thống kê snapshot; luồng quản trị cũ giữ nguyên. Reports P2 đã bổ sung source/V11 ngày 2026-12-08, chờ test; Admin không xem giao dịch. |
-| MEDIA | Bước 2 đã triển khai, chờ test | JPEG/PNG resize, quyền byte ảnh/HEAD/legacy, token scoped/revoke, chống mixed scope, queue dọn tệp; V8 chưa chạy. WebP/AVIF có khi bật Cloudinary (ADR-0016), chưa kiểm tài khoản thật. |
+| MEDIA | Bước 2 đã triển khai, chờ test | JPEG/PNG resize, quyền byte ảnh/HEAD/legacy, token scoped/revoke, chống mixed scope, queue dọn tệp; V8 đã áp dụng trên DB Docker local. WebP/AVIF có khi bật Cloudinary (ADR-0016); đã kiểm WebP với tài khoản thật (2026-12-15). |
 | DB / OPS | Một phần kiểm chứng | Nền V1–V6 có 21 bảng/29 FK; V7 thêm OTP/IP, V8 media lifecycle, V9 lịch chi tiết, V10 RFQ media/read; chưa chạy Flyway trong các phiên bước 3–5. CI/Compose/backup có; chưa kiểm vận hành, Compose chưa truyền SMTP env. |
 
 Các mục sau giữ nguyên thông tin frontend/tích hợp của bản trước; không dùng bảng này để kết luận backend chưa có API.
@@ -171,7 +173,7 @@ Các mục sau giữ nguyên thông tin frontend/tích hợp của bản trướ
 | MAP | 🟡 | API ghim, tọa độ và openNow | Bản đồ frontend |
 | NEWS | 🟡 | API tin công khai và CRUD admin, ảnh bìa | Giao diện M3 |
 | ADMIN | 🟡 | Cấp/duyệt/khóa hộ, thống kê thật, tag, hậu kiểm, nổi bật; backend report V11 đã viết | Giao diện; kiểm chứng build/HTTP/DB/transaction report |
-| MEDIA | 🟡 | Upload nhiều ảnh, kiểm MIME/dung lượng, resize và phục vụ ảnh, kiểm chủ ảnh | UI upload; WebP/AVIF qua Cloudinary (ADR-0016) chưa kiểm thật |
+| MEDIA | 🟡 | Upload nhiều ảnh, kiểm MIME/dung lượng, resize và phục vụ ảnh, kiểm chủ ảnh | UI upload; AVIF qua Cloudinary (ADR-0016) chưa kiểm, WebP đã kiểm qua API |
 
 ## Nợ kỹ thuật đã biết
 

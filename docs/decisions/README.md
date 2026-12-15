@@ -61,4 +61,4 @@ ADR đã chốt thì không sửa nội dung; muốn đổi thì viết ADR mớ
 
 - [0015 — Báo cáo nội dung và quyết định kiểm duyệt](0015-content-reports-and-moderation.md): Q-41, source/V11 đã viết, chờ kiểm thử.
 
-- [0016 — Lưu ảnh trên Cloudinary, tối ưu khi chuyển giao](0016-cloudinary-media-storage.md): tùy chọn qua `MEDIA_STORAGE`, đã viết source, chưa chạy với tài khoản thật.
+- [0016 — Lưu ảnh trên Cloudinary, tối ưu khi chuyển giao](0016-cloudinary-media-storage.md): tùy chọn qua `MEDIA_STORAGE`, đã chạy với tài khoản thật qua API (2026-12-15), chưa thử trên giao diện.

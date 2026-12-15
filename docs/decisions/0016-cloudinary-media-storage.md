@@ -1,6 +1,6 @@
 # ADR-0016: Lưu và tối ưu ảnh bằng Cloudinary, backend vẫn giữ quyền truy cập
 
-- Trạng thái: Đã chốt; đã cài đặt trong mã, chưa chạy với tài khoản Cloudinary thật.
+- Trạng thái: Đã chốt; đã cài đặt trong mã; đã chạy với tài khoản Cloudinary thật qua API ngày 2026-12-15 ([kết quả](../03-engineering/verification.md)), chưa thử upload trên giao diện.
 - Ngày: 2026-12-11.
 - Người quyết định: nhóm (Huy đề xuất, nhóm đồng ý thêm thư viện).
 - Liên quan: thay đổi một phần Q-13 (lưu ảnh trên đĩa cục bộ) và hai điểm của ADR-0008 ("không nhận thêm WebP/dependency"). Mọi quy tắc quyền truy cập của ADR-0008 giữ nguyên.
