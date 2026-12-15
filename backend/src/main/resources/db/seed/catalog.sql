@@ -3,8 +3,10 @@ VALUES ('xuong-men-lam', 'Xưởng Men Lam'), ('xuong-dat-nung', 'Xưởng Đấ
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO categories (slug, name)
-VALUES ('coc-gom', 'Cốc gốm'), ('binh-gom', 'Bình gốm')
+VALUES ('coc-gom', 'Ấm chén, bát đĩa'), ('binh-gom', 'Bình gốm'), ('tuong-trang-tri', 'Tượng & đồ trang trí')
 ON CONFLICT (slug) DO NOTHING;
+-- DB cũ: đổi tên mẫu ban đầu, không đè tên đã sửa tay.
+UPDATE categories SET name = 'Ấm chén, bát đĩa' WHERE slug = 'coc-gom' AND name = 'Cốc gốm';
 
 INSERT INTO products (workshop_id, category_id, slug, name, description, image_path)
 SELECT w.id, c.id, s.slug, s.name, s.description, s.image_path

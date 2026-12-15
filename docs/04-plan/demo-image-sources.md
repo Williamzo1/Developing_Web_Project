@@ -1,6 +1,6 @@
 # Nguồn ảnh demo (gốm Bát Tràng)
 
-> Trạng thái: **Đề xuất** — bộ ảnh ứng viên cho Q-24, chưa nhập vào hệ thống. Tên hộ là **hộ giả lập cho demo**, không phải cơ sở thật; ảnh chụp ở nhiều nơi trong làng, được gom theo phong cách để mỗi hộ trông nhất quán.
+> Trạng thái: **Đề xuất** — bộ ảnh ứng viên cho Q-24. Nhập 140 ảnh đã chọn vào web bằng `python scripts/import_demo_images.py` (2026-12-15); ảnh bị bỏ là ảnh trùng, có biển hiệu thật, có trẻ em hoặc không rõ là gốm, cùng ảnh công đoạn vượt 10 ảnh mỗi xưởng và ảnh làng. Tên hộ là **hộ giả lập cho demo**, không phải cơ sở thật; ảnh chụp ở nhiều nơi trong làng, được gom theo phong cách để mỗi hộ trông nhất quán.
 
 **Xem trước:** mở [`demo-image-preview.html`](demo-image-preview.html) bằng trình duyệt (cần mạng; ảnh tải trực tiếp từ link gốc). Trang được sinh từ bảng trong file này; sửa bảng thì phải sinh lại trang.
 
@@ -316,4 +316,4 @@ Tìm qua [Openverse](https://openverse.org) với 17 từ khóa ("bat trang", "v
 - Sau đợt 2 có 99 ảnh sản phẩm (mỗi loại 29–36 ảnh), đạt mức "60–100 sản phẩm thật" của Q-24. Nhiều ảnh là cảnh kệ hàng nhiều món, nên khi tạo sản phẩm có thể cắt ra một món mỗi ảnh. Muốn đủ vài trăm sản phẩm để đo hiệu năng thì sinh thêm dữ liệu từ các ảnh này.
 - `xuong-am-chen` chưa có ảnh hồ sơ riêng: dùng ảnh sản phẩm làm ảnh bìa (gợi ý O070).
 - Ảnh của `xuong-gom-son-mai` và phần lớn ảnh làng là ảnh của cùng một tác giả (松岡明芳, 2013) nên tông màu đồng nhất; ảnh `xuong-tuong-gom` lấy từ nhiều nguồn.
-- Thêm phân loại thứ 3 (Tượng & đồ trang trí) và 4 hộ mới vào seed hoặc nhập qua giao diện.
+- ~~Thêm phân loại thứ 3 và 4 hộ mới~~: xong 2026-12-15 (seed và script nhập).

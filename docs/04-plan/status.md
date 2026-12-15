@@ -1,5 +1,11 @@
 # Hiện trạng cài đặt
 
+## Ảnh demo cho 6 xưởng — 2026-12-15
+
+`scripts/import_demo_images.py` tải ảnh theo [danh sách nguồn](demo-image-sources.md) rồi nhập qua API: tạo 4 xưởng còn thiếu, 86 sản phẩm, ảnh bìa/ảnh xưởng và mục nổi bật trang chủ (chỉ khi chưa chọn gì). Chạy lại không tạo trùng. `db/seed/catalog.sql` thêm phân loại `tuong-trang-tri` và đổi tên `coc-gom` thành "Ấm chén, bát đĩa"; cả hai theo **đề xuất** trong danh sách nguồn.
+
+Đã chạy trên Docker local với Cloudinary: 140 ảnh, khách đọc được cả 140 ở cỡ medium; đã xem trang chủ, danh sách xưởng ở màn hình rộng, danh sách sản phẩm ở 1400 px và 390 px. Chưa có: giá, tọa độ bản đồ, công đoạn, lô hàng và ảnh làng. Email/điện thoại 4 xưởng mới là dữ liệu giả.
+
 ## Lưu ảnh trên Cloudinary (tùy chọn) — 2026-12-11
 
 Theo [ADR-0016](../decisions/0016-cloudinary-media-storage.md). Mặc định `media.storage=local` nên hành vi cũ không đổi. Đặt `MEDIA_STORAGE=cloudinary` và `CLOUDINARY_URL` thì ảnh mới được tải bản gốc lên Cloudinary (kiểu `authenticated`). Ba biến thể thumb/medium/large (320/800/1600, `c_limit,q_auto,f_auto`) do Cloudinary sinh khi đọc. Backend vẫn kiểm quyền mọi lần đọc rồi chuyển tiếp byte, nên trình duyệt không thấy URL Cloudinary; ảnh trả về là WebP/AVIF tùy header `Accept`, kèm `Vary: Accept`. Ảnh cũ trên đĩa vẫn đọc được vì storage chọn nơi lưu theo tiền tố khóa `cloudinary/`. Không có migration mới.

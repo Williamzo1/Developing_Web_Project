@@ -33,6 +33,10 @@ Mặc định ảnh lưu trên đĩa (`MEDIA_STORAGE=local`). Để dùng Cloudi
 
 File private và `.env` không được commit. Nếu bật `cloudinary` mà thiếu `CLOUDINARY_URL`, backend sẽ dừng ngay khi khởi động và báo lỗi rõ ràng. Log khởi động chỉ ghi chế độ lưu ảnh, không ghi khóa.
 
+### Nhập ảnh demo
+
+Sau khi stack Docker chạy: `python scripts/import_demo_images.py` (cần mạng, vài phút). Ảnh lưu theo `MEDIA_STORAGE` đang dùng. Lỗi giữa chừng thì chạy lại, script làm tiếp phần thiếu. Xưởng mới đăng nhập bằng `lo-men-ran`, `xuong-am-chen`, `xuong-tuong-gom`, `xuong-gom-son-mai`, mật khẩu chung của tài khoản demo.
+
 ## Build và kiểm tra
 
 - Backend tại backend/: `sh ./mvnw -B package` hoặc `.\mvnw.cmd -B package`.
