@@ -53,6 +53,8 @@ DB_PASSWORD=<mật khẩu>
 
 Sau khi stack Docker chạy: `python scripts/import_demo_images.py` (cần mạng, vài phút). Ảnh lưu theo `MEDIA_STORAGE` đang dùng. Lỗi giữa chừng thì chạy lại, script làm tiếp phần thiếu. Xưởng mới đăng nhập bằng `lo-men-ran`, `xuong-am-chen`, `xuong-tuong-gom`, `xuong-gom-son-mai`, mật khẩu chung của tài khoản demo.
 
+Sau đó chạy `python scripts/import_demo_content.py` để điền nội dung chữ: giới thiệu và câu chuyện xưởng, địa chỉ + tọa độ, giờ đón khách, chứng nhận minh họa, mô tả – giá – tag cho 86 sản phẩm, công đoạn chế tác, 7 lô hàng kèm mốc sản xuất (có ảnh công đoạn), 7 tin tức và lô nổi bật trang chủ. Script chỉ điền phần còn trống nên chạy lại an toàn, kể cả trên database chung. Nội dung ở `scripts/demo_content.py`, nguồn ở `docs/04-plan/demo-content-sources.md`.
+
 ## Build và kiểm tra
 
 - Backend tại backend/: `sh ./mvnw -B package` hoặc `.\mvnw.cmd -B package`.
