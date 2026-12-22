@@ -1,0 +1,132 @@
+/* Trang sửa sản phẩm dùng chung khung bước/tóm tắt (QuoteEditor.module.css)
+   và công tắc, phần "sau khi lưu" (BatchEditor.module.css). */
+
+.price {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--s5);
+}
+.price p {
+  margin: 0 0 var(--s3);
+  font-size: var(--small);
+  color: var(--muted);
+  display: flex;
+  gap: var(--s2);
+}
+.price p svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ---------- Thẻ tóm tắt ---------- */
+.cover {
+  margin: calc(var(--s2) * -1) calc(var(--s2) * -1) 0;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--portal-sidebar-line);
+}
+.cover img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  border-radius: 0;
+}
+.noCover {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s2);
+  font-size: var(--small);
+  color: var(--portal-sidebar-muted);
+}
+.tagLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tagLine span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--portal-sidebar-line);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.tagLine em {
+  font-style: normal;
+  font-size: var(--small);
+  color: var(--ochre);
+  line-height: 1.5;
+}
+.links {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.links:empty {
+  display: none;
+}
+.links a,
+.hide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: 600 var(--small) / 1 var(--font-body);
+  color: var(--sand);
+  text-decoration: none;
+  cursor: pointer;
+}
+.links a:hover {
+  text-decoration: underline;
+}
+.hide {
+  color: var(--glaze-terracotta);
+}
+.hide:hover {
+  background: var(--portal-sidebar-line);
+}
+
+/* ---------- Thẻ lô ---------- */
+.batchCard {
+  position: sticky;
+  top: var(--s6);
+  display: grid;
+  gap: var(--s4);
+  justify-items: start;
+  padding: var(--s6);
+  border-radius: var(--radius-l);
+  background: var(--portal-card);
+  border: 1px solid var(--glaze-neutral);
+  box-shadow: var(--shadow-soft);
+}
+.batchCard h2 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+.batchCard p {
+  margin: 0;
+  font-size: var(--small);
+  line-height: 1.55;
+  color: var(--muted);
+}
+.batchCard > a {
+  width: 100%;
+}
+.count strong {
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+
+@media (max-width: 1100px) {
+  .batchCard {
+    position: static;
+  }
+}

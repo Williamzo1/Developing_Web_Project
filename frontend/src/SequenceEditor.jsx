@@ -1,9 +1,11 @@
 import React, { useState } from "react";
+import { ArrowUp, ArrowDown, Trash2, Plus, Save } from "lucide-react";
 import { api } from "./api";
 import { useMutation } from "./useApi";
 import { Button, Field, Feedback, Confirm } from "./UI";
-import { Panel } from "./Portal";
 import MediaPicker from "./MediaPicker";
+import s from "./SequenceEditor.module.css";
+
 export default function SequenceEditor({
   initial = [],
   endpoint,
@@ -20,6 +22,7 @@ export default function SequenceEditor({
   );
   const [remove, setRemove] = useState(null);
   const mutation = useMutation();
+  const noun = milestones ? "mốc" : "công đoạn";
   const update = (index, key, value) =>
     setRows((current) =>
       current.map((r, i) => (i === index ? { ...r, [key]: value } : r)),
@@ -55,108 +58,142 @@ export default function SequenceEditor({
     if (result.ok) onSaved?.();
   }
   return (
-    <form className="stack" onSubmit={save}>
-      <p className="muted">
+    <form className={s.root} onSubmit={save}>
+      <p className={s.hint}>
         {milestones
           ? "Các mốc thực tế của riêng lô hàng này."
           : "Công đoạn theo thứ tự dùng chung cho loại sản phẩm này."}{" "}
-        Thay đổi được áp dụng khi nhấn lưu.
+        Thay đổi chỉ được áp dụng khi nhấn lưu.
       </p>
-      {rows.map((row, i) => (
-        <Panel
-          key={row.key}
-          title={(milestones ? "Mốc " : "Công đoạn ") + (i + 1)}
-        >
-          <div className="stack">
-            <Field
-              label={milestones ? "Tên mốc" : "Tên công đoạn"}
-              value={milestones ? row.title || "" : row.name || ""}
-              required
-              maxLength={200}
-              onChange={(e) =>
-                update(i, milestones ? "title" : "name", e.target.value)
-              }
-            />
-            {milestones && (
-              <div className="form-grid">
+      {rows.length === 0 ? (
+        <p className={s.empty}>
+          Chưa có {noun} nào. Thêm {noun} đầu tiên để người mua thấy hành trình
+          làm ra sản phẩm.
+        </p>
+      ) : (
+        <ol className={s.timeline}>
+          {rows.map((row, i) => (
+            <li key={row.key} className={s.item}>
+              <span className={s.dot} aria-hidden="true">
+                {i + 1}
+              </span>
+              <div className={s.card}>
+                <header className={s.cardHead}>
+                  <h3>
+                    {(milestones ? row.title : row.name) ||
+                      (milestones ? "Mốc " : "Công đoạn ") + (i + 1)}
+                  </h3>
+                  <div
+                    className={s.tools}
+                    role="group"
+                    aria-label={"Sắp xếp " + noun + " " + (i + 1)}
+                  >
+                    <IconButton
+                      label="Đưa lên trước"
+                      disabled={i === 0 || mutation.pending}
+                      onClick={() => move(i, -1)}
+                    >
+                      <ArrowUp size={16} />
+                    </IconButton>
+                    <IconButton
+                      label="Đưa ra sau"
+                      disabled={i === rows.length - 1 || mutation.pending}
+                      onClick={() => move(i, 1)}
+                    >
+                      <ArrowDown size={16} />
+                    </IconButton>
+                    <IconButton
+                      label="Bỏ mục này"
+                      danger
+                      disabled={mutation.pending}
+                      onClick={() => setRemove(i)}
+                    >
+                      <Trash2 size={16} />
+                    </IconButton>
+                  </div>
+                </header>
                 <Field
-                  label="Ngày thực hiện"
-                  type="date"
-                  required
-                  value={row.happenedOn || ""}
-                  onChange={(e) => update(i, "happenedOn", e.target.value)}
+                    label={milestones ? "Tên mốc" : "Tên công đoạn"}
+                    value={milestones ? row.title || "" : row.name || ""}
+                    required
+                    maxLength={200}
+                    onChange={(e) =>
+                      update(i, milestones ? "title" : "name", e.target.value)
+                    }
+                  />
+                  {milestones && (
+                    <div className={s.grid2}>
+                      <Field
+                        label="Ngày thực hiện"
+                        type="date"
+                        required
+                        value={row.happenedOn || ""}
+                        onChange={(e) =>
+                          update(i, "happenedOn", e.target.value)
+                        }
+                      />
+                      <Field
+                        label="Công đoạn liên quan"
+                        value={row.processStepId || ""}
+                        onChange={(e) =>
+                          update(i, "processStepId", e.target.value)
+                        }
+                      >
+                        <select>
+                          <option value="">Không gắn công đoạn</option>
+                          {steps.map((step) => (
+                            <option key={step.id} value={step.id}>
+                              {step.name}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                    </div>
+                  )}
+                <Field
+                  label={milestones ? "Ghi chú" : "Mô tả"}
+                  multiline
+                  maxLength={2e3}
+                  value={milestones ? row.note || "" : row.description || ""}
+                  onChange={(e) =>
+                    update(
+                      i,
+                      milestones ? "note" : "description",
+                      e.target.value,
+                    )
+                  }
                 />
-                <Field
-                  label="Công đoạn liên quan"
-                  value={row.processStepId || ""}
-                  onChange={(e) => update(i, "processStepId", e.target.value)}
-                >
-                  <select>
-                    <option value="">Không gắn công đoạn</option>
-                    {steps.map((step) => (
-                      <option key={step.id} value={step.id}>
-                        {step.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                <MediaPicker
+                  images={row.images}
+                  onChange={(images) => update(i, "images", images)}
+                />
               </div>
-            )}
-            <Field
-              label={milestones ? "Ghi chú" : "Mô tả"}
-              multiline
-              maxLength={2e3}
-              value={milestones ? row.note || "" : row.description || ""}
-              onChange={(e) =>
-                update(i, milestones ? "note" : "description", e.target.value)
-              }
-            />
-            <MediaPicker
-              images={row.images}
-              onChange={(images) => update(i, "images", images)}
-            />
-            <div className="actions">
-              <Button
-                tone="brown"
-                disabled={i === 0 || mutation.pending}
-                onClick={() => move(i, -1)}
-              >
-                Đưa lên trước
-              </Button>
-              <Button
-                tone="brown"
-                disabled={i === rows.length - 1 || mutation.pending}
-                onClick={() => move(i, 1)}
-              >
-                Đưa ra sau
-              </Button>
-              <Button
-                tone="brown"
-                disabled={mutation.pending}
-                onClick={() => setRemove(i)}
-              >
-                Bỏ mục này
-              </Button>
-            </div>
-          </div>
-        </Panel>
-      ))}
+            </li>
+          ))}
+        </ol>
+      )}
+      <button
+        type="button"
+        className={s.add}
+        disabled={mutation.pending}
+        onClick={() =>
+          setRows([...rows, { key: crypto.randomUUID(), images: [] }])
+        }
+      >
+        <Plus size={18} aria-hidden="true" />
+        Thêm {milestones ? "mốc sản xuất" : "công đoạn"}
+      </button>
       <Feedback mutation={mutation} />
-      <div className="actions">
-        <Button
-          tone="brown"
-          disabled={mutation.pending}
-          onClick={() =>
-            setRows([...rows, { key: crypto.randomUUID(), images: [] }])
-          }
-        >
-          Thêm {milestones ? "mốc sản xuất" : "công đoạn"}
-        </Button>
+      <div className={s.foot}>
         <Button type="submit" disabled={mutation.pending}>
+          <Save size={18} aria-hidden="true" />
           {mutation.pending
             ? "Đang lưu…"
             : "Lưu " + (milestones ? "mốc sản xuất" : "quy trình")}
         </Button>
+        <span>
+          {rows.length} {noun}
+        </span>
       </div>
       <Confirm
         open={remove !== null}
@@ -170,5 +207,19 @@ export default function SequenceEditor({
         Nhấn lưu để áp dụng thay đổi này.
       </Confirm>
     </form>
+  );
+}
+
+function IconButton({ label, danger, children, ...props }) {
+  return (
+    <button
+      type="button"
+      className={s.icon + (danger ? " " + s.danger : "")}
+      aria-label={label}
+      title={label}
+      {...props}
+    >
+      {children}
+    </button>
   );
 }

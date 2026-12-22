@@ -2,8 +2,21 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, query } from "./api";
 import { useApi, useMutation } from "./useApi";
+import {
+  Package,
+  Layers,
+  Newspaper,
+  Flag,
+  ExternalLink,
+  CheckCircle2,
+  EyeOff,
+  Gavel,
+  ShieldCheck,
+} from "lucide-react";
 import { ApiState, Button, Dialog, Feedback, Field, Pagination } from "./UI";
-import { PortalHeading, Panel } from "./Portal";
+import { PortalHeading } from "./Portal";
+import { StatusBadge, EmptyState } from "./PortalKit";
+import a from "./AdminPages.module.css";
 import { items, dateTime } from "./format";
 
 const targetTypes = { PRODUCT: "Sản phẩm", BATCH: "Lô hàng", NEWS: "Tin tức" };
@@ -19,6 +32,9 @@ const publicPath = (path = "") =>
     .replace(/^\/api\/batches\//, "/lo/")
     .replace(/^\/api\/news\//, "/tin-tuc/");
 
+const statusTone = { PENDING: "ochre", HIDDEN: "terracotta", DISMISSED: "muted" };
+const typeIcon = { PRODUCT: Package, BATCH: Layers, NEWS: Newspaper };
+
 export default function AdminReports() {
   const [status, setStatus] = useState("PENDING");
   const [targetType, setTargetType] = useState("");
@@ -28,88 +44,105 @@ export default function AdminReports() {
     query("/api/admin/reports", { status, targetType, page, size: 10 }),
   );
   const list = items(resource.data);
+  const tabs = (label, value, set, options) => (
+    <div className={a.tabs} role="group" aria-label={label}>
+      {[["", "Tất cả"], ...Object.entries(options)].map(([k, v]) => (
+        <button
+          key={k || "all"}
+          type="button"
+          aria-pressed={value === k}
+          onClick={() => {
+            set(k);
+            setPage(0);
+          }}
+        >
+          {v}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <>
       <PortalHeading
         title="Báo cáo vi phạm"
         description="Báo cáo do người xem gửi về sản phẩm, lô hàng hoặc tin tức. Ẩn nội dung khi vi phạm, hoặc bỏ qua nếu báo cáo không có cơ sở."
       />
-      <Panel>
-        <div className="form-grid">
-          <Field
-            label="Trạng thái"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(0);
-            }}
-          >
-            <select>
-              <option value="">Tất cả</option>
-              {Object.entries(reportStatuses).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field
-            label="Loại nội dung"
-            value={targetType}
-            onChange={(e) => {
-              setTargetType(e.target.value);
-              setPage(0);
-            }}
-          >
-            <select>
-              <option value="">Tất cả</option>
-              {Object.entries(targetTypes).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </Field>
+      <div className={a.main}>
+        <div className={a.toolbar}>
+          {tabs("Trạng thái", status, setStatus, reportStatuses)}
+          {tabs("Loại nội dung", targetType, setTargetType, targetTypes)}
         </div>
-      </Panel>
-      <ApiState resource={resource} empty={list.length === 0}>
-        {list.map((r) => (
-          <Panel key={r.id}>
-            <p className="eyebrow">
-              {targetTypes[r.targetType]} · {reportStatuses[r.status]} ·{" "}
-              {dateTime(r.createdAt)}
-            </p>
-            <h3>
-              {r.targetExists ? (
-                <Link to={publicPath(r.targetPath)} target="_blank">
-                  {r.targetTitle || "Nội dung #" + r.targetId}
-                </Link>
-              ) : (
-                (r.targetTitle || "Nội dung #" + r.targetId) +
-                " (đã bị xóa)"
-              )}
-            </h3>
-            <p className="prose">{r.reason}</p>
-            {r.resolutionNote && (
-              <p className="muted">
-                Ghi chú xử lý: {r.resolutionNote}
-                {r.resolvedAt && " · " + dateTime(r.resolvedAt)}
-              </p>
-            )}
-            {r.status === "PENDING" && (
-              <div className="actions">
-                <Button onClick={() => setSelected(r)}>Xử lý báo cáo</Button>
-              </div>
-            )}
-          </Panel>
-        ))}
-      </ApiState>
-      <Pagination
-        page={page}
-        pages={resource.data?.totalPages}
-        total={resource.data?.totalElements}
-        onChange={setPage}
-      />
+        <ApiState resource={resource}>
+          {list.length === 0 ? (
+            <EmptyState icon={ShieldCheck} title="Không có báo cáo nào">
+              {status === "PENDING"
+                ? "Không còn báo cáo chờ xử lý."
+                : "Không có báo cáo khớp bộ lọc."}
+            </EmptyState>
+          ) : (
+            list.map((r) => {
+              const Icon = typeIcon[r.targetType] || Flag;
+              const title = r.targetTitle || "Nội dung #" + r.targetId;
+              return (
+                <article
+                  key={r.id}
+                  className={
+                    a.report +
+                    (r.status === "PENDING" ? " " + a.reportPending : "")
+                  }
+                >
+                  <div className={a.reportTop}>
+                    <span className={a.kind}>
+                      <Icon size={14} aria-hidden="true" />
+                      {targetTypes[r.targetType]}
+                    </span>
+                    <span>Gửi {dateTime(r.createdAt)}</span>
+                    <StatusBadge tone={statusTone[r.status]}>
+                      {reportStatuses[r.status]}
+                    </StatusBadge>
+                  </div>
+                  <h3>
+                    {r.targetExists ? (
+                      <Link to={publicPath(r.targetPath)} target="_blank">
+                        {title}
+                        <ExternalLink size={14} aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      title + " (đã bị xóa)"
+                    )}
+                  </h3>
+                  <p className={a.reason}>{r.reason}</p>
+                  {r.resolutionNote && (
+                    <p className={a.resolution}>
+                      <CheckCircle2 size={16} aria-hidden="true" />
+                      <span>
+                        {r.resolutionNote}
+                        {r.resolvedAt && " · " + dateTime(r.resolvedAt)}
+                      </span>
+                    </p>
+                  )}
+                  {r.status === "PENDING" && (
+                    <div className={a.formActions}>
+                      <Button onClick={() => setSelected(r)}>
+                        <Gavel size={18} aria-hidden="true" />
+                        Xử lý báo cáo
+                      </Button>
+                    </div>
+                  )}
+                </article>
+              );
+            })
+          )}
+        </ApiState>
+        {resource.data?.totalPages > 1 && (
+          <Pagination
+            page={page}
+            pages={resource.data?.totalPages}
+            total={resource.data?.totalElements}
+            onChange={setPage}
+          />
+        )}
+      </div>
       <Resolve
         report={selected}
         onClose={() => setSelected(null)}
@@ -152,27 +185,26 @@ function Resolve({ report, onClose, onDone }) {
           <p>
             <strong>{report.targetTitle}</strong>
           </p>
-          <fieldset>
-            <legend>Cách xử lý</legend>
-            <label className="radio">
-              <input
-                type="radio"
-                name="action"
-                checked={action === "HIDE"}
-                onChange={() => setAction("HIDE")}
-              />{" "}
-              Ẩn nội dung khỏi website công khai
-            </label>
-            <label className="radio">
-              <input
-                type="radio"
-                name="action"
-                checked={action === "DISMISS"}
-                onChange={() => setAction("DISMISS")}
-              />{" "}
-              Bỏ qua, nội dung không vi phạm
-            </label>
-          </fieldset>
+          <div className={a.choice} role="radiogroup" aria-label="Cách xử lý">
+            {[
+              ["HIDE", EyeOff, "Ẩn nội dung", "Gỡ khỏi website công khai. Chủ xưởng vẫn giữ nội dung."],
+              ["DISMISS", CheckCircle2, "Bỏ qua báo cáo", "Nội dung không vi phạm, giữ nguyên."],
+            ].map(([k, Icon, label, text]) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={action === k}
+                onClick={() => setAction(k)}
+              >
+                <Icon size={20} aria-hidden="true" />
+                <span>
+                  <strong>{label}</strong>
+                  <small>{text}</small>
+                </span>
+              </button>
+            ))}
+          </div>
           <Field
             label="Ghi chú xử lý"
             name="note"

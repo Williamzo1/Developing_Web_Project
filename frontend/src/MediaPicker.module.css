@@ -1,42 +1,124 @@
 .picker {
   width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.picker legend {
+  padding: 0;
+  margin-bottom: var(--s1);
+  font-size: var(--label);
+  font-weight: 600;
+}
+.picker > p {
+  margin: 0;
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: var(--s4);
-  margin-bottom: var(--s5);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+.item {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.item img,
+.item > div:first-child {
+  aspect-ratio: 1;
+  border-radius: 18px;
+}
+.cover {
+  position: absolute;
+  top: var(--s2);
+  left: var(--s2);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--inverse);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 .controls {
+  position: absolute;
+  left: var(--s2);
+  right: var(--s2);
+  bottom: var(--s2);
   display: flex;
-  gap: var(--s1);
-  flex-wrap: wrap;
-  margin-top: var(--s2);
+  gap: 4px;
 }
 .controls button {
-  font-size: var(--small);
-  padding: var(--s2);
-  min-height: 44px;
-  padding-inline: var(--s3);
-  border-radius: var(--radius-s);
-  background: transparent;
-  border: 1.5px solid var(--line-strong);
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--portal-card, var(--paper));
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
 }
 .controls button:hover:not(:disabled) {
   background: var(--ink);
-  border-color: var(--ink);
   color: var(--inverse);
 }
+.controls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.controls .remove {
+  margin-left: auto;
+}
 .upload {
+  position: relative;
+  aspect-ratio: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: var(--s3);
+  border-radius: 18px;
+  border: 1.5px dashed var(--clay);
+  background: var(--portal-content, var(--surface));
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease),
+    background 0.2s var(--ease);
 }
-.upload > span {
+.upload:hover,
+.upload:focus-within {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--glaze-terracotta, var(--soft));
+}
+.upload:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.upload span {
   font-size: var(--label);
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--ink);
 }
+.upload small {
+  font-size: 0.75rem;
+}
+/* Ô chọn tệp gốc ẩn đi nhưng vẫn nhận bàn phím qua nhãn bao quanh. */
 .upload input {
-  max-width: 100%;
-  font-size: var(--label);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .upload {
+    transition: none;
+  }
 }

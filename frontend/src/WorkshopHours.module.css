@@ -1,0 +1,318 @@
+.layout {
+  display: grid;
+  gap: var(--s8);
+  align-items: start;
+}
+/* Trang chứng nhận dùng lại khung hai cột này. */
+.twoCol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--s8);
+  align-items: start;
+}
+.head {
+  margin-bottom: var(--s5);
+}
+.head h2 {
+  margin: 0 0 4px;
+  font-size: 1.375rem;
+}
+.head p {
+  margin: 0;
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+/* ---------- Hôm nay ---------- */
+.today {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  margin-bottom: var(--s8);
+  padding: var(--s5) var(--s6);
+  border-radius: var(--radius-l);
+  border: 1px solid var(--glaze-neutral);
+  background: var(--portal-card);
+}
+.today strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+.todayLabel,
+.todayHours {
+  margin: 0;
+  font-size: var(--small);
+  color: var(--muted);
+}
+.todayLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.todayHours {
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.todayIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.todayOpen .todayIcon {
+  background: var(--glaze-celadon);
+  color: var(--celadon-strong);
+}
+.todayClosed .todayIcon {
+  background: var(--glaze-ochre);
+  color: var(--ochre-strong);
+}
+.todayOff .todayIcon {
+  background: var(--glaze-muted);
+  color: var(--muted);
+}
+.todayAction {
+  margin-left: auto;
+}
+
+/* ---------- Lịch tuần ---------- */
+.week {
+  display: grid;
+  gap: var(--s5);
+}
+.days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  border-radius: 20px;
+  border: 1px solid var(--glaze-neutral);
+  overflow: hidden;
+}
+.day {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s3) var(--s4);
+  background: var(--portal-content);
+}
+.day + .day {
+  border-top: 1px solid var(--glaze-neutral);
+}
+.dayOff {
+  background: var(--portal-card);
+}
+.dayToggle {
+  padding: var(--s2) 0;
+  border: 0;
+  background: transparent;
+  align-items: center;
+}
+.dayToggle small {
+  font-size: 0.8125rem;
+}
+.dayOff .dayToggle strong {
+  color: var(--muted);
+}
+.ranges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--portal-card);
+  border: 1px solid var(--glaze-neutral);
+}
+.range input {
+  min-height: 40px !important;
+  width: 118px;
+  padding-inline: var(--s2) !important;
+  font-variant-numeric: tabular-nums;
+}
+.range > span {
+  color: var(--muted);
+}
+.closed {
+  font-size: var(--small);
+  color: var(--muted);
+}
+.iconBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.iconBtn:hover {
+  background: var(--glaze-neutral);
+  color: var(--ink);
+}
+.danger {
+  color: var(--danger);
+}
+.danger:hover {
+  background: var(--glaze-terracotta);
+  color: var(--danger);
+}
+.addRange {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border-radius: 999px;
+  border: 1.5px dashed var(--clay);
+  background: transparent;
+  color: var(--ink);
+  font: 600 0.8125rem / 1 var(--font-body);
+}
+.addRange:hover {
+  border-color: var(--accent);
+  background: var(--glaze-neutral);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.foot span {
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+/* ---------- Ngày ngoại lệ ---------- */
+.side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+  align-items: start;
+}
+.card {
+  padding: var(--s6);
+  border-radius: var(--radius-m);
+  background: var(--portal-card);
+  border: 1px solid var(--glaze-neutral);
+}
+.none {
+  display: flex;
+  gap: var(--s2);
+  margin: 0;
+  font-size: var(--small);
+  color: var(--muted);
+}
+.none svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.exList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+.exList li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.cal {
+  width: 48px;
+  flex-shrink: 0;
+  display: grid;
+  justify-items: center;
+  padding: 4px 0 6px;
+  border-radius: 12px;
+  background: var(--glaze-celadon);
+  color: var(--celadon-strong);
+  font: 600 1.25rem / 1.1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.cal small {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.calOff {
+  background: var(--glaze-terracotta);
+  color: var(--accent);
+}
+.exText {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.exText strong {
+  font-size: var(--label);
+}
+.exText small {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.exForm {
+  display: grid;
+  gap: var(--s4);
+}
+.segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--portal-content);
+  border: 1px solid var(--glaze-neutral);
+}
+.segment button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 0.8125rem / 1 var(--font-body);
+}
+.segment button[aria-checked="true"] {
+  background: var(--ink);
+  color: var(--inverse);
+}
+.tip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--s4) 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+@media (max-width: 1100px) {
+  .twoCol,
+  .side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

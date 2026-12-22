@@ -1,0 +1,304 @@
+/* Trang sửa lô dùng chung khung bước + thẻ tóm tắt của QuoteEditor.module.css;
+   file này chỉ chứa phần riêng của lô (công tắc giá, quyền xem, QR). */
+
+/* ---------- Công tắc công khai giá ---------- */
+.toggle {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s4);
+  padding: var(--s4);
+  border-radius: 20px;
+  background: var(--portal-content);
+  border: 1.5px solid var(--glaze-neutral);
+  cursor: pointer;
+}
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.toggleTrack {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: var(--glaze-muted);
+  border: 1.5px solid var(--clay);
+  transition: background 0.2s var(--ease);
+}
+.toggleTrack::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--inverse);
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.2s var(--ease);
+}
+.toggle input:checked + .toggleTrack {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.toggle input:checked + .toggleTrack::after {
+  transform: translateX(18px);
+}
+.toggle input:focus-visible + .toggleTrack {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.toggleText {
+  display: grid;
+  gap: 4px;
+}
+.toggleText small {
+  font-size: var(--small);
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ---------- Thẻ tóm tắt ---------- */
+.code {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: calc(var(--s2) * -1) 0 0;
+  font: 600 1.125rem / 1.3 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--sand);
+}
+.visibility {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border-radius: 16px;
+  font-size: var(--small);
+  line-height: 1.5;
+}
+.visibility svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.visibility span {
+  display: grid;
+}
+.visPrivate {
+  background: var(--portal-sidebar-line);
+  color: var(--portal-sidebar-muted);
+}
+.visPrivate strong {
+  color: var(--inverse);
+}
+.visPublic {
+  background: var(--glaze-celadon);
+  color: var(--celadon-strong);
+}
+.visPublic strong {
+  color: var(--ink);
+}
+.hidden {
+  display: flex;
+  gap: var(--s2);
+  margin: 0;
+  font-size: var(--small);
+  color: var(--ochre);
+}
+.hidden svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ---------- Phần sau khi lưu ---------- */
+.after {
+  margin-top: var(--s8);
+  padding-top: var(--s8);
+  border-top: 1px dashed var(--clay);
+}
+.sectionHead {
+  margin-bottom: var(--s6);
+}
+.sectionHead h2 {
+  margin: 0 0 var(--s2);
+  font-size: 1.5rem;
+}
+.sectionHead p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--muted);
+}
+.later {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin: var(--s8) 0 0;
+  padding: var(--s5) var(--s6);
+  border-radius: var(--radius-m);
+  border: 1.5px dashed var(--clay);
+  color: var(--muted);
+}
+.later svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+/* ---------- QR và chia sẻ ---------- */
+.share {
+  position: sticky;
+  top: var(--s6);
+  display: grid;
+  gap: var(--s5);
+  padding: var(--s6);
+  border-radius: var(--radius-l);
+  background: var(--portal-card);
+  border: 1px solid var(--glaze-neutral);
+  box-shadow: var(--shadow-soft);
+}
+.shareHead {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.shareHead h2 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+.shareHead p {
+  margin: 2px 0 0;
+  font-size: var(--small);
+  color: var(--muted);
+}
+.shareHead strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.shareIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--glaze-terracotta);
+  color: var(--accent);
+}
+.qrBox {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-width: 240px;
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--s4);
+  border-radius: 20px;
+  background: var(--inverse);
+  border: 1px solid var(--glaze-neutral);
+  box-shadow: var(--inset-shade);
+}
+.qrBox img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.qrEmpty {
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  text-align: center;
+  font-size: var(--small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.qrEmpty svg {
+  color: var(--clay);
+}
+.shareActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+.shareActions > * {
+  flex: 1 1 auto;
+}
+.private {
+  display: grid;
+  gap: var(--s3);
+  padding-top: var(--s5);
+  border-top: 1px solid var(--glaze-neutral);
+}
+.private h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  font: 600 1rem / 1.3 var(--font-body);
+}
+.private p {
+  margin: 0;
+  font-size: var(--small);
+  line-height: 1.55;
+  color: var(--muted);
+}
+.linkRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s2);
+}
+.copy,
+.revoke {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: 600 var(--label) / 1 var(--font-body);
+  cursor: pointer;
+}
+.copy {
+  width: var(--control);
+  height: var(--control);
+  border-radius: 14px;
+  border: 1.5px solid var(--clay);
+  background: var(--portal-content);
+  color: var(--ink);
+}
+.copy:hover {
+  background: var(--glaze-neutral);
+}
+.revoke {
+  flex: 0 0 auto !important;
+  min-height: var(--control);
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--danger);
+}
+.revoke:hover:not(:disabled) {
+  background: var(--glaze-terracotta);
+}
+.revoke:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1100px) {
+  .share {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toggleTrack,
+  .toggleTrack::after {
+    transition: none;
+  }
+}

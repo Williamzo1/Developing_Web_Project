@@ -1,7 +1,8 @@
 import React, { useRef } from "react";
 import { api, ApiError } from "./api";
 import { useMutation } from "./useApi";
-import { Photo, Button, Feedback } from "./UI";
+import { ChevronLeft, ChevronRight, X, ImagePlus } from "lucide-react";
+import { Photo, Feedback } from "./UI";
 import s from "./MediaPicker.module.css";
 export default function MediaPicker({
   images = [],
@@ -49,8 +50,11 @@ export default function MediaPicker({
       </p>
       <div className={s.grid}>
         {images.map((image, i) => (
-          <div key={image.id}>
+          <div key={image.id} className={s.item}>
             <Photo image={image} size="thumb" alt={"Ảnh " + (i + 1)} />
+            {!single && i === 0 && images.length > 1 && (
+              <span className={s.cover}>Ảnh bìa</span>
+            )}
             <div className={s.controls}>
               {!single && (
                 <>
@@ -59,42 +63,52 @@ export default function MediaPicker({
                     disabled={!i}
                     onClick={() => move(i, -1)}
                     aria-label={"Đưa ảnh " + (i + 1) + " lên trước"}
+                    title="Lên trước"
                   >
-                    Trước
+                    <ChevronLeft size={16} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     disabled={i === images.length - 1}
                     onClick={() => move(i, 1)}
                     aria-label={"Đưa ảnh " + (i + 1) + " ra sau"}
+                    title="Ra sau"
                   >
-                    Sau
+                    <ChevronRight size={16} aria-hidden="true" />
                   </button>
                 </>
               )}
               <button
                 type="button"
+                className={s.remove}
                 onClick={() => onChange(images.filter((_, n) => n !== i))}
                 aria-label={"Bỏ chọn ảnh " + (i + 1)}
+                title="Bỏ chọn"
               >
-                Bỏ chọn
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
           </div>
         ))}
+        <label className={s.upload}>
+          <ImagePlus size={26} strokeWidth={1.6} aria-hidden="true" />
+          <span>
+            {mutation.pending
+              ? "Đang tải ảnh…"
+              : images.length
+                ? "Thêm ảnh"
+                : "Chọn ảnh để tải lên"}
+          </span>
+          <small>JPEG/PNG · tối đa 5 MB</small>
+          <input
+            ref={ref}
+            type="file"
+            accept="image/jpeg,image/png"
+            multiple={!single}
+            onChange={(e) => upload(e.target.files)}
+          />
+        </label>
       </div>
-      <label className={s.upload}>
-        <span>
-          {mutation.pending ? "Đang tải ảnh…" : "Chọn ảnh để tải lên"}
-        </span>
-        <input
-          ref={ref}
-          type="file"
-          accept="image/jpeg,image/png"
-          multiple={!single}
-          onChange={(e) => upload(e.target.files)}
-        />
-      </label>
       <Feedback mutation={mutation} />
     </fieldset>
   );

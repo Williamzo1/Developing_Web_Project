@@ -35,6 +35,24 @@ main:focus {
   --danger: #93381a;
   --backdrop: rgba(43, 33, 23, 0.72);
   --shadow: 0 12px 32px rgba(43, 33, 23, 0.14);
+  /* Men gốm cho trạng thái: nền nhạt + chấm đậm, chữ luôn màu mực */
+  --celadon: #7f9e93;
+  --celadon-strong: #3f6458;
+  --ochre-strong: #8a5d12;
+  --shadow-soft: 0 6px 18px rgba(43, 33, 23, 0.08);
+  --inset-shade: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+  --glaze-neutral: #ddcdb3;
+  --glaze-celadon: #cbd8cc;
+  --glaze-ochre: #ecd3a2;
+  --glaze-moss: #cfd5b0;
+  --glaze-terracotta: #ecc0a3;
+  --glaze-muted: #e0d6c6;
+  /* Khu vực tài khoản */
+  --portal-sidebar: #2b2117;
+  --portal-sidebar-line: rgba(239, 230, 214, 0.14);
+  --portal-sidebar-muted: #bba98f;
+  --portal-content: #efe6d6;
+  --portal-card: #f6f0e4;
   --radius-s: 16px;
   --radius-m: 24px;
   --radius-l: 32px;
