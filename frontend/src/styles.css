@@ -87,7 +87,7 @@ main:focus {
 html {
   color-scheme: light;
   scroll-behavior: smooth;
-  scroll-padding-top: var(--s6);
+  scroll-padding-top: calc(72px + var(--s6)); /* chừa chỗ cho thanh trên cùng dính */
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
 }

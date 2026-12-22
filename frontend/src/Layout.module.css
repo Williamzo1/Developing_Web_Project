@@ -6,6 +6,112 @@
   gap: var(--s10);
   padding: var(--s6) var(--gutter) var(--s4);
 }
+/* Thanh gọn dính trên cùng: ẩn phía trên màn hình, trượt xuống khi đã cuộn qua thanh lớn. */
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 800;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-soft);
+  transform: translateY(-110%);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease,
+    visibility 0s linear 0.45s;
+  will-change: transform;
+}
+.barShown {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease,
+    visibility 0s;
+}
+.barInner {
+  max-width: var(--shell);
+  margin: auto;
+  padding: var(--s2) var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+}
+.barLogo {
+  flex-shrink: 0;
+  font: 600 34px/1 var(--font-heading);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-decoration: none;
+}
+.barNav {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: var(--s1);
+  padding: var(--s1);
+  border-radius: var(--radius-l);
+  background: var(--ink);
+}
+.barNav a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding-inline: var(--s2);
+  border-radius: var(--radius-m);
+  color: var(--inverse);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.barNav a:hover {
+  background: color-mix(in srgb, var(--inverse) 12%, transparent);
+}
+.barNav a[aria-current="page"] {
+  background: var(--sand);
+  color: var(--ink);
+}
+.barTools {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.barTools .search {
+  width: 230px;
+  height: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .barShown {
+    transition: opacity 0.2s ease, visibility 0s;
+    transform: none;
+  }
+}
+@media (max-width: 1360px) {
+  .barInner {
+    gap: var(--s4);
+  }
+  .barNav a {
+    padding-inline: var(--s1);
+    font-size: var(--label);
+  }
+  .barTools .search {
+    width: 170px;
+  }
+}
+/* Chỉ làm cho màn hình rộng; màn hẹp giữ như cũ. */
+@media (max-width: 1199px) {
+  .bar {
+    display: none;
+  }
+}
 .logo {
   display: flex;
   flex-direction: column;

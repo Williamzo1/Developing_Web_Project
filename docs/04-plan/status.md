@@ -1,5 +1,12 @@
 # Hiện trạng cài đặt
 
+## Thanh trên cùng dính theo khi cuộn — 2026-12-23
+
+- Website công khai (`Layout.jsx`, `Layout.module.css`): thanh lớn ở đầu trang trôi theo trang như cũ. Khi cuộn qua nó, một thanh gọn (logo, menu, ô tìm kiếm, nút tài khoản; nền mờ có bóng) trượt xuống từ trên và dính ở đầu màn hình; cuộn lên lại thì trượt đi. Chỉ đổi `transform`/`opacity` nên nội dung trang không bị đẩy, không giật. Thanh gọn bị ẩn khỏi bàn phím và trình đọc màn hình (`inert`, `aria-hidden`) khi chưa hiện. Có `prefers-reduced-motion` thì chỉ mờ dần, không trượt. Từ 1200 px trở lên mới có thanh gọn; màn hẹp hơn giữ như cũ.
+- Ô tìm kiếm có gợi ý chạy: gõ từng chữ rồi xóa, lần lượt "Gốm Bát Tràng", "Bình men lam vẽ tay", "Bộ ấm chén men rạn"…, kèm con trỏ nhấp nháy. Chỉ đổi `placeholder`; nhãn đọc cho trình đọc màn hình vẫn là "Tìm sản phẩm". Có `prefers-reduced-motion` thì hiện chữ tĩnh "Gốm Bát Tràng, bình men lam…".
+- `scroll-padding-top` tăng lên để liên kết neo không bị thanh che.
+- Kiểm trên Docker với dữ liệu thật: thanh gọn ẩn ở đầu trang và khi mới cuộn 120 px, hiện khi cuộn sâu; menu vừa khít ở 1200, 1280, 1440 px; không tràn ngang; bản đồ nằm dưới thanh. Không kiểm mobile.
+
 ## Làm lại giao diện khu vực tài khoản — 2026-12-22
 
 Theo [ADR-0017](../decisions/0017-portal-ui-icons-motion.md) (thêm `lucide-react`, `framer-motion`). Không đổi API, route hay schema.
