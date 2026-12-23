@@ -1,0 +1,15 @@
+.privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin: 0 0 var(--s5);
+  padding: var(--s3) var(--s4);
+  border-radius: 14px;
+  background: var(--glaze-celadon);
+  color: var(--ink);
+  font-size: var(--small);
+}
+.privacy svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}

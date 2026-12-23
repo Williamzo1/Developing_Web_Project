@@ -1,0 +1,26 @@
+$kind: http-request
+description: A xem RFQ trước báo giá
+url: "{{baseUrl}}/api/artisan/quote-requests/{{requestId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "requestId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+      pm.test("Trước quote chưa có contact Buyer",()=>pm.expect(pm.response.json().buyerContact).to.eql(null));
+
+      }
+    language: text/javascript
+order: 8000

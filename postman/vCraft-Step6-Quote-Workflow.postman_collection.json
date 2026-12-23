@@ -1,0 +1,2753 @@
+{
+  "info": {
+    "name": "vCraft — Bước 6 Báo giá, ảnh riêng và badge",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chưa chạy HTTP/DB/concurrency. Dùng DB thử V1–V10, Buyer email verified và hai Artisan khác xưởng duyệt/unlocked. Main tạo dữ liệu demo không cleanup toàn bộ. Ca quyền cần token riêng. Folder media phải chọn ảnh trước, folder race dùng thay accept của main, không chạy toàn collection tự động. Không gửi email hoặc lưu credentials thật vào file export."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "s6BuyerUsername",
+      "value": ""
+    },
+    {
+      "key": "s6BuyerPassword",
+      "value": ""
+    },
+    {
+      "key": "s6ArtisanAUsername",
+      "value": ""
+    },
+    {
+      "key": "s6ArtisanAPassword",
+      "value": ""
+    },
+    {
+      "key": "s6ArtisanBUsername",
+      "value": ""
+    },
+    {
+      "key": "s6ArtisanBPassword",
+      "value": ""
+    },
+    {
+      "key": "s6OtherBuyerToken",
+      "value": ""
+    },
+    {
+      "key": "s6AdminToken",
+      "value": ""
+    },
+    {
+      "key": "s6UnverifiedBuyerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Luồng chính — TARGETED, OPEN, trạng thái",
+      "item": [
+        {
+          "name": "01 — Đăng nhập Buyer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s6BuyerUsername}}\",\n  \"password\": \"{{s6BuyerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s6BuyerToken\",pm.response.json().token);pm.collectionVariables.set(\"s6Run\",\"rfq6-\"+Date.now().toString(36));pm.collectionVariables.set(\"s6DesiredBy\",new Date(Date.now()+30*86400000).toISOString().slice(0,10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Đăng nhập ArtisanA",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s6ArtisanAUsername}}\",\n  \"password\": \"{{s6ArtisanAPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s6ArtisanAToken\",pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — ID xưởng A",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s6WorkshopA\",pm.response.json().workshop);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 — Đăng nhập ArtisanB",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s6ArtisanBUsername}}\",\n  \"password\": \"{{s6ArtisanBPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s6ArtisanBToken\",pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 — ID xưởng B",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanBToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s6WorkshopB\",pm.response.json().workshop);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 — Category seed",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quote-categories",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const a=pm.response.json();pm.test(\"Có category\",()=>pm.expect(a.length).above(0));if(a.length)pm.collectionVariables.set(\"s6CategoryId\",a[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Tag seed",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quote-tags",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const a=pm.response.json();pm.test(\"Có tag\",()=>pm.expect(a.length).above(0));if(a.length)pm.collectionVariables.set(\"s6TagId\",a[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — Sản phẩm tag cho xưởng A",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"RFQ {{s6Run}} A\",\n  \"categoryId\": {{s6CategoryId}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — Sản phẩm tag cho xưởng B",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanBToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"RFQ {{s6Run}} B\",\n  \"categoryId\": {{s6CategoryId}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — Badge A ban đầu",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/badge",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s6BadgeBase\",pm.response.json().count);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — Buyer đã xác thực tạo DRAFT",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s6Id\",r.id);pm.collectionVariables.set(\"s6RV\",r.version);pm.test(\"Trạng thái DRAFT\",()=>pm.expect(pm.response.json().status).to.eql(\"DRAFT\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — Sửa nháp đúng version",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6Id}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": [],\n  \"version\": {{s6RV}},\n  \"note\": \"Cập nhật nháp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s6OldRV\",pm.collectionVariables.get(\"s6RV\"));pm.test(\"Trạng thái DRAFT\",()=>pm.expect(pm.response.json().status).to.eql(\"DRAFT\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 — Không ghi đè nháp bằng version cũ",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6Id}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": [],\n  \"version\": {{s6OldRV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                  "pm.test(\"STALE_DATA\",()=>pm.expect(pm.response.json().code).to.eql(\"STALE_DATA\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 — Artisan không đọc DRAFT",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 — Gửi TARGETED",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6Id}}/send",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái SENT\",()=>pm.expect(pm.response.json().status).to.eql(\"SENT\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 — Badge tăng một",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/badge",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Có yêu cầu mới\",()=>pm.expect(pm.response.json().count).to.eql(Number(pm.collectionVariables.get(\"s6BadgeBase\"))+1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 — Sai hộ không xem TARGETED",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanBToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 — Hộ A xem, chưa lộ liên hệ Buyer",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Chưa có liên hệ/báo giá\",()=>{pm.expect(r.buyerContact).to.eql(null);pm.expect(r.quotes).to.have.lengthOf(0);pm.expect(r.referenceImages).to.be.an(\"array\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 — Đánh dấu đã đọc",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}/read",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 — Đánh dấu lại idempotent",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}/read",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 — Badge trở về baseline",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/badge",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không đếm lại\",()=>pm.expect(pm.response.json().count).to.eql(Number(pm.collectionVariables.get(\"s6BadgeBase\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 — Hộ A gửi báo giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}/quotes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPrice\": 120000,\n  \"leadTimeDays\": 7,\n  \"note\": \"Báo giá dữ liệu thử\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const q=pm.response.json();pm.collectionVariables.set(\"s6QId\",q.id);pm.collectionVariables.set(\"s6QV\",q.version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 — Gửi trùng báo giá bị409",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}/quotes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPrice\": 120000,\n  \"leadTimeDays\": 7,\n  \"note\": \"Báo giá dữ liệu thử\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 — Sau báo giá mới thấy liên hệ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Có liên hệ\",()=>pm.expect(pm.response.json().buyerContact.email).to.eql(\"buyer-demo@example.invalid\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 — Sửa báo giá đúng version",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/quotes/{{s6QId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPrice\": 125000,\n  \"leadTimeDays\": 7,\n  \"note\": \"Báo giá dữ liệu thử\",\n  \"version\": {{s6QV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s6OldQV\",pm.collectionVariables.get(\"s6QV\"));const q=pm.response.json();pm.collectionVariables.set(\"s6QId\",q.id);pm.collectionVariables.set(\"s6QV\",q.version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 — Không sửa quote bằng version cũ",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/quotes/{{s6QId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPrice\": 120000,\n  \"leadTimeDays\": 7,\n  \"note\": \"Báo giá dữ liệu thử\",\n  \"version\": {{s6OldQV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+                  "pm.test(\"STALE_DATA\",()=>pm.expect(pm.response.json().code).to.eql(\"STALE_DATA\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 — Rút báo giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quotes/{{s6QId}}/withdraw",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6QV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const q=pm.response.json();pm.collectionVariables.set(\"s6QId\",q.id);pm.collectionVariables.set(\"s6QV\",q.version);pm.test(\"WITHDRAWN\",()=>pm.expect(q.status).to.eql(\"WITHDRAWN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 — Hết báo giá hiệu lực, về SENT",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6Id}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái SENT\",()=>pm.expect(pm.response.json().status).to.eql(\"SENT\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 — Gửi lại báo giá đã rút đúng version",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}/quotes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPrice\": 120000,\n  \"leadTimeDays\": 7,\n  \"note\": \"Báo giá dữ liệu thử\",\n  \"version\": {{s6QV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const q=pm.response.json();pm.collectionVariables.set(\"s6QId\",q.id);pm.collectionVariables.set(\"s6QV\",q.version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 — Buyer chọn đúng phiên bản báo giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6Id}}/quotes/{{s6QId}}/accept",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6QV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái ACCEPTED\",()=>pm.expect(pm.response.json().status).to.eql(\"ACCEPTED\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 — Không hủy sau accept",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6Id}}/cancel",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "32 — Không nhảy thẳng DELIVERED",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}/deliver",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33 — Chỉ hộ chọn bắt đầu sản xuất",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}/start-production",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái IN_PRODUCTION\",()=>pm.expect(pm.response.json().status).to.eql(\"IN_PRODUCTION\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "34 — Xác nhận đã giao",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}/deliver",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái DELIVERED\",()=>pm.expect(pm.response.json().status).to.eql(\"DELIVERED\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "35 — DELIVERED không chuyển tiếp",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}/deliver",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "36 — Lịch sử Buyer",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6Id}}/events",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Có lịch sử đầy đủ\",()=>pm.expect(pm.response.json().some(e=>e.toStatus===\"DELIVERED\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "37 — Tạo RFQ OPEN",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"OPEN\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"OPEN {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": null,\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s6OpenId\",r.id);pm.collectionVariables.set(\"s6RV\",r.version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "38 — Gửi OPEN",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6OpenId}}/send",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái SENT\",()=>pm.expect(pm.response.json().status).to.eql(\"SENT\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "39 — OPEN hộ A gửi báo giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6OpenId}}/quotes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPrice\": 100000,\n  \"leadTimeDays\": 7,\n  \"note\": \"Báo giá dữ liệu thử\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const q=pm.response.json();pm.collectionVariables.set(\"s6QA\",q.id);pm.collectionVariables.set(\"s6QAv\",q.version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "40 — OPEN hộ B gửi báo giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6OpenId}}/quotes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanBToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPrice\": 95000,\n  \"leadTimeDays\": 7,\n  \"note\": \"Báo giá dữ liệu thử\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const q=pm.response.json();pm.collectionVariables.set(\"s6QB\",q.id);pm.collectionVariables.set(\"s6QBv\",q.version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "41 — A chỉ thấy báo giá A",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6OpenId}}/quotes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const a=pm.response.json();pm.test(\"Riêng tư\",()=>{pm.expect(a).to.have.lengthOf(1);pm.expect(a[0].id).to.eql(Number(pm.collectionVariables.get(\"s6QA\")));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "42 — B không đọc ID báo giá A",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quotes/{{s6QA}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanBToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "43 — Buyer thấy hai báo giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6OpenId}}/quotes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              }
+            ],
+            "description": "Dừng sau request này nếu muốn chạy folder race thay cho accept tuần tự bên dưới."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Hai báo giá\",()=>pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "44 — Buyer chọn A trên OPEN",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6OpenId}}/quotes/{{s6QA}}/accept",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6QAv}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái ACCEPTED\",()=>pm.expect(pm.response.json().status).to.eql(\"ACCEPTED\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "45 — B chỉ thấy NOT_SELECTED của mình",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6OpenId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanBToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Không lộ đối thủ\",()=>{pm.expect(r.acceptedQuoteId).to.eql(null);pm.expect(r.quotes).to.have.lengthOf(1);pm.expect(r.quotes[0].status).to.eql(\"NOT_SELECTED\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "46 — B không cập nhật sản xuất của A",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6OpenId}}/start-production",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanBToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "47 — Tạo RFQ để hủy",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"CANCEL {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s6CancelId\",r.id);pm.collectionVariables.set(\"s6RV\",r.version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "48 — Gửi RFQ để hủy",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6CancelId}}/send",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái SENT\",()=>pm.expect(pm.response.json().status).to.eql(\"SENT\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "49 — Hủy trước accept",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6CancelId}}/cancel",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái CANCELLED\",()=>pm.expect(pm.response.json().status).to.eql(\"CANCELLED\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50 — Không gửi báo giá sau hủy",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6CancelId}}/quotes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPrice\": 120000,\n  \"leadTimeDays\": 7,\n  \"note\": \"Báo giá dữ liệu thử\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "51 — Tạo nháp để xóa",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s6DeleteId\",r.id);pm.collectionVariables.set(\"s6RV\",r.version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "52 — Xóa nháp đúng version",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6DeleteId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "53 — Nháp đã xóa404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6DeleteId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Ca đầu vào và quyền — sau main",
+      "item": [
+        {
+          "name": "Guest không tạo RFQ",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer khác không đọc RFQ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6Id}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6OtherBuyerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin không xem giao dịch",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6Id}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer không đọc badge Artisan",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/badge",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hộ B không đánh dấu TARGETED A",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/quote-requests/{{s6Id}}/read",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanBToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chưa xác thực email không tạo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6UnverifiedBuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tag trùng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"OPEN\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"OPEN {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": null,\n  \"tagIds\": [\n    {{s6TagId}},\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ảnh trùng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": [\n    9223372036854775807,\n    9223372036854775807\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ảnh hơn10",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": [\n    1,\n    2,\n    3,\n    4,\n    5,\n    6,\n    7,\n    8,\n    9,\n    10,\n    11\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Không sửa báo giá DELIVERED",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/quotes/{{s6QId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPrice\": 120000,\n  \"leadTimeDays\": 7,\n  \"note\": \"Báo giá dữ liệu thử\",\n  \"version\": {{s6QV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Không đọc báo giá của RFQ khác",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/quotes/{{s6QId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanBToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Không tự chỉ định hộ cho OPEN",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"OPEN\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"OPEN {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo nháp deadline cũ vẫn được lưu",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": [],\n  \"biddingDeadline\": \"2000-01-01T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s6DeadlineId\",r.id);pm.collectionVariables.set(\"s6RV\",r.version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Không gửi nháp với deadline quá hạn",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6DeadlineId}}/send",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Ảnh tham khảo — chọn file trước, chạy riêng",
+      "item": [
+        {
+          "name": "01 — Chọn ảnh mới rồi upload Buyer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/media",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              }
+            ],
+            "description": "Bắt buộc chọn tệp JPEG/PNG thử trong form-data files trước khi gửi; không chạy toàn folder khi chưa chọn.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s6FreshMediaId\",pm.response.json()[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Nháp có ảnh tham khảo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": [\n    {{s6FreshMediaId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s6MediaId\",r.id);pm.collectionVariables.set(\"s6RV\",r.version);pm.test(\"Có ảnh\",()=>pm.expect(r.referenceImages).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — Buyer chủ đọc ảnh",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s6FreshMediaId}}/thumb",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 — Guest biết URL vẫn404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s6FreshMediaId}}/thumb",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 — Artisan không đọc ảnh DRAFT",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s6FreshMediaId}}/medium",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 — Admin không đọc ảnh giao dịch",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s6FreshMediaId}}/large",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Không xóa ảnh đang liên kết",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/media/{{s6FreshMediaId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — Không dùng cùng ảnh cho RFQ khác",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TARGETED\",\n  \"categoryId\": {{s6CategoryId}},\n  \"title\": \"RFQ {{s6Run}}\",\n  \"quantity\": 10,\n  \"unit\": \"chiếc\",\n  \"spec\": \"Gốm men trắng, đóng gói theo lô\",\n  \"desiredBy\": \"{{s6DesiredBy}}\",\n  \"targetWorkshopId\": {{s6WorkshopA}},\n  \"tagIds\": [\n    {{s6TagId}}\n  ],\n  \"buyerContactName\": \"Buyer thử nghiệm\",\n  \"buyerContactEmail\": \"buyer-demo@example.invalid\",\n  \"mediaIds\": [\n    {{s6FreshMediaId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — Gửi RFQ ảnh cho A",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6MediaId}}/send",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s6RV}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Trạng thái SENT\",()=>pm.expect(pm.response.json().status).to.eql(\"SENT\"));pm.collectionVariables.set(\"s6RV\",pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — A đọc được byte ảnh sau send",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s6FreshMediaId}}/medium",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — A HEAD được ảnh",
+          "request": {
+            "method": "HEAD",
+            "url": "{{baseUrl}}/api/media/{{s6FreshMediaId}}/large",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanAToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — B sai hộ vẫn404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s6FreshMediaId}}/thumb",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6ArtisanBToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 — Guest HEAD404",
+          "request": {
+            "method": "HEAD",
+            "url": "{{baseUrl}}/api/media/{{s6FreshMediaId}}/large",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 — Token lô không cấp quyền ảnh RFQ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s6FreshMediaId}}/thumb?batch=unrelated&token=not-an-rfq-permission",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Race accept — chạy riêng thay accept main",
+      "item": [
+        {
+          "name": "Race — hai accept đồng thời, dùng thay accept main",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6OpenId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              }
+            ],
+            "description": "Chạy riêng khi vừa tới main Buyer thấy hai báo giá, chưa accept. Không chạy sau main đã ACCEPTED. Đây là kịch bản chuẩn bị, chưa thực chạy."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "if(r.status!==\"BIDDING\") throw new Error(\"Cần OPEN mới có hai báo giá SUBMITTED; dừng main trước accept rồi chạy folder này.\");",
+                  "const results=[];",
+                  "for(const [idKey,vKey] of [[\"s6QA\",\"s6QAv\"],[\"s6QB\",\"s6QBv\"]]) {",
+                  " const url=pm.variables.get(\"baseUrl\")+\"/api/buyer/quote-requests/\"+pm.collectionVariables.get(\"s6OpenId\")+\"/quotes/\"+pm.collectionVariables.get(idKey)+\"/accept\";",
+                  " pm.sendRequest({url,method:\"POST\",header:{Authorization:\"Bearer \"+pm.collectionVariables.get(\"s6BuyerToken\"),\"Content-Type\":\"application/json\"},body:{mode:\"raw\",raw:JSON.stringify({version:Number(pm.collectionVariables.get(vKey))})}},(err,res)=>{",
+                  "  pm.test(\"Không lỗi network\",()=>pm.expect(err).to.eql(null));if(res)results.push(res.code);",
+                  "  if(results.length===2)pm.test(\"Một200, một409\",()=>pm.expect(results.sort((a,b)=>a-b)).to.eql([200,409]));",
+                  " });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xác nhận đúng một ACCEPTED",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s6OpenId}}/quotes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s6BuyerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const a=pm.response.json();pm.test(\"Một accepted, một not selected\",()=>{pm.expect(a.filter(q=>q.status===\"ACCEPTED\")).to.have.lengthOf(1);pm.expect(a.filter(q=>q.status===\"NOT_SELECTED\")).to.have.lengthOf(1);});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -22,9 +22,9 @@ public class ProductController {
     @GetMapping
     List<ProductResponse> list() { return products.list(); }
     @GetMapping("/page")
-    PageResponse<ProductSummaryResponse> page(@Valid @ModelAttribute PageQuery q,
-            @RequestParam(required=false) Long workshopId,@RequestParam(required=false) Long categoryId,
-            @RequestParam(required=false) String tagSlug) { return products.pageFiltered(q,workshopId,categoryId,tagSlug); }
+    PageResponse<ProductSummaryResponse> page(@Valid @ModelAttribute ProductSearchQuery query) {
+        return products.search(query);
+    }
     @GetMapping("/{idOrSlug}")
     ProductDetailResponse detail(@PathVariable String idOrSlug) { return products.detailByIdOrSlug(idOrSlug); }
     @GetMapping("/{slug}/steps")

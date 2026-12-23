@@ -1,0 +1,49 @@
+$kind: http-request
+description: Tạo lô PUBLIC khác, không dùng ảnh private
+url: "{{baseUrl}}/api/artisan/batches"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "productId": {{productId}},
+      "code": "PM-PUBLIC-{{runId}}",
+      "name": "Lô công khai {{runId}}",
+      "description": "Lô kiểm thử riêng tư",
+      "kind": "IN_STOCK",
+      "quantity": 10,
+      "unit": "chiếc",
+      "referencePrice": 150000,
+      "priceVisible": false,
+      "supplyCapacity": "100 chiếc/tuần",
+      "availableFrom": "{{desiredBy}}",
+      "visibility": "PUBLIC",
+      "partnerNote": "Ghi chú hộ cộng tác demo, không phải thông tin bí mật",
+      "mediaIds": []
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "desiredBy", "productId", "runId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();
+      pm.environment.set("publicBatchId", d.id);
+      pm.environment.set("publicBatchCode", d.publicCode);
+      }
+    language: text/javascript
+order: 15000

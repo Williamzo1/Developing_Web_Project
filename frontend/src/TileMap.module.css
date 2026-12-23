@@ -1,0 +1,184 @@
+.layout {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--s8);
+  margin-block: var(--s6);
+}
+.map {
+  position: relative;
+  overflow: hidden;
+  height: 520px;
+  background: var(--soft);
+  border-radius: var(--radius-l);
+  touch-action: none;
+  cursor: grab;
+  isolation: isolate;
+}
+.map:active {
+  cursor: grabbing;
+}
+.tiles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tiles img {
+  position: absolute;
+  max-width: none;
+  width: 256px;
+  height: 256px;
+  user-select: none;
+}
+.controls {
+  position: absolute;
+  left: var(--s4);
+  top: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s1);
+  border-radius: var(--radius-m);
+  background: var(--sand);
+  box-shadow: var(--shadow);
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--ink);
+}
+.controls button:hover:not(:disabled) {
+  background: var(--oat);
+}
+.controls button:disabled {
+  opacity: 0.4;
+}
+.controls svg {
+  width: 18px;
+  height: 18px;
+}
+.attribution {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  padding: 0 var(--s3);
+  font: 12px/1.8 var(--font-body);
+  border-radius: var(--radius-s) 0 0 0;
+  background: var(--sand);
+}
+.pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 0;
+  display: grid;
+  place-items: center;
+}
+.pin span {
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--sand);
+  border-radius: 50%;
+  background: var(--terracotta);
+  box-shadow: var(--shadow);
+  transition: transform 0.3s var(--ease);
+}
+.pin:hover span {
+  transform: scale(1.15);
+}
+.pin.open span {
+  background: var(--moss);
+}
+.pin.selected span {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+/* Tâm chọn tọa độ: hai vạch mực bằng CSS, không dùng ký tự. */
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ink), var(--ink)) center / 2px 100% no-repeat,
+    linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat;
+}
+.sidebar {
+  padding: var(--s6);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  align-self: start;
+}
+.sidebar h2 {
+  margin-top: var(--s5);
+}
+.list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.list li {
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  padding: var(--s4) var(--s5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.list button {
+  background: transparent;
+  border: 0;
+  padding: var(--s2) 0;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+.list button[aria-pressed="true"] {
+  text-decoration: underline;
+}
+.list a {
+  font-size: var(--label);
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--small);
+  margin-top: var(--s4);
+  flex-wrap: wrap;
+}
+.legend span {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.legendOpen {
+  background: var(--moss);
+}
+.legendClosed {
+  background: var(--terracotta);
+}
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .map {
+    height: 420px;
+  }
+  .list {
+    grid-template-columns: 1fr;
+  }
+}

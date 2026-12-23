@@ -1,0 +1,35 @@
+$kind: http-request
+description: Gửi hai accept qua hai callback đồng thời
+url: "{{baseUrl}}/api/buyer/quote-requests/{{openRequestId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{buyerToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["buyerToken", "openRequestId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+      for(const k of ["openQuoteIdA","openQuoteIdB","openQuoteVersionA","openQuoteVersionB"])if(pm.environment.get(k)===undefined||pm.environment.get(k)==="")throw new Error("Thiếu "+k);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+      const d=pm.response.json();if(d.status!=="BIDDING")throw new Error("Cần RFQ OPEN mới BIDDING, chưa accept");
+      const results=[];
+      for(const [idKey,verKey] of [["openQuoteIdA","openQuoteVersionA"],["openQuoteIdB","openQuoteVersionB"]]){
+       const url=pm.variables.get("baseUrl")+"/api/buyer/quote-requests/"+pm.environment.get("openRequestId")+"/quotes/"+pm.environment.get(idKey)+"/accept";
+       pm.sendRequest({url,method:"POST",header:{Authorization:"Bearer "+pm.environment.get("buyerToken"),"Content-Type":"application/json"},body:{mode:"raw",raw:JSON.stringify({version:Number(pm.environment.get(verKey))})}},(error,response)=>{
+        pm.test("Không lỗi network",()=>pm.expect(error).to.eql(null));if(response)results.push(response.code);
+        if(results.length===2)pm.test("Một200, một409",()=>pm.expect(results.sort((a,b)=>a-b)).to.eql([200,409]));
+       });
+      }
+
+      }
+    language: text/javascript
+order: 1000

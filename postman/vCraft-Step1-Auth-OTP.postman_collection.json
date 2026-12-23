@@ -1,0 +1,630 @@
+{
+  "info": {
+    "_postman_id": "210dba3c-f6c3-4f13-9642-e0cbba719bae",
+    "name": "vCraft — Bước 1 Tài khoản và OTP",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Thao tác từng request, KHÔNG chạy toàn collection tự động: có OTP nhập tay, cooldown và kịch bản điều kiện khác nhau. Dùng DB riêng/SMTP giả lập. Chưa chạy HTTP trong phiên triển khai. Các biến lưu trong collection để tránh trùng environment cũ."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "s1Username",
+      "value": "buyer-step1-change-me"
+    },
+    {
+      "key": "s1Password",
+      "value": ""
+    },
+    {
+      "key": "s1Email",
+      "value": ""
+    },
+    {
+      "key": "s1Otp",
+      "value": ""
+    },
+    {
+      "key": "s1OtherUsername",
+      "value": ""
+    },
+    {
+      "key": "s1WrongOtp",
+      "value": ""
+    },
+    {
+      "key": "s1Token",
+      "value": ""
+    },
+    {
+      "key": "s1LegacyDraftId",
+      "value": ""
+    },
+    {
+      "key": "s1LegacyDraftVersion",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "Luồng chính — thao tác theo thứ tự",
+      "item": [
+        {
+          "name": "01 — Đăng ký Buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/register",
+            "description": "Chọn username/email mới. SENT chỉ là SMTP nhận thư. FAILED vẫn đã tạo tài khoản; không đăng ký lại cùng username.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s1Username}}\",\n  \"password\": \"{{s1Password}}\",\n  \"displayName\": \"Buyer kiểm tra OTP\",\n  \"email\": \"{{s1Email}}\",\n  \"phone\": \"0901234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const r=pm.response.json();",
+                  "pm.collectionVariables.set(\"s1AccountId\",r.id);",
+                  "pm.test(\"Phản ánh gửi thư\",()=>pm.expect([\"SENT\",\"FAILED\"]).to.include(r.emailDeliveryStatus));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Đăng nhập khi chưa verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s1Username}}\",\n  \"password\": \"{{s1Password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set(\"s1Token\",pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — Hồ sơ chưa verify",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Chưa verify\",()=>pm.expect(pm.response.json().emailVerified).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 — Chặn tạo RFQ chưa verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"OPEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Email gate\",()=>pm.expect(pm.response.json().code).to.eql(\"EMAIL_NOT_VERIFIED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 — Sai định dạng OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/register/verify-email",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s1Username}}\",\n  \"otp\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 — Gửi lại ngay bị cooldown",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/register/resend-otp",
+            "description": "Gửi trong 60 giây từ request 01; nếu đã quá thời gian, không dùng kết quả này để kết luận lỗi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s1Username}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 429\", function () { pm.response.to.have.status(429); });",
+                  "pm.test(\"Cooldown\",()=>pm.expect(pm.response.json().code).to.eql(\"OTP_COOLDOWN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Xác thực OTP thật mới nhất",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/register/verify-email",
+            "description": "Điền s1Otp bằng đúng 6 số nhận từ SMTP giả lập hoặc email đã được phép gửi. Để dạng chuỗi, giữ số 0 đầu. Chỉ dùng khi request 01 là SENT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s1Username}}\",\n  \"otp\": \"{{s1Otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — Hồ sơ sau verify",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Đã verify\",()=>pm.expect(pm.response.json().emailVerified).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — OTP đã dùng không dùng lại",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/register/verify-email",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s1Username}}\",\n  \"otp\": \"{{s1Otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Đã xác thực\",()=>pm.expect(pm.response.json().code).to.eql(\"ALREADY_VERIFIED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — Tạo draft sau verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/buyer/quote-requests",
+            "description": "Draft tối thiểu không đủ điều kiện gửi; hoàn thiện dữ liệu bằng luồng RFQ trước khi send.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"OPEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const r=pm.response.json(); pm.collectionVariables.set(\"s1DraftId\",r.id);pm.collectionVariables.set(\"s1DraftVersion\",r.version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — Đăng xuất",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/logout",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — Token đã logout",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ca độc lập — đọc điều kiện trước khi gửi",
+      "item": [
+        {
+          "name": "A — Gửi lại sau đủ 60 giây",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/register/resend-otp",
+            "description": "Dùng Buyer KHÁC chưa verify và SMTP giả lập thành công. Mã cũ bị vô hiệu, quota gồm cả lần SMTP lỗi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s1OtherUsername}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"SMTP nhận thư\",()=>pm.expect(pm.response.json().emailDeliveryStatus).to.eql(\"SENT\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B — Thử mã sai 1–4 lần",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/register/verify-email",
+            "description": "Dùng mã sai chắc chắn với OTP SENT; gửi 4 lần trên cùng mã. Không dùng tài khoản đã verify.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s1OtherUsername}}\",\n  \"otp\": \"{{s1WrongOtp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C — Lần sai thứ 5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/register/verify-email",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s1OtherUsername}}\",\n  \"otp\": \"{{s1WrongOtp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 429\", function () { pm.response.to.have.status(429); });",
+                  "pm.test(\"Vô hiệu mã\",()=>pm.expect(pm.response.json().code).to.eql(\"OTP_ATTEMPTS_EXCEEDED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D — Gửi lại khi SMTP lỗi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/register/resend-otp",
+            "description": "Buyer chưa verify, ngoài cooldown/quota; cấu hình SMTP giả lập lỗi trong môi trường riêng.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s1OtherUsername}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", function () { pm.response.to.have.status(503); });",
+                  "pm.test(\"SMTP lỗi\",()=>pm.expect(pm.response.json().code).to.eql(\"OTP_DELIVERY_FAILED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E — Gửi draft cũ khi Buyer chưa verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s1Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/buyer/quote-requests/{{s1LegacyDraftId}}/send",
+            "description": "Tài khoản/token này phải là chủ draft có từ trước khi nâng cấp và email chưa verify. s1LegacyDraftVersion là số JSON hợp lệ.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{s1LegacyDraftVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Email gate\",()=>pm.expect(pm.response.json().code).to.eql(\"EMAIL_NOT_VERIFIED\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

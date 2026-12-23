@@ -11,6 +11,7 @@ import queue
 import re
 import socketserver
 import threading
+import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -96,6 +97,8 @@ if smtp_server:
         content=msg.get_payload(decode=True).decode(msg.get_content_charset() or 'utf-8')
         return re.search(r'\b[0-9]{6}\b',content)[0]
     first=otp()
+    call('/api/register/resend-otp',429,'POST',body={'username':username})
+    time.sleep(61)  # cooldown thật; suite này dùng SMTP giả lập, không chạy trong lượt triển khai.
     call('/api/register/resend-otp',200,'POST',body={'username':username})
     second=otp()
     if first!=second:
@@ -103,7 +106,7 @@ if smtp_server:
     call('/api/register/verify-email',200,'POST',body={'username':username,'otp':second})
     call('/api/register/verify-email',400,'POST',body={'username':username,'otp':second})
 else:
-    call('/api/register/resend-otp',200,'POST',body={'username':username})
+    call('/api/register/resend-otp',429,'POST',body={'username':username})
 
 category=call('/api/quote-categories')[0]['id']
 tag_row=call('/api/quote-tags')[0]
@@ -112,7 +115,9 @@ product={'name':'Bình thử '+suffix,'categoryId':category,'referencePrice':150
 call('/api/artisan/products',400,'POST',body={**product,'referencePrice':0},token=a)
 p=call('/api/artisan/products',201,'POST',body=product,token=a)
 pid=p['id']; slug=p['slug']
-assert p['referencePrice'] is None and p['tags']
+assert p['referencePrice'] == 150000 and p['tags']
+assert call('/api/products/'+str(pid))['referencePrice'] is None
+assert call('/api/artisan/products/'+str(pid),token=a)['referencePrice'] == 150000
 assert call('/api/products/'+str(pid))['slug']==slug
 call('/api/artisan/products/'+str(pid),404,token=b)
 call('/api/artisan/products/'+str(pid),404,'PUT',body=product,token=b)
@@ -134,6 +139,8 @@ batch={'productId':pid,'code':'TEST-'+suffix,'name':'Lô thử','kind':'IN_STOCK
 call('/api/artisan/batches',400,'POST',body={**batch,'kind':'BAD'},token=a)
 batch_result=call('/api/artisan/batches',201,'POST',body=batch,token=a)
 bid=batch_result['id']; public_code=batch_result['publicCode']
+assert batch_result['referencePrice'] == 200000
+assert call('/api/artisan/batches/'+str(bid),token=a)['referencePrice'] == 200000
 call('/api/artisan/batches/'+str(bid),404,token=b)
 call('/api/batches/'+public_code,404)
 call('/api/batches/'+public_code+'/qr.png',404)

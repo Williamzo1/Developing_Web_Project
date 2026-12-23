@@ -13,6 +13,7 @@ import java.util.*;
 import org.slf4j.*;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.*;
 import org.springframework.validation.annotation.Validated;
 import vn.vcraft.backend.dto.*;
@@ -42,16 +43,29 @@ public class QuoteRequestService {
   private final QuoteRepository quotes;
   private final QuoteEventRepository events;
   private final QuoteMatchingRepository matching;
+  private final AccountRepository accounts;
+  private final MediaRepository media;
+  @Value("${app.base-url:http://localhost:8080}") private String baseUrl;
 
   public QuoteRequestService(
       QuoteRequestRepository requests,
       QuoteRepository quotes,
       QuoteEventRepository events,
-      QuoteMatchingRepository matching) {
+      QuoteMatchingRepository matching,
+      AccountRepository accounts, MediaRepository media) {
     this.requests = requests;
     this.quotes = quotes;
     this.events = events;
     this.matching = matching;
+    this.accounts = accounts;
+    this.media=media;
+  }
+
+  private void requireVerifiedBuyer(Actor actor) {
+    if (actor==null || !"BUYER".equals(actor.role())) throw missing();
+    if (!accounts.isEmailVerified(actor.id())) throw new ApiException(
+        org.springframework.http.HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED",
+        "Vui lòng xác thực email trước khi tạo hoặc gửi yêu cầu báo giá.");
   }
 
   private ApiException missing() {
@@ -78,13 +92,13 @@ public class QuoteRequestService {
 
   private QuoteRequest owned(Actor actor, long id, boolean lock) {
     QuoteRequest r = lock ? locked(id) : requests.findById(id).orElseThrow(this::missing);
-    if (!"BUYER".equals(actor.role()) || !Objects.equals(r.getBuyerAccountId(), actor.id()))
+    if (actor==null || !"BUYER".equals(actor.role()) || !Objects.equals(r.getBuyerAccountId(), actor.id()))
       throw missing();
     return r;
   }
 
   private void artisan(Actor actor) {
-    if (!"ARTISAN".equals(actor.role())
+    if (actor==null || !"ARTISAN".equals(actor.role())
         || actor.workshop() == null
         || !matching.approved(actor.workshop())) throw missing();
   }
@@ -150,10 +164,13 @@ public class QuoteRequestService {
     r.setUpdatedAt(Instant.now());
     requests.saveAndFlush(r); // create FK parent before JDBC tag inserts, same Spring transaction
     matching.replaceTags(r.getId(), tags);
+    if(i.mediaIds()!=null) media.replaceReferenceMedia(r.getId(),r.getBuyerAccountId(),i.mediaIds());
   }
 
   public QuoteRequestResponse create(Actor actor, @NotNull @Valid QuoteRequestInput input) {
-    if (!"BUYER".equals(actor.role())) throw missing();
+    if (actor==null || !"BUYER".equals(actor.role())) throw missing();
+    requireVerifiedBuyer(actor);
+    media.lockMutations();
     QuoteRequest r = new QuoteRequest();
     r.setBuyerAccountId(actor.id());
     r.setStatus(DRAFT);
@@ -165,6 +182,7 @@ public class QuoteRequestService {
 
   public QuoteRequestResponse update(
       Actor actor, long id, @NotNull @Valid QuoteRequestInput input) {
+    media.lockMutations();
     QuoteRequest r = owned(actor, id, true);
     state(r, DRAFT);
     version(r.getVersion(), input.version());
@@ -173,6 +191,7 @@ public class QuoteRequestService {
   }
 
   public void delete(Actor actor, long id, long expectedVersion) {
+    media.lockMutations();
     QuoteRequest r = owned(actor, id, true);
     state(r, DRAFT);
     version(r.getVersion(), expectedVersion);
@@ -181,6 +200,7 @@ public class QuoteRequestService {
 
   public QuoteRequestResponse send(Actor actor, long id, @NotNull @Valid VersionInput input) {
     QuoteRequest r = owned(actor, id, true);
+    requireVerifiedBuyer(actor);
     state(r, DRAFT);
     version(r.getVersion(), input.version());
     require(
@@ -201,7 +221,7 @@ public class QuoteRequestService {
         r.getBuyerContactName() != null
             && !r.getBuyerContactName().isBlank()
             && ((r.getBuyerContactEmail() != null && !r.getBuyerContactEmail().isBlank())
-                || r.getBuyerContactPhone() != null),
+                || (r.getBuyerContactPhone() != null && !r.getBuyerContactPhone().isBlank())),
         "Cần tên liên hệ và email hoặc điện thoại của Buyer.");
     if (r.getMode() == RequestMode.TARGETED)
       require(
@@ -228,13 +248,13 @@ public class QuoteRequestService {
     return response(r, actor);
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public PageResponse<QuoteRequestSummary> buyerList(Actor actor, PageQuery query) {
     return PageResponse.from(
         requests.findByBuyerAccountId(actor.id(), page(query)).map(this::summary));
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public PageResponse<QuoteRequestSummary> artisanList(Actor actor, PageQuery query) {
     artisan(actor);
     var ids = matching.visiblePage(actor.workshop(), query.getPage(), query.getSize());
@@ -261,32 +281,25 @@ public class QuoteRequestService {
   }
 
   private QuoteRequest visible(Actor actor, long id) {
+    if(actor==null) throw missing();
     if ("BUYER".equals(actor.role())) return owned(actor, id, false);
     artisan(actor);
     QuoteRequest r = requests.findById(id).orElseThrow(this::missing);
-    boolean prior = quotes.findByRequestIdAndWorkshopId(id, actor.workshop()).isPresent();
-    boolean targeted =
-        r.getMode() == RequestMode.TARGETED
-            && Objects.equals(r.getTargetWorkshopId(), actor.workshop())
-            && r.getStatus() != DRAFT;
-    boolean open =
-        (r.getStatus() == SENT || r.getStatus() == BIDDING)
-            && matching.isEligible(id, actor.workshop());
-    if (!prior && !targeted && !open) throw missing();
+    if(!matching.canView(id,actor.workshop())) throw missing();
     return r;
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public QuoteRequestResponse detail(Actor actor, long id) {
     return response(visible(actor, id), actor);
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<QuoteResponse> quoteList(Actor actor, long id) {
     return response(visible(actor, id), actor).quotes();
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<QuoteEventResponse> history(Actor actor, long id) {
     visible(actor, id);
     boolean buyer = "BUYER".equals(actor.role());
@@ -308,8 +321,8 @@ public class QuoteRequestService {
   public QuoteResponse submit(Actor actor, long requestId, @NotNull @Valid QuoteInput input) {
     artisan(actor);
     QuoteRequest r = locked(requestId);
-    state(r, SENT, BIDDING);
     if (!matching.isEligible(requestId, actor.workshop())) throw missing();
+    state(r, SENT, BIDDING);
     if (r.getBiddingDeadline() != null && !r.getBiddingDeadline().isAfter(Instant.now()))
       throw conflict("BIDDING_CLOSED", "Đã hết hạn nhận báo giá mới.");
     Quote q = quotes.findByRequestIdAndWorkshopId(requestId, actor.workshop()).orElse(null);
@@ -381,7 +394,7 @@ public class QuoteRequestService {
     return quoteResponse(q);
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public QuoteResponse quoteDetail(Actor actor, long quoteId) {
     Quote q = quotes.findById(quoteId).orElseThrow(this::missing);
     if ("BUYER".equals(actor.role())) owned(actor, q.getRequestId(), false);
@@ -496,15 +509,28 @@ public class QuoteRequestService {
         r.getCreatedAt(),
         r.getUpdatedAt(),
         contact,
-        qs);
+        qs,media.referenceImages(r.getId(),baseUrl));
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  public QuoteRequestBadgeResponse badge(Actor actor) {
+    artisan(actor);
+    return new QuoteRequestBadgeResponse(matching.unreadCount(actor.workshop()));
+  }
+
+  public void markRead(Actor actor,long id) {
+    artisan(actor);
+    locked(id);
+    if(!matching.canView(id,actor.workshop())) throw missing();
+    matching.markRead(id,actor.workshop());
+  }
+
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<QuoteCategoryResponse> categories() {
     return matching.categoryOptions();
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<QuoteTagResponse> tags() {
     return matching.tagOptions();
   }

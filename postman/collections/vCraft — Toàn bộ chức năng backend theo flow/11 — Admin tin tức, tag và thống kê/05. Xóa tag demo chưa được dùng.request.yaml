@@ -1,0 +1,26 @@
+$kind: http-request
+description: Xóa tag demo chưa được dùng
+url: "{{baseUrl}}/api/admin/tags/{{demoTagId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["adminToken", "demoTagId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 204",()=>pm.response.to.have.status(204));
+      if(pm.response.code===204){
+
+
+      }
+    language: text/javascript
+order: 5000

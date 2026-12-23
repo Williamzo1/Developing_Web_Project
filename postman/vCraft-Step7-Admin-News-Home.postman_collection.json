@@ -1,0 +1,1968 @@
+{
+  "info": {
+    "name": "vCraft — Bước 7 Quản trị, tin tức và trang chủ",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "CHƯA chạy HTTP/DB. Dùng DB thử riêng V1–V10. Main news chạy trước, featured thay toàn bộ cấu hình và tạo dữ liệu, không chạy trên dữ liệu thật. Folder media phải chọn file. Ca Buyer403 cần token. Không gửi email, không cleanup toàn bộ demo, không lưu credentials thật trong export."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "s7AdminUsername",
+      "value": ""
+    },
+    {
+      "key": "s7AdminPassword",
+      "value": ""
+    },
+    {
+      "key": "s7ArtisanUsername",
+      "value": ""
+    },
+    {
+      "key": "s7ArtisanPassword",
+      "value": ""
+    },
+    {
+      "key": "s7AdminToken",
+      "value": ""
+    },
+    {
+      "key": "s7ArtisanToken",
+      "value": ""
+    },
+    {
+      "key": "s7BuyerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Tin tức và quản trị cơ bản",
+      "item": [
+        {
+          "name": "01 — Admin đăng nhập",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s7AdminUsername}}\",\n  \"password\": \"{{s7AdminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s7AdminToken\",pm.response.json().token);pm.collectionVariables.set(\"s7Run\",\"n7-\"+Date.now().toString(36));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Tạo nháp",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tin {{s7Run}}\",\n  \"body\": \"Nội dung thử quản trị tin tức\",\n  \"kind\": \"OTHER\",\n  \"publish\": false,\n  \"coverMediaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s7NewsId\",r.id);pm.collectionVariables.set(\"s7NewsSlug\",r.slug);pm.test(\"DRAFT\",()=>{pm.expect(r.hidden).to.eql(false);pm.expect(r.publishedAt).to.eql(null);pm.expect(r).to.have.property(\"coverMediaId\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — Khách không đọc nháp",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news/{{s7NewsSlug}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 — Admin đọc chi tiết nháp",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Có body quản trị\",()=>pm.expect(pm.response.json().body).to.include(\"Nội dung\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 — Đăng bài",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tin {{s7Run}}\",\n  \"body\": \"Nội dung thử quản trị tin tức\",\n  \"kind\": \"OTHER\",\n  \"publish\": true,\n  \"coverMediaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s7FirstPublishedAt\",pm.response.json().publishedAt);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 — Khách đọc bài",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news/{{s7NewsSlug}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Có nội dung\",()=>pm.expect(pm.response.json().body).to.include(\"Nội dung\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Trang chủ có tin vừa đăng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/home",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Có tin demo\",()=>pm.expect(pm.response.json().latestNews.some(n=>n.id==pm.collectionVariables.get(\"s7NewsId\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — Sửa giữ thời điểm xuất bản",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tin {{s7Run}}\",\n  \"body\": \"Nội dung đã sửa\",\n  \"kind\": \"OTHER\",\n  \"publish\": true,\n  \"coverMediaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Giữ publishedAt\",()=>pm.expect(pm.response.json().publishedAt).to.eql(pm.collectionVariables.get(\"s7FirstPublishedAt\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — Ẩn bài",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}/hide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — Ẩn lại idempotent",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}/hide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — Public404 khi ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news/{{s7NewsSlug}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — Admin vẫn thấy bài ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Ẩn nhưng còn thời điểm đăng\",()=>{pm.expect(r.hidden).to.eql(true);pm.expect(r.publishedAt).not.to.eql(null);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 — Trang chủ không lộ bài ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/home",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không có bài ẩn\",()=>pm.expect(pm.response.json().latestNews.some(n=>n.id==pm.collectionVariables.get(\"s7NewsId\"))).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 — Hiện lại",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}/unhide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 — Public đọc lại được",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news/{{s7NewsSlug}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 — Rút xuất bản",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tin {{s7Run}}\",\n  \"body\": \"Nội dung thử quản trị tin tức\",\n  \"kind\": \"OTHER\",\n  \"publish\": false,\n  \"coverMediaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"publishedAt null\",()=>pm.expect(pm.response.json().publishedAt).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 — Public404 sau rút",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news/{{s7NewsSlug}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 — Ẩn nháp",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}/hide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 — Hiện nháp không tự đăng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}/unhide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 — Vẫn404 vì là nháp",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news/{{s7NewsSlug}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 — Đăng lại",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tin {{s7Run}}\",\n  \"body\": \"Nội dung thử quản trị tin tức\",\n  \"kind\": \"OTHER\",\n  \"publish\": true,\n  \"coverMediaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 — Tạo tin sự kiện đủ dữ liệu",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sự kiện {{s7Run}}\",\n  \"body\": \"Nội dung thử quản trị tin tức\",\n  \"kind\": \"EVENT\",\n  \"publish\": true,\n  \"coverMediaId\": null,\n  \"eventStart\": \"2030-01-01T08:00:00Z\",\n  \"eventEnd\": \"2030-01-01T10:00:00Z\",\n  \"eventPlace\": \"Bát Tràng (dữ liệu thử)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s7EventId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 — Lọc loại tin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news?kind=EVENT&size=50",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Chỉ EVENT\",()=>pm.expect(pm.response.json().items.every(n=>n.kind===\"EVENT\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 — Admin list có hidden và coverMediaId",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/news?size=50",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Có metadata chỉnh sửa\",()=>pm.expect(pm.response.json().items.every(n=>Object.prototype.hasOwnProperty.call(n,\"hidden\")&&Object.prototype.hasOwnProperty.call(n,\"coverMediaId\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 — Tạo tag demo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/tags",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"tag-{{s7Run}}\",\n  \"name\": \"Tag thử\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s7TagId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 — Sửa tag",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/tags/{{s7TagId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"tag-{{s7Run}}\",\n  \"name\": \"Tag thử đã sửa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 — Public thấy tag",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quote-tags",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Có tag demo\",()=>pm.expect(pm.response.json().some(t=>t.id==pm.collectionVariables.get(\"s7TagId\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 — Xóa tag chưa dùng",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/admin/tags/{{s7TagId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 — Thống kê chỉ số tổng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/stats",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Sáu chỉ số tổng\",()=>{pm.expect(Object.keys(r).sort()).to.eql([\"totalWorkshops\",\"approvedWorkshops\",\"totalProducts\",\"totalBatches\",\"totalQuoteRequests\",\"totalBuyers\"].sort());Object.values(r).forEach(x=>pm.expect(x).to.be.at.least(0));});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Nổi bật — DB thử riêng",
+      "item": [
+        {
+          "name": "01 — Artisan đăng nhập",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s7ArtisanUsername}}\",\n  \"password\": \"{{s7ArtisanPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s7ArtisanToken\",pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — ID xưởng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7ArtisanToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s7WorkshopId\",pm.response.json().workshop);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — Category seed",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quote-categories",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const a=pm.response.json();pm.test(\"Có category\",()=>pm.expect(a.length).above(0));if(a.length)pm.collectionVariables.set(\"s7CategoryId\",a[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 — Ghi nhận cấu hình cũ để đối chiếu",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/featured",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": "Chỉ chạy trên DB thử riêng: PUT tiếp theo thay toàn bộ cờ featured. Không tự restore nếu dữ liệu cũ đã bị khóa/ẩn hoặc vượt limit."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s7OriginalFeatured\",JSON.stringify(pm.response.json()));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 — Tạo sản phẩm public của Artisan",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7ArtisanToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nổi bật {{s7Run}}\",\n  \"categoryId\": {{s7CategoryId}},\n  \"priceVisible\": false,\n  \"referencePrice\": 100000,\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s7ProductId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 — Tạo lô PUBLIC",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7ArtisanToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{s7ProductId}},\n  \"code\": \"S7-{{s7Run}}\",\n  \"name\": \"Lô nổi bật {{s7Run}}\",\n  \"kind\": \"IN_STOCK\",\n  \"visibility\": \"PUBLIC\",\n  \"priceVisible\": false,\n  \"referencePrice\": 200000,\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s7BatchId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Chọn cấu hình nổi bật",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/featured",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workshopIds\": [\n    {{s7WorkshopId}}\n  ],\n  \"productIds\": [\n    {{s7ProductId}}\n  ],\n  \"batchIds\": [\n    {{s7BatchId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — GET cấu hình đúng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/featured",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Đúng lựa chọn\",()=>{pm.expect(r.workshopIds).to.eql([Number(pm.collectionVariables.get(\"s7WorkshopId\"))]);pm.expect(r.productIds).to.eql([Number(pm.collectionVariables.get(\"s7ProductId\"))]);pm.expect(r.batchIds).to.eql([Number(pm.collectionVariables.get(\"s7BatchId\"))]);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — Trang chủ đúng nội dung, che giá",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/home",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Nổi bật và riêng tư giá\",()=>{pm.expect(r.featuredWorkshops.map(x=>x.id)).to.include(Number(pm.collectionVariables.get(\"s7WorkshopId\")));pm.expect(r.featuredProducts[0].referencePrice).to.eql(null);pm.expect(r.featuredBatches[0].referencePrice).to.eql(null);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — Chọn ID không tồn tại bị400",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/featured",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workshopIds\": [\n    9223372036854775807\n  ],\n  \"productIds\": [\n    {{s7ProductId}}\n  ],\n  \"batchIds\": [\n    {{s7BatchId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — Cấu hình lỗi không làm mất lựa chọn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/featured",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Vẫn có product demo\",()=>pm.expect(pm.response.json().productIds).to.eql([Number(pm.collectionVariables.get(\"s7ProductId\"))]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — Admin ẩn sản phẩm demo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/products/{{s7ProductId}}/hide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 — Public home không còn sản phẩm ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/home",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không lộ hidden\",()=>pm.expect(pm.response.json().featuredProducts.some(p=>p.id==pm.collectionVariables.get(\"s7ProductId\"))).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 — Không chọn lại sản phẩm ẩn",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/featured",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workshopIds\": [\n    {{s7WorkshopId}}\n  ],\n  \"productIds\": [\n    {{s7ProductId}}\n  ],\n  \"batchIds\": [\n    {{s7BatchId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 — Xóa cấu hình featured demo",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/featured",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Thay toàn bộ cấu hình thành rỗng trên DB thử, không chạy dữ liệu thật. Không xóa hàng sản phẩm/lô đã tạo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workshopIds\": [],\n  \"productIds\": [],\n  \"batchIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Ca lỗi và quyền",
+      "item": [
+        {
+          "name": "EVENT thiếu thời gian và nơi",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tin {{s7Run}}\",\n  \"body\": \"Nội dung thử quản trị tin tức\",\n  \"kind\": \"EVENT\",\n  \"publish\": false,\n  \"coverMediaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "EVENT kết thúc trước bắt đầu",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sự kiện {{s7Run}}\",\n  \"body\": \"Nội dung thử quản trị tin tức\",\n  \"kind\": \"EVENT\",\n  \"publish\": true,\n  \"coverMediaId\": null,\n  \"eventStart\": \"2030-01-01T08:00:00Z\",\n  \"eventEnd\": \"2029-12-31T00:00:00Z\",\n  \"eventPlace\": \"Bát Tràng (dữ liệu thử)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Loại query không hợp lệ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/news?kind=UNKNOWN",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tag slug không tương thích search",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/tags",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"--bad--slug\",\n  \"name\": \"Tag sai\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Featured trùng ID",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/featured",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workshopIds\": [\n    1,\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Featured vượt số vị trí xưởng",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/featured",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workshopIds\": [\n    1,\n    2,\n    3,\n    4\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest không đọc quản trị tin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buyer không ẩn tin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news/{{s7NewsId}}/hide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7BuyerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Artisan không chọn featured",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/featured",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7ArtisanToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workshopIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin vẫn không đọc giao dịch RFQ qua Buyer route",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/buyer/quote-requests/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ẩn ID tin không tồn tại404",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news/9223372036854775807/hide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Bìa tin — chọn file trước",
+      "item": [
+        {
+          "name": "Chọn ảnh mới và upload Admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/media",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": "Bắt buộc chọn tệp JPEG/PNG trong files trước khi chạy folder này.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s7MediaId\",pm.response.json()[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo tin có bìa",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Có ảnh {{s7Run}}\",\n  \"body\": \"Nội dung thử quản trị tin tức\",\n  \"kind\": \"OTHER\",\n  \"publish\": true,\n  \"coverMediaId\": {{s7MediaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s7MediaNewsId\",r.id);pm.collectionVariables.set(\"s7MediaNewsSlug\",r.slug);pm.test(\"ID bìa thật\",()=>pm.expect(r.coverMediaId).to.eql(Number(pm.collectionVariables.get(\"s7MediaId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trang chủ trả ảnh bìa tin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/home",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const n=pm.response.json().latestNews.find(n=>n.id==pm.collectionVariables.get(\"s7MediaNewsId\"));pm.test(\"Có cover\",()=>{pm.expect(n).to.exist;pm.expect(n.coverImage.id).to.eql(Number(pm.collectionVariables.get(\"s7MediaId\")));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest đọc bìa đang đăng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s7MediaId}}/thumb",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ẩn tin có bìa",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news/{{s7MediaNewsId}}/hide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest biết URL vẫn404 sau ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s7MediaId}}/thumb",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin vẫn đọc bìa kiểm duyệt",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s7MediaId}}/thumb",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hiện lại tin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/news/{{s7MediaNewsId}}/unhide",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest đọc lại bìa",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s7MediaId}}/thumb",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE tin demo — xóa vật lý",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/admin/news/{{s7MediaNewsId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": "Chỉ xóa tin thử do folder này tạo. Chức năng hide không dùng DELETE."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tin đã xóa không còn Admin detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/news/{{s7MediaNewsId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s7AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bìa rời chỉ chủ ảnh, guest404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/media/{{s7MediaId}}/thumb",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

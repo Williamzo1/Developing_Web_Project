@@ -12,12 +12,12 @@ Không phải sàn bán lẻ: không giỏ hàng, không thanh toán, Admin khô
 
 ```text
 backend/    Spring Boot 4.1.2, Java 17 — gói vn.vcraft.backend (controller/service/repository/model/dto/security/config/exception)
-            src/main/resources/db/migration  Flyway (đang ở V6; file kế tiếp là V7)
-            tests/phase02.py, tests/m1.py, tests/quotes.py    kiểm thử HTTP
-frontend/   React 19 + React Router 7 + Vite 7, CSS thuần (hiện dồn trong src/main.jsx)
+            src/main/resources/db/migration  Flyway (đang ở V11; file kế tiếp là V12)
+            tests/docker_smoke.py, tests/m1.py, tests/quotes.py…    kiểm thử HTTP
+frontend/   React 19 + React Router 7 + Vite 7, CSS thuần + CSS Modules (route ở src/main.jsx, mỗi màn hình một file)
 postman/    Collection + environment
 docs/       Tài liệu — xem docs/README.md
-compose.yaml, .env.example   Docker Compose: db (PostgreSQL 16), backend, frontend (Nginx)
+compose.yaml, .env.example   Docker Compose: db (PostgreSQL 16), backend, frontend (Nginx), mailpit (hộp thư thử)
 ```
 
 ## Lệnh
@@ -79,3 +79,7 @@ Bảng đầy đủ: `docs/README.md` mục "Khi nào cập nhật gì".
 - [ ] Giao diện thử ở 390 px và màn hình rộng; chữ tiếng Việt.
 - [ ] Tài liệu liên quan đã cập nhật.
 - [ ] Báo cáo cuối nêu rõ: đã làm gì, dựa trên giả định nào, phần nào chưa kiểm được.
+
+## Tài liệu sau khi dọn (2026-12-06)
+
+Điểm vào là docs/README.md. Flow backend hợp nhất ở docs/03-engineering/backend-guide.md; kết quả và giới hạn ở verification.md cùng thư mục. Không tạo lại các file step*/log hoặc thư mục backend-supplement đã được loại khỏi cây đang dùng. Khi tiếp tục dùng source tích lũy đến bước7 và review diff máy nhóm; bản dọn tài liệu không đổi mã hay chứng minh build.

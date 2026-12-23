@@ -1,0 +1,33 @@
+$kind: http-request
+description: 200 khi SMTP gửi thành công; có thể429 cooldown/quota hoặc503 OTP_DELIVERY_FAILED. Resend vô hiệu mã trước, dùng mã mới nhất.
+url: "{{baseUrl}}/api/register/resend-otp"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{registerUsername}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["registerUsername"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      const d=pm.response.json();
+      pm.environment.set("otpDeliveryStatus", d.emailDeliveryStatus);
+      }
+    language: text/javascript
+order: 2000

@@ -30,8 +30,8 @@ public class ArtisanProductController {
     @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     void hide(@AuthenticationPrincipal Actor a,@PathVariable long id) { products.hide(a,id); }
     @PutMapping("/{id}/steps") @ResponseStatus(HttpStatus.NO_CONTENT)
-    void steps(@AuthenticationPrincipal Actor a,@PathVariable long id,@RequestBody @NotNull @Valid List<@NotNull @Valid StepInput> i) { products.updateSteps(a,id,i); }
+    void steps(@AuthenticationPrincipal Actor a,@PathVariable long id,@RequestBody @NotNull @Valid @Size(max=100) List<@NotNull @Valid StepInput> i) { products.updateSteps(a,id,i); }
     @PutMapping("/{id}/tags") @ResponseStatus(HttpStatus.NO_CONTENT)
-    void tags(@AuthenticationPrincipal Actor a,@PathVariable long id,@RequestBody @NotNull List<@NotNull @Positive Long> i) { products.updateTags(a,id,i); }
+    void tags(@AuthenticationPrincipal Actor a,@PathVariable long id,@RequestBody @NotNull @Valid @Size(max=20) List<@NotNull @Positive Long> i) { products.updateTags(a,id,i); }
 
 }

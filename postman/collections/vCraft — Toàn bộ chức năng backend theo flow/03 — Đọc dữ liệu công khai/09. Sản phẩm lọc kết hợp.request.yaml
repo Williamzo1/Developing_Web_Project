@@ -1,0 +1,30 @@
+$kind: http-request
+description: Sản phẩm lọc kết hợp
+url: "{{baseUrl}}/api/products/page?workshopId={{workshopId}}&categoryId={{categoryId}}&tagSlug={{tagSlug}}&sort=price&direction=asc"
+method: GET
+queryParams:
+  workshopId: "{{workshopId}}"
+  categoryId: "{{categoryId}}"
+  tagSlug: "{{tagSlug}}"
+  sort: price
+  direction: asc
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["categoryId", "tagSlug", "workshopId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+
+      }
+    language: text/javascript
+order: 9000

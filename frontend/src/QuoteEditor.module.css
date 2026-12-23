@@ -1,0 +1,329 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--s8);
+  align-items: start;
+}
+
+/* ---------- Các bước ---------- */
+.steps {
+  display: grid;
+  gap: var(--s5);
+  min-width: 0;
+}
+.step {
+  padding: var(--s6) var(--s8) var(--s8);
+  border-radius: var(--radius-m);
+  background: var(--portal-card);
+  border: 1px solid var(--glaze-neutral);
+}
+.stepHead {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s5);
+}
+.stepHead h2 {
+  font-size: 1.375rem;
+  margin: 0;
+}
+.stepNo {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--ink);
+  color: var(--inverse);
+  font: 600 var(--label) / 1 var(--font-body);
+}
+.stepBody {
+  display: grid;
+  gap: var(--s5);
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  gap: var(--s5);
+}
+.gridContact {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: var(--s5);
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: calc(var(--s2) * -1) 0 0;
+  font-size: var(--small);
+  color: var(--muted);
+}
+.note svg {
+  flex-shrink: 0;
+}
+.error {
+  display: block;
+  margin-top: var(--s2);
+  color: var(--danger);
+  font-size: var(--small);
+}
+
+/* ---------- Chọn hình thức gửi ---------- */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.mode {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: 20px;
+  border: 1.5px solid var(--glaze-neutral);
+  background: var(--portal-content);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease),
+    background 0.2s var(--ease);
+}
+.mode:hover {
+  border-color: var(--clay);
+}
+.mode[aria-checked="true"] {
+  border: 2px solid var(--accent);
+  background: var(--portal-card);
+  box-shadow: 0 0 0 4px var(--glaze-terracotta);
+}
+.modeIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--glaze-neutral);
+}
+.mode[aria-checked="true"] .modeIcon {
+  background: var(--glaze-terracotta);
+  color: var(--accent);
+}
+.modeText {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+.modeText strong {
+  font-size: 1.0625rem;
+}
+.modeText small {
+  font-size: var(--small);
+  color: var(--muted);
+  line-height: 1.5;
+}
+.radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--clay);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--inverse);
+}
+.mode[aria-checked="true"] .radio {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ---------- Tag dạng chip ---------- */
+.tagSet {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.tagSet legend {
+  padding: 0;
+  margin-bottom: var(--s3);
+  font-size: var(--label);
+  font-weight: 600;
+}
+.tagSet legend span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--s4);
+  border-radius: 999px;
+  border: 1.5px solid var(--clay);
+  background: transparent;
+  color: var(--ink);
+  font: 500 var(--label) / 1 var(--font-body);
+  cursor: pointer;
+}
+.chip:hover {
+  background: var(--glaze-neutral);
+}
+.chip[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--inverse);
+}
+
+/* ---------- Tóm tắt bên phải ---------- */
+.summary {
+  position: sticky;
+  top: var(--s6);
+}
+.summaryCard {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s6);
+  border-radius: var(--radius-l);
+  background: var(--portal-sidebar);
+  color: var(--inverse);
+}
+.summaryCard :focus-visible {
+  outline-color: var(--ochre);
+}
+.summaryEyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ochre);
+}
+.summaryCard h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  color: var(--inverse);
+  overflow-wrap: anywhere;
+}
+.summaryFacts {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: var(--s4) 0;
+  border-block: 1px solid var(--portal-sidebar-line);
+}
+.summaryFacts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  font-size: var(--small);
+}
+.summaryFacts dt {
+  color: var(--portal-sidebar-muted);
+}
+.summaryFacts dd {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  text-align: right;
+}
+.ready ul {
+  list-style: none;
+  margin: var(--s3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ready li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--small);
+  color: var(--inverse);
+}
+.ready li.ok {
+  color: var(--portal-sidebar-muted);
+}
+.readyHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--label);
+  margin-bottom: var(--s2);
+}
+.readyHead span {
+  font-variant-numeric: tabular-nums;
+  color: var(--ochre);
+  font-weight: 600;
+}
+.meter {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--portal-sidebar-line);
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ochre), var(--terracotta));
+  transition: width 0.4s var(--ease);
+}
+.tick {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--portal-sidebar-muted);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ok .tick {
+  border-color: var(--sage);
+  background: var(--sage);
+  color: var(--ink);
+}
+.submit {
+  width: 100%;
+  background: var(--sand) !important;
+  border-color: var(--sand) !important;
+  color: var(--ink) !important;
+}
+.flow {
+  margin: 0;
+  font-size: var(--small);
+  color: var(--portal-sidebar-muted);
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode,
+  .meter span {
+    transition: none;
+  }
+}

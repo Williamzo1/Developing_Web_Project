@@ -26,4 +26,5 @@ public record QuoteRequestInput(
     @Email(message = "Email không hợp lệ.") @Size(max = 254, message = "Tối đa 254 ký tự.")
         String buyerContactEmail,
     @Pattern(regexp = "[+0-9 ().-]{7,30}", message = "Số điện thoại không hợp lệ.")
-        String buyerContactPhone) {}
+        String buyerContactPhone,
+    @Size(max=10, message="Tối đa 10 ảnh tham khảo.") List<@NotNull @Positive Long> mediaIds) {}

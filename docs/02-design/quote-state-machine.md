@@ -1,8 +1,6 @@
 # Máy trạng thái yêu cầu báo giá
 
-> Bản backend 2026-11-13 đã cài đặt máy trạng thái này. Chi tiết API/version/khóa: `../03-engineering/quote-backend.md`. Ảnh và UI chưa làm.
->
-> Trạng thái tài liệu: **Nhóm đã chốt** các điểm nghiệp vụ ngày 2026-11-10 (Q-03, Q-04, Q-11, Q-14, Q-15, Q-31); chi tiết cài đặt (khóa, mã lỗi) là đề xuất kỹ thuật. Còn chờ: cách tổ chức tag (Q-38) — chỉ ảnh hưởng câu truy vấn "hộ phù hợp". Đáp ứng đề gốc §4.2 (6 trạng thái + khóa bản ghi) trong giới hạn của đặc tả (không quản lý hợp đồng/thanh toán/giao hàng).
+> Trạng thái tài liệu: **Nhóm đã chốt** các điểm nghiệp vụ ngày 2026-11-10 (Q-03, Q-04, Q-11, Q-14, Q-15, Q-31); chi tiết cài đặt (khóa, mã lỗi) là đề xuất kỹ thuật. Q-38 đã chốt Admin CRUD tag và khớp ít nhất một tag (ADR-0005); không dùng giả định seed cố định. Đáp ứng đề gốc §4.2 (6 trạng thái + khóa bản ghi) trong giới hạn của đặc tả (không quản lý hợp đồng/thanh toán/giao hàng).
 
 ## 1. Trạng thái của yêu cầu (`quote_requests.status`)
 
@@ -55,7 +53,6 @@ Các tình huống tranh chấp phải xử lý đúng (đây là điểm kỹ t
 | Tình huống | Rủi ro | Cách xử lý |
 |---|---|---|
 | Buyer bấm chấp nhận hai báo giá gần như cùng lúc (hai tab) | Hai báo giá cùng `ACCEPTED` | Trong một giao dịch: `SELECT ... FOR UPDATE` dòng `quote_requests` → kiểm tra `status = BIDDING` → cập nhật. Chốt chặn cuối: unique index một phần trên `quotes(request_id) WHERE status = 'ACCEPTED'`. |
-| Hộ sửa/rút báo giá đúng lúc Buyer chấp nhận | Chấp nhận một báo giá đã đổi giá hoặc đã rút | Thao tác trên báo giá cũng khóa dòng yêu cầu cha trước (cùng thứ tự khóa: **yêu cầu trước, báo giá sau**, tránh deadlock). Request chấp nhận gửi kèm `version` của báo giá mà Buyer đang xem; lệch → `409 STALE_DATA`. |
 | Hộ gửi báo giá đúng lúc Buyer hủy/chấp nhận | Báo giá mới lọt vào yêu cầu đã đóng | Gửi báo giá cũng khóa dòng yêu cầu và kiểm tra trạng thái trong giao dịch. |
 | Một hộ gửi hai báo giá cùng lúc | Trùng báo giá | Unique (`request_id`, `workshop_id`). |
 | Hai thao tác sửa nội dung yêu cầu nháp | Ghi đè mất dữ liệu | Khóa lạc quan bằng cột `version` (`@Version`). |
@@ -71,7 +68,7 @@ Nguyên tắc cài đặt:
 
 - Buyer: chỉ yêu cầu của mình, cùng mọi báo giá của chúng.
 - Hộ: yêu cầu chỉ định mình, yêu cầu mở trùng tag đang `SENT`/`BIDDING`, và các yêu cầu mình đã báo giá (kèm kết quả của riêng mình). Không thấy báo giá của hộ khác; ở yêu cầu đã `ACCEPTED` mà mình không được chọn, chỉ thấy báo giá của mình ở `NOT_SELECTED`.
-- Thông tin liên hệ: hộ thấy liên hệ Buyer khi đủ điều kiện tham gia; Buyer thấy liên hệ hộ trên từng báo giá.
+- Thông tin liên hệ theo mã hiện tại: hộ chỉ thấy liên hệ Buyer sau khi đã có báo giá của chính mình; trước đó null. Buyer thấy liên hệ hộ trên từng báo giá.
 - Admin: chỉ số liệu tổng hợp.
 
 ## 5. Kiểm thử bắt buộc
@@ -86,6 +83,10 @@ Nguyên tắc cài đặt:
 
 Mở hai tab cùng tài khoản Buyer, cùng bấm chấp nhận hai báo giá khác nhau → một tab thành công, tab kia báo "yêu cầu đã chọn báo giá khác". Xem thêm `04-plan/demo-script.md`.
 
-## 7. Quy ước đã cài đặt
+## Đối chiếu mã ngày 30/11/2026
 
-Accept gửi `{version}` của quote; các thao tác send/cancel/start/deliver gửi `{version}` của request. Tất cả action lock cha trước; @Version trên cả request/quote; mọi transition ghi event trong cùng transaction. Lặp action đã hoàn tất trả 409, không tự retry. Sau deadline cấm quote mới/gửi lại, vẫn cho sửa/rút và chấp nhận quote đã có. Nháp có thể thiếu thông tin; gửi phải đủ dữ liệu theo API contract. Liên hệ Buyer chỉ đưa cho hộ sau khi hộ đã báo giá (theo FR-QUOTE-09); lịch sử hộ ẩn ID người khác.
+Luồng đã có trong QuoteRequestService, không còn chỉ là thiết kế. Request mutation khóa cha qua lockById; JPA @Version trên request/quote; accept kiểm quote version, send/cancel/start/deliver/delete kiểm request version. V4 có UNIQUE một ACCEPTED và composite FK. Deadline chỉ chặn submit/resubmit, không cấm edit/withdraw/accept của báo giá đang có. Chưa chạy concurrency/held-lock trong phiên này; log cũ là lịch sử. Gate email trước create/send đã bổ sung bước1. Bước6 giữ state machine/khóa/version, thêm ảnh RFQ và unread; trạng thái triển khai không có nghĩa concurrency đã kiểm thử.
+
+## Bổ sung bước6 — 2026-12-05
+
+Thứ tự cha trước con áp dụng cho chuyển trạng thái/quote. Riêng writer DRAFT có ảnh dùng advisory media trước row RFQ; không có transition nào lấy advisory sau parent. GET detail/list/history snapshot REPEATABLE_READ, writer READ_COMMITTED. Visibility list/detail/ảnh dùng chung và yêu cầu xưởng unlocked. Badge/read không đổi status hoặc ghi event trạng thái; định nghĩa mới/read theo ADR-0012 và backend-guide.md. Accept body vẫn quoteVersion, không phải requestVersion. V1–V9 giữ nguyên, V10 ảnh/read không thay partial unique một ACCEPTED.

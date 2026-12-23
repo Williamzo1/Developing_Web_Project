@@ -1,0 +1,26 @@
+$kind: http-request
+description: Tạo liên kết riêng
+url: "{{baseUrl}}/api/artisan/batches/{{batchId}}/share-token"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "batchId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      const d=pm.response.json();pm.environment.set("shareUrl",d.shareUrl);const m=/[?&]token=([^&]+)/.exec(d.shareUrl);if(!m)throw new Error("Không có sharetoken");pm.environment.set("shareToken",decodeURIComponent(m[1]));
+      }
+    language: text/javascript
+order: 8000

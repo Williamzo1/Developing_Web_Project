@@ -1,0 +1,49 @@
+$kind: http-request
+description: Sửa nháp đúng requestVersion
+url: "{{baseUrl}}/api/buyer/quote-requests/{{requestId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "categoryId": {{categoryId}},
+      "title": "PM RFQ {{runId}}",
+      "quantity": 10,
+      "unit": "chiếc",
+      "spec": "Gốm men trắng theo mẫu kiểm thử",
+      "note": "Nháp đã sửa",
+      "desiredBy": "{{desiredBy}}",
+      "mode": "TARGETED",
+      "targetWorkshopId": {{workshopId}},
+      "tagIds": {{tagIdsJson}},
+      "buyerContactName": "Buyer Postman",
+      "buyerContactEmail": "demo@example.invalid",
+      "buyerContactPhone": "0900000000",
+      "mediaIds": {{rfqMediaIds}},
+      "version": {{requestVersion}}
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{buyerToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["buyerToken", "categoryId", "desiredBy", "requestId", "requestVersion", "rfqMediaIds", "runId", "tagIdsJson", "workshopId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      const d=pm.response.json();
+      pm.environment.set("requestVersion", d.version);
+      }
+    language: text/javascript
+order: 4000

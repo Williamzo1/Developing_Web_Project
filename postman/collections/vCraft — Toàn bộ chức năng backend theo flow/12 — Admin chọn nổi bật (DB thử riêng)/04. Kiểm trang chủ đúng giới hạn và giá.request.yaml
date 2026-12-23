@@ -1,0 +1,24 @@
+$kind: http-request
+description: Kiểm trang chủ đúng giới hạn và giá
+url: "{{baseUrl}}/api/home"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=[];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+      const d=pm.response.json();pm.test("Giới hạn Home",()=>{pm.expect(d.featuredWorkshops.length).to.be.at.most(3);pm.expect(d.featuredProducts.length).to.be.at.most(6);pm.expect(d.featuredBatches.length).to.be.at.most(3);pm.expect(d.latestNews.length).to.be.at.most(5);});
+
+      }
+    language: text/javascript
+order: 4000

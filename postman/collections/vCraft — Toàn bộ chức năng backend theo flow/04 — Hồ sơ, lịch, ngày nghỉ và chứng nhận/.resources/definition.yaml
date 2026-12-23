@@ -1,0 +1,3 @@
+$kind: collection
+description: Dùng ArtisanA, ưu tiên xưởngdemo mới. PUT profile/hours là thaythế, không PATCH. Các request lịch có thể ghi đè ngày/tuần đang cấu hình; chỉ dùng DB thử.
+order: 5000

@@ -1,0 +1,30 @@
+$kind: http-request
+name: 01. Bắt đầu lượt mới — tạo runId/ngày và xóa ID/token cũ
+description: Chỉ reset biến ID/token của collection, giữ credentials và cấu hình. Chạy một lần trước tạo dữ liệu. Không chạy giữa flow đang làm.
+url: "{{baseUrl}}/api/health"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=[];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      const run=Date.now().toString(36);pm.environment.set("runId",run);
+      const date=(days)=>new Date(Date.now()+7*3600000+days*86400000).toISOString().slice(0,10);
+      for(const [k,v] of Object.entries({today:date(0),dateTo:date(30),exceptionDate:date(7),closureDate:date(14),desiredBy:date(30),registerUsername:"pm-buyer-"+run,newArtisanUsername:"pm-artisan-"+run,newOtherArtisanUsername:"pm-other-"+run}))pm.environment.set(k,v);
+      for(const key of ["adminToken", "artisanToken", "batchId", "batchImageId", "batchMediaIds", "batchPublicCode", "buyerToken", "cancelQuoteId", "cancelQuoteVersion", "cancelRequestId", "cancelRequestVersion", "categoryId", "certificateId", "certificateImageId", "certificateMediaIds", "closureId", "contactPayload", "demoTagId", "draftRequestId", "draftRequestVersion", "eventNewsId", "milestoneId", "milestoneImageId", "milestoneMediaIds", "newsCoverMediaId", "newsId", "newsImageId", "newsSlug", "openQuoteIdA", "openQuoteIdB", "openQuoteVersionA", "openQuoteVersionB", "openRequestId", "openRequestVersion", "originalFeatured", "originalHoursJson", "otherArtisanToken", "otherProductId", "otherWorkshopId", "otpDeliveryStatus", "processStepId", "processStepId2", "productId", "productImageId", "productMediaIds", "productSlug", "profilePayload", "provisionedAId", "provisionedBId", "publicBatchCode", "publicBatchId", "publicWorkshopSlug", "quoteId", "quoteVersion", "registeredBuyerId", "registeredBuyerToken", "requestId", "requestVersion", "rfqImageId", "rfqMediaIds", "shareToken", "shareUrl", "tagId", "tagIdsJson", "tagSlug", "unlinkedImageId", "workshopId", "workshopSlug"])pm.environment.unset(key);
+
+      }
+      for(const key of ["productMediaIds","batchMediaIds","milestoneMediaIds","certificateMediaIds","rfqMediaIds","tagIdsJson"])pm.environment.set(key,"[]");pm.environment.set("newsCoverMediaId","null");
+    language: text/javascript
+order: 1000

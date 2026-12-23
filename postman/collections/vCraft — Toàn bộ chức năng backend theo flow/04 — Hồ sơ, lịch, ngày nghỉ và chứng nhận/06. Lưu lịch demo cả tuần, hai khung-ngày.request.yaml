@@ -1,0 +1,104 @@
+$kind: http-request
+name: 06. Lưu lịch demo cả tuần, hai khung/ngày
+description: Lưu lịch demo cả tuần, hai khung/ngày
+url: "{{baseUrl}}/api/artisan/workshop/hours"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    [
+      {
+        "dayOfWeek": 0,
+        "openTime": "08:00",
+        "closeTime": "12:00"
+      },
+      {
+        "dayOfWeek": 0,
+        "openTime": "13:00",
+        "closeTime": "17:00"
+      },
+      {
+        "dayOfWeek": 1,
+        "openTime": "08:00",
+        "closeTime": "12:00"
+      },
+      {
+        "dayOfWeek": 1,
+        "openTime": "13:00",
+        "closeTime": "17:00"
+      },
+      {
+        "dayOfWeek": 2,
+        "openTime": "08:00",
+        "closeTime": "12:00"
+      },
+      {
+        "dayOfWeek": 2,
+        "openTime": "13:00",
+        "closeTime": "17:00"
+      },
+      {
+        "dayOfWeek": 3,
+        "openTime": "08:00",
+        "closeTime": "12:00"
+      },
+      {
+        "dayOfWeek": 3,
+        "openTime": "13:00",
+        "closeTime": "17:00"
+      },
+      {
+        "dayOfWeek": 4,
+        "openTime": "08:00",
+        "closeTime": "12:00"
+      },
+      {
+        "dayOfWeek": 4,
+        "openTime": "13:00",
+        "closeTime": "17:00"
+      },
+      {
+        "dayOfWeek": 5,
+        "openTime": "08:00",
+        "closeTime": "12:00"
+      },
+      {
+        "dayOfWeek": 5,
+        "openTime": "13:00",
+        "closeTime": "17:00"
+      },
+      {
+        "dayOfWeek": 6,
+        "openTime": "08:00",
+        "closeTime": "12:00"
+      },
+      {
+        "dayOfWeek": 6,
+        "openTime": "13:00",
+        "closeTime": "17:00"
+      }
+    ]
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 204",()=>pm.response.to.have.status(204));
+      if(pm.response.code===204){
+
+
+      }
+    language: text/javascript
+order: 6000

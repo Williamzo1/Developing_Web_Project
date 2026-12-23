@@ -1,0 +1,26 @@
+$kind: http-request
+description: Đọc ID công đoạn để sửa
+url: "{{baseUrl}}/api/artisan/products/{{productId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "productId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      const d=pm.response.json();pm.environment.set("processStepId",d.steps[0].id);pm.environment.set("processStepId2",d.steps[1].id);
+      }
+    language: text/javascript
+order: 7000

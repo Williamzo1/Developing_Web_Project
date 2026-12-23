@@ -1,0 +1,39 @@
+$kind: http-request
+description: A gửi lại quote đã rút
+url: "{{baseUrl}}/api/artisan/quote-requests/{{requestId}}/quotes"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "unitPrice": 125000,
+      "leadTimeDays": 7,
+      "note": "Báo giá kiểm thử",
+      "version": {{quoteVersion}}
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "quoteVersion", "requestId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();
+      pm.environment.set("quoteId", d.id);
+      pm.environment.set("quoteVersion", d.version);
+      }
+    language: text/javascript
+order: 15000

@@ -1,0 +1,37 @@
+$kind: http-request
+description: Sửa chứng nhận vừa tạo
+url: "{{baseUrl}}/api/artisan/workshop/certificates/{{certificateId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Chứng nhận demo đã sửa {{runId}}",
+      "issuer": "Dữ liệu demo",
+      "issuedOn": "{{today}}",
+      "mediaIds": {{certificateMediaIds}}
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "certificateId", "certificateMediaIds", "runId", "today"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+
+      }
+    language: text/javascript
+order: 18000

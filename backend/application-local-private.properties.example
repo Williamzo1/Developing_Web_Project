@@ -3,3 +3,8 @@
 VCRAFT_DB_URL=jdbc:postgresql://localhost:5432/vcraft_local
 VCRAFT_DB_USER=postgres
 VCRAFT_DB_PASSWORD=CHANGE_ME
+# Optional: store images on Cloudinary (ADR-0016). Leave commented to keep local disk storage.
+# Copy the value from Cloudinary Console -> Settings -> API Keys -> "API environment variable".
+# MEDIA_STORAGE=cloudinary
+# CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
+# CLOUDINARY_FOLDER=vcraft

@@ -1,0 +1,28 @@
+$kind: http-request
+description: A đọc quote và quoteVersion
+url: "{{baseUrl}}/api/artisan/quotes/{{quoteId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "quoteId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+      const d=pm.response.json();
+      pm.environment.set("quoteId", d.id);
+      pm.environment.set("quoteVersion", d.version);
+      }
+    language: text/javascript
+order: 11000

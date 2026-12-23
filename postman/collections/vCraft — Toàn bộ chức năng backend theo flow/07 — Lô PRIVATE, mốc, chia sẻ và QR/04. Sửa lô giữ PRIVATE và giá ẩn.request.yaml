@@ -1,0 +1,47 @@
+$kind: http-request
+description: Sửa lô giữ PRIVATE và giá ẩn
+url: "{{baseUrl}}/api/artisan/batches/{{batchId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "productId": {{productId}},
+      "code": "PM-PRIVATE-{{runId}}",
+      "name": "Lô riêng {{runId}}",
+      "description": "Lô đã sửa qua Postman",
+      "kind": "IN_STOCK",
+      "quantity": 10,
+      "unit": "chiếc",
+      "referencePrice": 150000,
+      "priceVisible": false,
+      "supplyCapacity": "100 chiếc/tuần",
+      "availableFrom": "{{desiredBy}}",
+      "visibility": "PRIVATE",
+      "partnerNote": "Ghi chú hộ cộng tác demo, không phải thông tin bí mật",
+      "mediaIds": {{batchMediaIds}}
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "batchId", "batchMediaIds", "desiredBy", "productId", "runId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+
+      }
+    language: text/javascript
+order: 4000

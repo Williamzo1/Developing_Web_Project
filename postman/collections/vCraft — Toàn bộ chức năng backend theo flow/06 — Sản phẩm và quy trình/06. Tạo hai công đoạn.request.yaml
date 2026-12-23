@@ -1,0 +1,43 @@
+$kind: http-request
+description: Tạo hai công đoạn
+url: "{{baseUrl}}/api/artisan/products/{{productId}}/steps"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    [
+      {
+        "name": "Tạo hình",
+        "description": "Công đoạn1",
+        "mediaIds": []
+      },
+      {
+        "name": "Nung",
+        "description": "Công đoạn2",
+        "mediaIds": []
+      }
+    ]
+auth:
+  type: bearer
+  credentials:
+    token: "{{artisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["artisanToken", "productId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 204",()=>pm.response.to.have.status(204));
+      if(pm.response.code===204){
+
+
+      }
+    language: text/javascript
+order: 6000

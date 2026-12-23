@@ -1,0 +1,1236 @@
+{
+  "info": {
+    "_postman_id": "858a81cb-2935-4e8e-89bf-3c102cd95c11",
+    "name": "vCraft — Bước 3 Hồ sơ và lịch xưởng",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Thao tác trên DB thử sau V1–V9, Artisan đã duyệt/không khóa. Luồng chính sửa hồ sơ/lịch nên KHÔNG chạy trên DB thật. Ca độc lập có tác động thay toàn lịch hoặc cần token/id riêng. Chưa chạy HTTP trong phiên triển khai."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "s3OwnerUsername",
+      "value": ""
+    },
+    {
+      "key": "s3OwnerPassword",
+      "value": ""
+    },
+    {
+      "key": "s3OwnerToken",
+      "value": ""
+    },
+    {
+      "key": "s3BuyerToken",
+      "value": ""
+    },
+    {
+      "key": "s3AdminToken",
+      "value": ""
+    },
+    {
+      "key": "s3OtherCertificateId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Luồng chính — thao tác theo thứ tự",
+      "item": [
+        {
+          "name": "01 — Artisan đăng nhập",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{s3OwnerUsername}}\",\n  \"password\": \"{{s3OwnerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s3OwnerToken\",pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Đọc hồ sơ trước khi sửa",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "pm.collectionVariables.set(\"s3WorkshopId\",r.id);pm.collectionVariables.set(\"s3Slug\",r.slug);",
+                  "const fields=[\"name\",\"description\",\"familyHistory\",\"address\",\"latitude\",\"longitude\",\"contactEmail\",\"phone\",\"facebookUrl\",\"coverMediaId\"];",
+                  "const body={};fields.forEach(k=>body[k]=r[k]===undefined?null:r[k]);",
+                  "body.acceptsVisitors=true;body.mediaIds=(r.images||[]).map(i=>i.id);",
+                  "pm.collectionVariables.set(\"s3ProfilePayload\",JSON.stringify(body));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — Bật nhận khách, giữ các dữ liệu hồ sơ khác",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Chỉ chạy DB thử: PUT thay các trường scalar; body lấy từ request 02 để không vô tình xóa ảnh bìa/liên hệ. Không bật nhận khách trên dữ liệu thật khi chưa được giao.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{s3ProfilePayload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 — Lưu lịch tuần hai buổi/ngày",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/hours",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Thay toàn bộ lịch tuần; 0=Chủ nhật, 1=Thứ hai, ..., 6=Thứ bảy.",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"dayOfWeek\": 0,\n    \"openTime\": \"08:00\",\n    \"closeTime\": \"12:00\"\n  },\n  {\n    \"dayOfWeek\": 0,\n    \"openTime\": \"13:00\",\n    \"closeTime\": \"17:00\"\n  },\n  {\n    \"dayOfWeek\": 1,\n    \"openTime\": \"08:00\",\n    \"closeTime\": \"12:00\"\n  },\n  {\n    \"dayOfWeek\": 1,\n    \"openTime\": \"13:00\",\n    \"closeTime\": \"17:00\"\n  },\n  {\n    \"dayOfWeek\": 2,\n    \"openTime\": \"08:00\",\n    \"closeTime\": \"12:00\"\n  },\n  {\n    \"dayOfWeek\": 2,\n    \"openTime\": \"13:00\",\n    \"closeTime\": \"17:00\"\n  },\n  {\n    \"dayOfWeek\": 3,\n    \"openTime\": \"08:00\",\n    \"closeTime\": \"12:00\"\n  },\n  {\n    \"dayOfWeek\": 3,\n    \"openTime\": \"13:00\",\n    \"closeTime\": \"17:00\"\n  },\n  {\n    \"dayOfWeek\": 4,\n    \"openTime\": \"08:00\",\n    \"closeTime\": \"12:00\"\n  },\n  {\n    \"dayOfWeek\": 4,\n    \"openTime\": \"13:00\",\n    \"closeTime\": \"17:00\"\n  },\n  {\n    \"dayOfWeek\": 5,\n    \"openTime\": \"08:00\",\n    \"closeTime\": \"12:00\"\n  },\n  {\n    \"dayOfWeek\": 5,\n    \"openTime\": \"13:00\",\n    \"closeTime\": \"17:00\"\n  },\n  {\n    \"dayOfWeek\": 6,\n    \"openTime\": \"08:00\",\n    \"closeTime\": \"12:00\"\n  },\n  {\n    \"dayOfWeek\": 6,\n    \"openTime\": \"13:00\",\n    \"closeTime\": \"17:00\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 — Đọc lại 14 khung giờ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/hours",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Đủ 14 khung\",()=>pm.expect(pm.response.json()).to.have.length(14));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 — Lấy lịch và ngày Việt Nam từ server",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.collectionVariables.set(\"s3Today\",r.today);",
+                  "pm.collectionVariables.set(\"s3YearStart\",r.today.slice(0,4)+\"-01-01\");pm.collectionVariables.set(\"s3YearEnd\",r.today.slice(0,4)+\"-12-31\");",
+                  "pm.test(\"Múi giờ\",()=>pm.expect(r.timeZone).to.eql(\"Asia/Ho_Chi_Minh\"));",
+                  "pm.test(\"openNow là boolean\",()=>pm.expect(typeof r.openNow).to.eql(\"boolean\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Hôm nay nghỉ cả ngày",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule/exceptions/{{s3Today}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"CLOSED\",\n  \"reason\": \"Ngày nghỉ demo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"s3ExceptionId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — Ngoại lệ nghỉ đè lịch tuần",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Đóng cửa\",()=>pm.expect(r.openNow).to.eql(false));pm.test(\"Nguồn ngoại lệ\",()=>pm.expect(r.source).to.eql(\"CLOSED_EXCEPTION\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — Danh sách ngày nghỉ có ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/closures",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Có ngày nghỉ vừa tạo\",()=>pm.expect(pm.response.json().some(e=>e.id==pm.collectionVariables.get(\"s3ExceptionId\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — Đổi hôm nay thành mở giờ riêng",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule/exceptions/{{s3Today}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Cả ngày để kiểm tra kết quả xác định khi xưởng đang duyệt/không khóa và đã bật nhận khách. Không phải lịch cố định đề xuất cho vận hành.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"OPEN\",\n  \"reason\": \"Ngày mở đặc biệt demo\",\n  \"hours\": [\n    {\n      \"openTime\": \"00:00\",\n      \"closeTime\": \"24:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — Giờ riêng ưu tiên, hiện đang mở",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Mở theo giờ riêng\",()=>pm.expect(r.openNow).to.eql(true));pm.test(\"Nguồn CUSTOM_HOURS\",()=>pm.expect(r.source).to.eql(\"CUSTOM_HOURS\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — Khách xem cùng lịch",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workshops/{{s3Slug}}/schedule",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Khách nhận đúng trạng thái\",()=>pm.expect(pm.response.json().openNow).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 — OPEN không nằm trong danh sách ngày nghỉ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/closures",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Không còn CLOSED ngày này\",()=>pm.expect(pm.response.json().some(e=>e.closedOn==pm.collectionVariables.get(\"s3Today\"))).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 — Danh sách ngoại lệ cả năm",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule/exceptions?from={{s3YearStart}}&to={{s3YearEnd}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 — Bản đồ lọc đang mở",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workshops/map?openNow=true&acceptsVisitors=true",
+            "header": [],
+            "description": "Chỉ xưởng có tọa độ được trả ghim. Không tự tạo tọa độ giả để ép có ghim."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Mọi ghim đều đang mở/nhận khách\",()=>pm.expect(pm.response.json().every(p=>p.openNow===true&&p.acceptsVisitors===true)).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 — Xóa ngoại lệ để dùng lại lịch tuần",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule/exceptions/{{s3Today}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 — Trở về WEEKLY",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": "openNow còn phụ thuộc giờ hiện tại; không mặc định true sau khi xóa ngoại lệ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Nguồn lịch tuần\",()=>pm.expect(pm.response.json().source).to.eql(\"WEEKLY\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 — API ngày nghỉ cũ trả id",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/workshop/closures",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"closedOn\": \"{{s3Today}}\",\n  \"reason\": \"Nghỉ demo qua API cũ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s3ClosureId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 — Xóa ngày nghỉ theo id trả về",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/artisan/workshop/closures/{{s3ClosureId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 — Tạo chứng nhận demo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/workshop/certificates",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Chứng nhận demo\",\n  \"issuer\": \"Dữ liệu thử nghiệm\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"s3CertificateId\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 — Sửa chứng nhận",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/certificates/{{s3CertificateId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Chứng nhận demo đã sửa\",\n  \"issuer\": \"Dữ liệu thử nghiệm\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 — Đọc lại chứng nhận",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/certificates",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Đã sửa\",()=>pm.expect(pm.response.json().some(c=>c.id==pm.collectionVariables.get(\"s3CertificateId\")&&c.name===\"Chứng nhận demo đã sửa\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 — Xóa chứng nhận demo",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/artisan/workshop/certificates/{{s3CertificateId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 — Hồ sơ public có trạng thái duyệt",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workshops/{{s3Slug}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test(\"Đã duyệt\",()=>pm.expect(r.approved).to.eql(true));pm.test(\"openNow boolean\",()=>pm.expect(typeof r.openNow).to.eql(\"boolean\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ca độc lập — đọc điều kiện trước khi gửi",
+      "item": [
+        {
+          "name": "A — Từ chối khung chồng nhau",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/hours",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"dayOfWeek\": 1,\n    \"openTime\": \"08:00\",\n    \"closeTime\": \"12:00\"\n  },\n  {\n    \"dayOfWeek\": 1,\n    \"openTime\": \"11:00\",\n    \"closeTime\": \"14:00\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B — Lịch vẫn nguyên sau lỗi",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/hours",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": "Dùng sau luồng chính và ca A, trước khi có thay đổi lịch khác."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Giữ lịch tuần 14 khung\",()=>pm.expect(pm.response.json()).to.have.length(14));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C — Từ chối khung qua nửa đêm chưa tách",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/hours",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"dayOfWeek\": 1,\n    \"openTime\": \"22:00\",\n    \"closeTime\": \"02:00\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D — CLOSED không được có khung giờ",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule/exceptions/{{s3Today}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"CLOSED\",\n  \"hours\": [\n    {\n      \"openTime\": \"08:00\",\n      \"closeTime\": \"12:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E — OPEN phải có khung giờ",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule/exceptions/{{s3Today}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"OPEN\",\n  \"hours\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F — Không khai mới ngoại lệ trong quá khứ",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule/exceptions/1970-01-01",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"CLOSED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "G — Từ chối khoảng đọc dài hơn 366 ngày",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule?from=2026-01-01&to=2027-12-31",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H — Buyer không sửa lịch Artisan",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/hours",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3BuyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "I — Guest không sửa lịch",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/hours",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "J — Sai chủ không sửa chứng nhận",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/certificates/{{s3OtherCertificateId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Điền id chứng nhận đang thuộc xưởng khác.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Không được sửa\",\n  \"mediaIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K — Admin đọc hồ sơ xét duyệt",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/workshops/{{s3WorkshopId}}/profile",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3AdminToken}}"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L — Không có ngoại lệ theo ngày trả 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop/schedule/exceptions/{{s3Today}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              }
+            ],
+            "description": "Chạy sau luồng chính đã xóa ngoại lệ, trước khi tạo ngoại lệ khác ngày này."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M — Hai khung liền nhau hợp lệ",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/hours",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Ca độc lập THAY TOÀN BỘ lịch tuần thành 2 khung Thứ hai; không chạy trên dữ liệu thật.",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"dayOfWeek\": 1,\n    \"openTime\": \"08:00\",\n    \"closeTime\": \"12:00\"\n  },\n  {\n    \"dayOfWeek\": 1,\n    \"openTime\": \"12:00\",\n    \"closeTime\": \"16:00\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "N — Tách qua ngày bằng 24:00",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop/hours",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{s3OwnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Ca độc lập, thay toàn bộ lịch tuần.",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"dayOfWeek\": 1,\n    \"openTime\": \"22:00\",\n    \"closeTime\": \"24:00\"\n  },\n  {\n    \"dayOfWeek\": 2,\n    \"openTime\": \"00:00\",\n    \"closeTime\": \"02:00\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

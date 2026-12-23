@@ -1,0 +1,43 @@
+$kind: http-request
+name: 16. Tạo sự kiện có thời gian/địa điểm
+description: Tạo sự kiện có thời gian/địa điểm
+url: "{{baseUrl}}/api/admin/news"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Sự kiện PM {{runId}}",
+      "body": "Nội dung tin kiểm thử",
+      "kind": "EVENT",
+      "publish": true,
+      "coverMediaId": null,
+      "eventStart": "2030-01-01T08:00:00Z",
+      "eventEnd": "2030-01-01T10:00:00Z",
+      "eventPlace": "Bát Tràng — dữ liệu thử"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["adminToken", "runId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();
+      pm.environment.set("eventNewsId", d.id);
+      }
+    language: text/javascript
+order: 16000

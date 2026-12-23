@@ -10,7 +10,7 @@ import vn.vcraft.backend.repository.*;
 import java.util.List;
 
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
 public class HomeService {
 
     private final WorkshopRepository workshopRepo;
@@ -18,34 +18,37 @@ public class HomeService {
     private final BatchRepository batchRepo;
     private final NewsRepository newsRepo;
     private final MediaRepository mediaRepo;
+    private final WorkshopHourRepository hourRepo;
 
     @Value("${app.base-url:http://localhost:8080}")
     private String baseUrl;
 
     public HomeService(WorkshopRepository workshopRepo, ProductRepository productRepo,
                        BatchRepository batchRepo, NewsRepository newsRepo,
-                       MediaRepository mediaRepo) {
+                       MediaRepository mediaRepo,WorkshopHourRepository hourRepo) {
         this.workshopRepo = workshopRepo;
         this.productRepo  = productRepo;
         this.batchRepo    = batchRepo;
         this.newsRepo     = newsRepo;
         this.mediaRepo    = mediaRepo;
+        this.hourRepo=hourRepo;
     }
 
     public HomeResponse getHomeData() {
         // 3 xưởng nổi bật
+        var featured=workshopRepo.listFeatured(baseUrl).stream().limit(3).toList();
+        var open=featured.isEmpty() ? java.util.Map.<Long,Boolean>of() : hourRepo.openNowByWorkshop(
+                featured.stream().map(WorkshopSummaryResponse::id).toList(),hourRepo.now());
         List<WorkshopSummaryResponse> workshops =
-                workshopRepo.listFeatured(baseUrl).stream()
-                        .limit(3)
+                featured.stream()
                         .map(w -> new WorkshopSummaryResponse(
                                 w.id(), w.slug(), w.name(), w.description(),
-                                w.coverImage(), w.acceptsVisitors(), null))
+                                w.coverImage(), w.acceptsVisitors(), open.getOrDefault(w.id(),false)))
                         .toList();
 
         // 6 sản phẩm nổi bật
         List<ProductSummaryResponse> products =
-                productRepo.findFeatured().stream()
-                        .limit(6)
+                productRepo.findFeaturedPage(PageRequest.of(0,6)).stream()
                         .map(p -> {
                             List<MediaResponse> imgs =
                                     mediaRepo.findByEntity("PRODUCT", p.getId(), baseUrl);
@@ -60,8 +63,7 @@ public class HomeService {
                         .toList();
 
         // 3 lô nổi bật
-        List<BatchSummaryResponse> batches = batchRepo.findFeatured().stream()
-                .limit(3)
+        List<BatchSummaryResponse> batches = batchRepo.findFeaturedPage(PageRequest.of(0,3)).stream()
                 .map(b -> {
                     List<MediaResponse> imgs =
                             mediaRepo.findByEntity("BATCH", b.getId(), baseUrl);
@@ -81,7 +83,7 @@ public class HomeService {
                 .map(n -> new NewsResponse(
                         n.getId(), n.getSlug(), n.getTitle(), null, // body: bỏ ở trang chủ
                         n.getKind(), n.getEventStart(), n.getEventEnd(), n.getEventPlace(),
-                        null, n.getPublishedAt(), n.getCreatedAt()))
+                        mediaRepo.findByEntity("NEWS",n.getId(),baseUrl).stream().findFirst().orElse(null), n.getPublishedAt(), n.getCreatedAt()))
                 .toList();
 
         return new HomeResponse(workshops, products, batches, news);

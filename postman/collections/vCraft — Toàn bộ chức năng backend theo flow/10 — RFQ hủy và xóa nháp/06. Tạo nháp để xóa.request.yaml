@@ -1,0 +1,38 @@
+$kind: http-request
+description: Tạo nháp để xóa
+url: "{{baseUrl}}/api/buyer/quote-requests"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "mode": "OPEN",
+      "title": "PM DRAFT DELETE {{runId}}",
+      "mediaIds": []
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{buyerToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["buyerToken", "runId"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201",()=>pm.response.to.have.status(201));
+      if(pm.response.code===201){
+
+      const d=pm.response.json();
+      pm.environment.set("draftRequestId", d.id);
+      pm.environment.set("draftRequestVersion", d.version);
+      }
+    language: text/javascript
+order: 6000

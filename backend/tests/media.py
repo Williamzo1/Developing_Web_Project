@@ -111,8 +111,8 @@ def with_exif_orientation(data, orientation):
     return data[:at] + segment + data[at:]
 
 
-def fetch_image(url):
-    status, headers, raw = http("GET", url)  # no token: images are public
+def fetch_image(url, token=None):
+    status, headers, raw = http("GET", url, token=token or a)  # ảnh mới chưa gắn chỉ chủ đọc được
     expect(status, 200, "GET " + url)
     expect(headers["Content-Type"], "image/jpeg", "content-type " + url)
     return headers, raw
@@ -149,21 +149,22 @@ try:
         sizes = []
         for key, limit in (("thumbUrl", 320), ("mediumUrl", 800), ("largeUrl", 1600)):
             headers, raw = fetch_image(item[key])
-            expect("immutable" in headers["Cache-Control"], True, "cache-control " + key)
+            expect("no-store" in headers["Cache-Control"], True, "cache-control " + key)
             size = jpeg_size(raw)
             expect(max_side(size), limit, f"{key} long side")
             expect(abs(size[0] / size[1] - 2.0) < 0.02, True, f"{key} keeps aspect ratio")
             sizes.append(len(raw))
         expect(sizes[0] < sizes[1] < sizes[2], True, "thumb < medium < large in bytes")
         expect((item["width"], item["height"]), (1600, 800), "dimensions of large variant")
-    # HEAD works for public images too.
-    expect(http("HEAD", result[0]["thumbUrl"])[0], 200, "HEAD image")
+    # HEAD phải có quyền đối với ảnh chưa gắn; guest bị 404.
+    expect(http("HEAD", result[0]["thumbUrl"], token=a)[0], 200, "owner HEAD image")
+    expect(http("HEAD", result[0]["thumbUrl"])[0], 404, "guest HEAD orphan")
 
     # --- small image is never upscaled -------------------------------------------------------
     small = upload([("nho.png", "image/png", png(100, 50))], b)[0]
     created.append((b, small["id"]))
     for key in ("thumbUrl", "mediumUrl", "largeUrl"):
-        expect(jpeg_size(fetch_image(small[key])[1]), (100, 50), "no upscale " + key)
+        expect(jpeg_size(fetch_image(small[key], b)[1]), (100, 50), "no upscale " + key)
 
     # --- EXIF orientation 6 (rotate 90 CW): 2400x1200 becomes portrait ------------------------
     rotated = upload([("xoay.jpg", "image/jpeg", with_exif_orientation(sample, 6))], a)[0]
@@ -212,7 +213,8 @@ try:
     expect(http("DELETE", f"/api/media/{victim['id']}", token=b)[0], 404, "other artisan delete")
     expect(http("DELETE", f"/api/media/{victim['id']}", token=buyer)[0], 404, "buyer delete")
     expect(http("DELETE", f"/api/media/{victim['id']}", token=admin)[0], 404, "admin delete")
-    expect(http("GET", victim["thumbUrl"])[0], 200, "still there after refused deletes")
+    expect(http("GET", victim["thumbUrl"], token=a)[0], 200, "still there for owner after refused deletes")
+    expect(http("GET", victim["thumbUrl"])[0], 404, "guest cannot read orphan")
     expect(http("DELETE", "/api/media/abc", token=a)[0], 400, "non numeric id")
     expect(http("DELETE", f"/api/media/{victim['id']}", token=a)[0], 204, "owner delete")
     created.remove((a, victim["id"]))

@@ -1,0 +1,10 @@
+{
+  "info": {"name":"vCraft — Frontend owner read regression","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json","description":"Chỉ đọc. Điền ID nội dung ẩn giá của xưởng và token thực tế. Không tạo tài khoản demo. Chạy owner bằng token chủ nội dung; chạy sai chủ bằng token xưởng khác phải 404."},
+  "variable": [{"key":"baseUrl","value":"http://localhost:8080"},{"key":"artisanToken","value":""},{"key":"hiddenProductId","value":""},{"key":"hiddenBatchId","value":""},{"key":"hiddenProductSlug","value":""},{"key":"publicBatchCode","value":""}],
+  "item": [
+    {"name":"Owner — Product hidden price","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{artisanToken}}"}],"url":"{{baseUrl}}/api/artisan/products/{{hiddenProductId}}"},"event":[{"listen":"test","script":{"exec":["pm.test('Owner reads saved price',()=>{pm.response.to.have.status(200);pm.expect(pm.response.json().referencePrice).not.eql(null);});"]}}]},
+    {"name":"Owner — Batch price settings and note","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{artisanToken}}"}],"url":"{{baseUrl}}/api/artisan/batches/{{hiddenBatchId}}"},"event":[{"listen":"test","script":{"exec":["pm.test('Owner editor has saved fields',()=>{pm.response.to.have.status(200);const d=pm.response.json();pm.expect(d.referencePrice).not.eql(null);pm.expect(d.priceVisible).eql(false);pm.expect(d).to.have.property('partnerNote');});"]}}]},
+    {"name":"Public — Hidden product price stays null","request":{"method":"GET","header":[],"url":"{{baseUrl}}/api/products/{{hiddenProductSlug}}"},"event":[{"listen":"test","script":{"exec":["pm.test('Public cannot read hidden price',()=>{pm.response.to.have.status(200);pm.expect(pm.response.json().referencePrice).eql(null);});"]}}]},
+    {"name":"Public — Hidden batch price stays null","request":{"method":"GET","header":[],"url":"{{baseUrl}}/api/batches/{{publicBatchCode}}"},"event":[{"listen":"test","script":{"exec":["pm.test('Public cannot read hidden price',()=>{pm.response.to.have.status(200);pm.expect(pm.response.json().referencePrice).eql(null);});"]}}]}
+  ]
+}

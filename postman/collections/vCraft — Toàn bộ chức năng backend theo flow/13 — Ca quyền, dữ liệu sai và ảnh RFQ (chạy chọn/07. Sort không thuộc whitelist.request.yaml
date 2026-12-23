@@ -1,0 +1,26 @@
+$kind: http-request
+description: Sort không thuộc whitelist
+url: "{{baseUrl}}/api/products/page?sort=referencePrice"
+method: GET
+queryParams:
+  sort: referencePrice
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=[];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400",()=>pm.response.to.have.status(400));
+      if(pm.response.code===400){
+
+
+      }
+    language: text/javascript
+order: 7000

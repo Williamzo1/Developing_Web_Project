@@ -1,0 +1,26 @@
+$kind: http-request
+description: B chỉ thấy NOT_SELECTED, không lộ quote A
+url: "{{baseUrl}}/api/artisan/quote-requests/{{openRequestId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{otherArtisanToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["openRequestId", "otherArtisanToken"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+      const d=pm.response.json();pm.test("Không lộ người thắng",()=>{pm.expect(d.acceptedQuoteId).to.eql(null);pm.expect(d.quotes).to.have.lengthOf(1);pm.expect(d.quotes[0].status).to.eql("NOT_SELECTED");});
+
+      }
+    language: text/javascript
+order: 11000

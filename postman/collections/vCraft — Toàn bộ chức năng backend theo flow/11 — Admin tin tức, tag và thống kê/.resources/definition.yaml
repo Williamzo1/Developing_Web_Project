@@ -1,0 +1,3 @@
+$kind: collection
+description: Không cần đổi quyền giao dịch. Tin sự kiện dùng thời gian mẫu; DELETE giữriêng ở90. publish=false là rút bài về nháp, hidden độc lập với publish.
+order: 12000

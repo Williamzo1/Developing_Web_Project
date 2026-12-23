@@ -21,8 +21,8 @@ public class BatchController {
 
     @GetMapping
     PageResponse<BatchSummaryResponse> list(@Valid @ModelAttribute PageQuery q,
-            @RequestParam(required=false) Long productId,@RequestParam(required=false) Long workshopId,
-            @RequestParam(required=false) String kind) { return batches.listPublic(q,productId,workshopId,kind); }
+            @RequestParam(required=false) @Positive Long productId,@RequestParam(required=false) @Positive Long workshopId,
+            @RequestParam(required=false) @Pattern(regexp="IN_STOCK|MADE_TO_ORDER") String kind) { return batches.listPublic(q,productId,workshopId,kind); }
     @GetMapping("/{publicCode}")
     BatchDetailResponse detail(@PathVariable String publicCode,@RequestParam(required=false) String token) { return batches.getLandingPage(publicCode,token); }
     @GetMapping(value="/{publicCode}/qr.png",produces="image/png")

@@ -1,0 +1,27 @@
+$kind: http-request
+description: HEAD ảnh lô bằng sharetoken
+url: "{{baseUrl}}/api/media/{{batchImageId}}/large?batch={{batchPublicCode}}&token={{shareToken}}"
+method: HEAD
+queryParams:
+  batch: "{{batchPublicCode}}"
+  token: "{{shareToken}}"
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["batchImageId", "batchPublicCode", "shareToken"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+
+
+      }
+    language: text/javascript
+order: 12000

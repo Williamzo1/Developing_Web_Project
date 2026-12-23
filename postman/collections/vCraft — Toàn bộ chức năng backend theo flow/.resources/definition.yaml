@@ -1,0 +1,8 @@
+$kind: collection
+description: "Đối chiếu source Spring bước7/V1–V10, không phải Express. Chưa chạy HTTP trên server nhóm. Import environment đi kèm. Không RunAll: OTP chọn tay, upload cần file, race thay accept tuần tự, featured/khóa/cleanup ảnh hưởng dữ liệu. Chỉ dùng DB thử riêng. Không có API đổi mật khẩu hoặc báo cáo vi phạm vì chưa triển khai."
+variables:
+  baseUrl: ""
+scripts:
+  - type: http:beforeRequest
+    code: if(!pm.environment.get("baseUrl"))throw new Error("Chọn environment vCraft Full Flows Local trước khi Send.");
+    language: text/javascript

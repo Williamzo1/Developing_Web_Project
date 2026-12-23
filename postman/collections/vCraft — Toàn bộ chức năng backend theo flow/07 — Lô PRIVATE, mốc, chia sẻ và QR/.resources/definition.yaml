@@ -1,0 +1,3 @@
+$kind: collection
+description: Tạo PRIVATE riêng và PUBLIC riêng để tránh dùng ảnh từngpublic chuyểnprivate. Bản cập nhật luôn gửi visibility/priceVisible rõ. QR dùng SaveResponse, cần kiểm nội dungURL riêng.
+order: 8000

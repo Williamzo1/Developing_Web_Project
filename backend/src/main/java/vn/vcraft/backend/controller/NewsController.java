@@ -20,7 +20,7 @@ public class NewsController {
     }
 
     @GetMapping
-    PageResponse<NewsResponse> list(@Valid @ModelAttribute PageQuery q,@RequestParam(required=false) String kind) { return admin.listNewsPublic(q,kind); }
+    PageResponse<NewsResponse> list(@Valid @ModelAttribute PageQuery q,@RequestParam(required=false) @Pattern(regexp="MATERIAL_PRICE|POWER_CUT|POLICY|EVENT|OTHER") String kind) { return admin.listNewsPublic(q,kind); }
     @GetMapping("/{slug}")
     NewsResponse get(@PathVariable String slug) { return admin.newsPublic(slug); }
 

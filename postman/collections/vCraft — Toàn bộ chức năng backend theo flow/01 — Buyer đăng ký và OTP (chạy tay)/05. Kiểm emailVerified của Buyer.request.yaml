@@ -1,0 +1,26 @@
+$kind: http-request
+description: Kiểm emailVerified của Buyer
+url: "{{baseUrl}}/api/me"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{buyerToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["buyerToken"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200",()=>pm.response.to.have.status(200));
+      if(pm.response.code===200){
+      pm.test("Đã verified",()=>pm.expect(pm.response.json().emailVerified).to.eql(true));
+
+      }
+    language: text/javascript
+order: 5000

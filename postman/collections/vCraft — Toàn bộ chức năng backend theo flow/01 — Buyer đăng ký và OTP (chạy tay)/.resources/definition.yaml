@@ -1,0 +1,3 @@
+$kind: collection
+description: Điền registerEmail và testPassword; mã OTP nhập tay từ thư mới nhất vào otp, luôn là chuỗi6số. Resend chỉ khi cần sau cooldown60s, không tự chạy cảfolder. Bước login cuối chọn Buyer mới này cho các flow tiếp.
+order: 2000

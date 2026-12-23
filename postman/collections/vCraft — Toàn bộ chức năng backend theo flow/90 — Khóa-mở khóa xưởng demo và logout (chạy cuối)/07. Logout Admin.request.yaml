@@ -1,0 +1,26 @@
+$kind: http-request
+description: Logout Admin
+url: "{{baseUrl}}/api/logout"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{adminToken}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required=["adminToken"];
+      for(const key of required){
+       const value=pm.variables.get(key);
+       if(value===undefined || value===null || String(value).trim()==="") throw new Error("Thiếu biến "+key+". Chọn environment và chạy bước tạo/đọc dữ liệu trước.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 204",()=>pm.response.to.have.status(204));
+      if(pm.response.code===204){
+
+      pm.environment.unset("adminToken");
+      }
+    language: text/javascript
+order: 7000

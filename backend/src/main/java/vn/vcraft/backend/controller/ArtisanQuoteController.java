@@ -24,6 +24,17 @@ class ArtisanQuoteController {
     return service.artisanList(actor, page);
   }
 
+  @GetMapping("/quote-requests/badge")
+  QuoteRequestBadgeResponse badge(@AuthenticationPrincipal Actor actor) {
+    return service.badge(actor);
+  }
+
+  @PostMapping("/quote-requests/{id}/read")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void markRead(@AuthenticationPrincipal Actor actor,@PathVariable long id) {
+    service.markRead(actor,id);
+  }
+
   @GetMapping("/quote-requests/{id}")
   QuoteRequestResponse detail(@AuthenticationPrincipal Actor actor, @PathVariable long id) {
     return service.detail(actor, id);

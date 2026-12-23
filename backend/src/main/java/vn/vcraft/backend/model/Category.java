@@ -13,6 +13,8 @@ public class Category {
 
     protected Category() {}
 
+    public Long getId() { return id; }
+
     public String name() {
         return name;
     }
