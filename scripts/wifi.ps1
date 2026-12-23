@@ -12,9 +12,9 @@
 .PARAMETER Off
   Trở về chế độ chỉ máy này mở được.
 .EXAMPLE
-  .\scripts\wifi.ps1
+  powershell -ExecutionPolicy Bypass -File scripts\wifi.ps1
 .EXAMPLE
-  .\scripts\wifi.ps1 -Off
+  powershell -ExecutionPolicy Bypass -File scripts\wifi.ps1 -Off
 #>
 [CmdletBinding()]
 param([string]$Address, [switch]$Off)
