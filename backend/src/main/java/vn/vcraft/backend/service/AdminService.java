@@ -66,7 +66,7 @@ public class AdminService {
         // Validate trước khi reset: selection lỗi không làm mất cấu hình đang dùng.
         validateSelection(input.workshopIds(),3,id -> workshopPublic(id));
         validateSelection(input.productIds(),6,id -> productRepo.findCatalogProduct(id).isPresent());
-        validateSelection(input.batchIds(),3,id -> batchRepo.findById(id).filter(b ->
+        validateSelection(input.batchIds(),FeaturedInput.MAX_BATCHES,id -> batchRepo.findById(id).filter(b ->
                 !Boolean.TRUE.equals(b.getHidden()) && "PUBLIC".equals(b.getVisibility()) && workshopPublic(b.getWorkshopId())).isPresent());
         // Reset tất cả
         workshopRepo.clearAllFeatured();

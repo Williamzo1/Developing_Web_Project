@@ -62,8 +62,8 @@ public class HomeService {
                         })
                         .toList();
 
-        // 3 lô nổi bật
-        List<BatchSummaryResponse> batches = batchRepo.findFeaturedPage(PageRequest.of(0,3)).stream()
+        // Tối đa 8 lô nổi bật
+        List<BatchSummaryResponse> batches = batchRepo.findFeaturedPage(PageRequest.of(0,FeaturedInput.MAX_BATCHES)).stream()
                 .map(b -> {
                     List<MediaResponse> imgs =
                             mediaRepo.findByEntity("BATCH", b.getId(), baseUrl);

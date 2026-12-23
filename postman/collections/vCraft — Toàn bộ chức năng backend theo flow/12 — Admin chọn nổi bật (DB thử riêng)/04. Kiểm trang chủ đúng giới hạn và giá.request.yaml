@@ -17,7 +17,7 @@ scripts:
     code: |-
       pm.test("HTTP 200",()=>pm.response.to.have.status(200));
       if(pm.response.code===200){
-      const d=pm.response.json();pm.test("Giới hạn Home",()=>{pm.expect(d.featuredWorkshops.length).to.be.at.most(3);pm.expect(d.featuredProducts.length).to.be.at.most(6);pm.expect(d.featuredBatches.length).to.be.at.most(3);pm.expect(d.latestNews.length).to.be.at.most(5);});
+      const d=pm.response.json();pm.test("Giới hạn Home",()=>{pm.expect(d.featuredWorkshops.length).to.be.at.most(3);pm.expect(d.featuredProducts.length).to.be.at.most(6);pm.expect(d.featuredBatches.length).to.be.at.most(8);pm.expect(d.latestNews.length).to.be.at.most(5);});
 
       }
     language: text/javascript

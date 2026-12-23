@@ -84,7 +84,7 @@ Admin có cấp/duyệt/khóa xưởng, tag CRUD, thống kê tổng, hậu ki�
 
 Tin: tạo nháp → PUT publish=true để đăng → POST /api/admin/news/{id}/hide hoặc unhide. Hiện lại không tự đăng nháp. PUT publish=false rút về nháp; hidden độc lập. Gửi rõ publish và coverMediaId, null gỡ bìa. Admin detail/list có hidden/updatedAt/coverMediaId, public NewsResponse giữ nguyên. DELETE vẫn xóa vật lý, không dùng để ẩn. EVENT cần thời gian bắt đầu và nơi; end nếu có không trước start. Tin tương lai/nháp/ẩn không public.
 
-GET /api/admin/featured đọc ID có cờ, PUT thay cả3 nhóm, null/[] là không chọn. Tối đa3xưởng/6sản phẩm/3lô theo quyết định cài đặt Home; ID dương/không trùng/phải đủ điều kiện public. Kiểm trước reset, lỗi giữ cấu hình cũ. GET rawAdmin có thể còn ID đãẩn sau khi chọn; Home luôn lọc lại.
+GET /api/admin/featured đọc ID có cờ, PUT thay cả3 nhóm, null/[] là không chọn. Tối đa3xưởng/6sản phẩm/8lô theo quyết định cài đặt Home; ID dương/không trùng/phải đủ điều kiện public. Kiểm trước reset, lỗi giữ cấu hình cũ. GET rawAdmin có thể còn ID đãẩn sau khi chọn; Home luôn lọc lại.
 
 Home tối đa3/6/3 và5tin mới có bìa (body null). Workshop query lọc featured trước LIMIT, không lọc sau50 như trước. Thứ tự ID tăng, không custom rank. Giá private/hidden vẫn null. Form Admin chưa có version/ETag, sửa text nối tiếp vẫn last writer wins.
 
