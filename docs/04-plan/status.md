@@ -1,5 +1,12 @@
 # Hiện trạng cài đặt
 
+## Điện thoại cùng Wi-Fi quét được QR của lô — 2026-12-23
+
+- `scripts/wifi.ps1` bật/tắt chế độ Wi-Fi cho stack Docker: đặt `APP_BASE_URL` theo địa chỉ mạng của máy và mở riêng cổng web. `compose.yaml` thêm `FRONTEND_BIND` (mặc định `127.0.0.1`) và luôn cho CORS từ localhost. Cách dùng: [setup.md](../03-engineering/setup.md).
+- Sửa kèm: trang sửa công đoạn/mốc lô không còn dùng `crypto.randomUUID`, vốn bị trình duyệt tắt khi mở web qua `http://<địa chỉ Wi-Fi>`; nút sao chép liên kết riêng chọn sẵn chữ khi không có clipboard.
+- Đã kiểm: giải mã ảnh QR của 3 lô công khai ra đúng địa chỉ Wi-Fi, trang và API đều 200, ảnh hiện đủ ở 390 px; CORS nhận hai địa chỉ của web và trả 403 cho nguồn lạ; cổng 8080, 8025, 5432 không mở qua Wi-Fi; `public_ui_smoke` 18 qua địa chỉ Wi-Fi; `npm test` 11/11. người dùng quét QR bằng điện thoại thật cùng Wi-Fi và mở được trang lô (2026-12-23). **Chưa kiểm**: QR của lô riêng tư, đăng nhập qua địa chỉ Wi-Fi.
+- Đây là phương án dự phòng trên laptop. Q-09 (triển khai Internet) vẫn **chưa làm**; khi có tên miền chỉ cần đặt `APP_BASE_URL`.
+
 ## Bản đồ chuyển sang Leaflet, popup trên ghim — 2026-12-23
 
 - Theo [ADR-0018](../decisions/0018-ban-do-leaflet.md) (đề gốc §4.3, FR-MAP-01..04). `TileMap.jsx` dùng `leaflet` 1.9.4 thay phần tự vẽ; không đổi API hay schema.
