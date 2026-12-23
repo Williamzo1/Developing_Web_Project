@@ -7,6 +7,15 @@
 - Script test đã cũ, chưa sửa: `m1_extension.py` dòng 170 đòi ảnh vừa tải lên phải công khai, trái ADR-0008 (chạy bản tạm sửa đúng dòng này: 93 đạt).
 - Sau đó gộp tiếp `feat/thang-m1-backend` (`0deb137`, `ec4407e`, `ffdc1d9`): `PUT` lô bỏ `visibility`/`priceVisible` nay giữ nguyên quyền và giá đã lưu; ảnh bìa xưởng ở hồ sơ, danh sách và bản đồ dùng `/api/media/{id}/…` với id thật. Chạy lại toàn bộ bộ test trên: đạt; thêm kiểm tra HTTP cho hai lỗi (liên kết riêng còn dùng được, sai chủ 404, khách đọc được bìa cả 3 cỡ) và `owner_price_service.py`, `run_owner_read_check.py` (37 + 59 kiểm tra) đều đạt. Chưa kiểm ảnh bìa với Cloudinary thật.
 
+## Nạp dữ liệu demo vào Docker local — 2026-12-23 (một phần)
+
+- Phạm vi: PostgreSQL và ảnh trong volume Docker của một máy (`MEDIA_STORAGE=local`), không phải database Neon/Cloudinary nêu ở các mục 2026-12-15. Nguồn ảnh Flickr trả HTTP 502 từ khoảng 17:10 đến 22:47 (mọi phép thử đều từ một máy), nên chỉ tải được 107/161 ảnh mà hai script dùng. `import_demo_images.py` và `import_demo_content.py` **chưa chạy trọn**; phần đủ ảnh được nạp bằng script tạm ngoài repo, gọi lại hàm của hai script này.
+- Đã có: 6 xưởng demo (giới thiệu, câu chuyện, tọa độ), 46/86 sản phẩm có ảnh, 30 sản phẩm có công đoạn, 3/7 lô công khai có mốc (`TG-LON-2027`, `MR-BV-2026`, `DN-CHAU-12`), 7/7 tin.
+- Còn thiếu: 54 ảnh, 40 sản phẩm, ảnh bìa/ảnh xưởng của cả 6 xưởng, công đoạn của 16 sản phẩm (Men Lam, Ấm Chén), 4 lô (gồm lô riêng tư duy nhất), mục nổi bật trang chủ. Cốc đất nung, Cốc men lam, Bình men lam chưa có giá vì script không ghi đè mô tả cũ.
+- Đã kiểm: `public_ui_smoke` 18 đạt; khách đọc được 261 URL ảnh; log backend không có ERROR; xem sản phẩm, trang xưởng, bản đồ, tin, trang lô ở 1440 px; trang sản phẩm và trang lô ở 390 px không tràn ngang. **Chưa kiểm**: ẩn lô riêng tư với dữ liệu này, trang chủ khi có mục nổi bật, quét QR bằng điện thoại.
+- Nạp nốt khi Flickr mở được (chạy lại không tạo trùng, script nội dung chỉ chạy sau khi script ảnh xong): `python scripts/import_demo_images.py; if ($?) { python scripts/import_demo_content.py }`.
+- Trước khi demo: QR đang mã hóa `http://localhost:5173/…` và `compose.yaml` chỉ mở cổng web ở `127.0.0.1`, nên điện thoại chưa mở được; 4 "Xưởng thử Phase 02" vẫn hiện công khai trong DB này.
+
 ## Thanh trên cùng dính theo khi cuộn — 2026-12-23
 
 - Website công khai (`Layout.jsx`, `Layout.module.css`): thanh lớn ở đầu trang trôi theo trang như cũ. Khi cuộn qua nó, một thanh gọn (logo, menu, ô tìm kiếm, nút tài khoản; nền mờ có bóng) trượt xuống từ trên và dính ở đầu màn hình; cuộn lên lại thì trượt đi. Chỉ đổi `transform`/`opacity` nên nội dung trang không bị đẩy, không giật. Thanh gọn bị ẩn khỏi bàn phím và trình đọc màn hình (`inert`, `aria-hidden`) khi chưa hiện. Có `prefers-reduced-motion` thì chỉ mờ dần, không trượt. Từ 1200 px trở lên mới có thanh gọn; màn hẹp hơn giữ như cũ.
