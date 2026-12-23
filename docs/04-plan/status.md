@@ -1,11 +1,34 @@
 # Hiện trạng cài đặt
 
+## Điện thoại cùng Wi-Fi quét được QR của lô — 2026-12-23
+
+- `scripts/wifi.ps1` bật/tắt chế độ Wi-Fi cho stack Docker: đặt `APP_BASE_URL` theo địa chỉ mạng của máy và mở riêng cổng web. `compose.yaml` thêm `FRONTEND_BIND` (mặc định `127.0.0.1`) và luôn cho CORS từ localhost. Cách dùng: [setup.md](../03-engineering/setup.md).
+- Sửa kèm: trang sửa công đoạn/mốc lô không còn dùng `crypto.randomUUID`, vốn bị trình duyệt tắt khi mở web qua `http://<địa chỉ Wi-Fi>`; nút sao chép liên kết riêng chọn sẵn chữ khi không có clipboard.
+- Đã kiểm: giải mã ảnh QR của 3 lô công khai ra đúng địa chỉ Wi-Fi, trang và API đều 200, ảnh hiện đủ ở 390 px; CORS nhận hai địa chỉ của web và trả 403 cho nguồn lạ; cổng 8080, 8025, 5432 không mở qua Wi-Fi; `public_ui_smoke` 18 qua địa chỉ Wi-Fi; `npm test` 11/11. người dùng quét QR bằng điện thoại thật cùng Wi-Fi và mở được trang lô (2026-12-23). **Chưa kiểm**: QR của lô riêng tư, đăng nhập qua địa chỉ Wi-Fi.
+- Đây là phương án dự phòng trên laptop. Q-09 (triển khai Internet) vẫn **chưa làm**; khi có tên miền chỉ cần đặt `APP_BASE_URL`.
+
+## Bản đồ chuyển sang Leaflet, popup trên ghim — 2026-12-23
+
+- Theo [ADR-0018](../decisions/0018-ban-do-leaflet.md) (đề gốc §4.3, FR-MAP-01..04). `TileMap.jsx` dùng `leaflet` 1.9.4 thay phần tự vẽ; không đổi API hay schema.
+- Trang `/ban-do`: bấm ghim hoặc tên trong danh sách thì popup mở ngay tại ghim, gồm ảnh, tên, trạng thái mở cửa, lịch thường của thứ hôm nay, mô tả ngắn, địa chỉ (ẩn trên điện thoại) và nút sang hồ sơ. Khung thông tin bên phải nay là danh sách xưởng. Ghim mở/đóng khác nhau cả màu lẫn ký hiệu. Xưởng đang chọn và bộ lọc vẫn nằm trong URL.
+- Trang sửa hồ sơ xưởng: bấm bản đồ, kéo ghim hoặc nhấn Enter tại tâm để đặt vị trí; tọa độ làm tròn 6 chữ số. Sửa kèm lỗi có sẵn: hai ô tọa độ làm trang tràn ngang ở 390 px.
+- Đã kiểm: `npm run build`, `npm test` 11/11, `public_ui_smoke` 18; trên Docker ở 1440 px và 390 px: mở/đổi/đóng popup, Escape trả focus về ghim, mở thẳng từ URL, kéo ghim, con lăn, không tràn ngang, console không lỗi. Trạng thái "đang mở" và bộ lọc kiểm bằng dữ liệu API sửa tạm trong trình duyệt vì lúc thử mọi xưởng đã đóng cửa. **Chưa kiểm**: thu phóng hai ngón trên điện thoại thật, lưu tọa độ mới xuống DB từ giao diện.
+
 ## Gộp `feat/huy_fontend` vào `master` — 2026-12-23
 
 - Gộp bản `f57d1b4`. Mã `backend/` và `frontend/` sau gộp trùng hoàn toàn với nhánh Huy: phần M1 trên `master` (`ca3317b`) đã nằm sẵn trong nhánh này. Tài liệu xung đột lấy bản Huy (mới hơn); các file M1 mà nhánh Huy đã hợp nhất thì không khôi phục.
 - Kiểm trên Docker với DB trống (Flyway V1–V11): `docker_smoke` 59/59, `quotes` 147 (gồm khóa dòng PostgreSQL), `media` 98, `m1`, `phase02`, `reports --race`, `change_password --race`, `public_ui_smoke` 18, test frontend 11/11 đều đạt. `quotes` cần đánh dấu `buyer`, `buyer-other` đã xác thực email trong DB thử.
 - Script test đã cũ, chưa sửa: `m1_extension.py` dòng 170 đòi ảnh vừa tải lên phải công khai, trái ADR-0008 (chạy bản tạm sửa đúng dòng này: 93 đạt).
 - Sau đó gộp tiếp `feat/thang-m1-backend` (`0deb137`, `ec4407e`, `ffdc1d9`): `PUT` lô bỏ `visibility`/`priceVisible` nay giữ nguyên quyền và giá đã lưu; ảnh bìa xưởng ở hồ sơ, danh sách và bản đồ dùng `/api/media/{id}/…` với id thật. Chạy lại toàn bộ bộ test trên: đạt; thêm kiểm tra HTTP cho hai lỗi (liên kết riêng còn dùng được, sai chủ 404, khách đọc được bìa cả 3 cỡ) và `owner_price_service.py`, `run_owner_read_check.py` (37 + 59 kiểm tra) đều đạt. Chưa kiểm ảnh bìa với Cloudinary thật.
+
+## Nạp dữ liệu demo vào Docker local — 2026-12-23 (một phần)
+
+- Phạm vi: PostgreSQL và ảnh trong volume Docker của một máy (`MEDIA_STORAGE=local`), không phải database Neon/Cloudinary nêu ở các mục 2026-12-15. Nguồn ảnh Flickr trả HTTP 502 từ khoảng 17:10 đến 22:47 (mọi phép thử đều từ một máy), nên chỉ tải được 107/161 ảnh mà hai script dùng. `import_demo_images.py` và `import_demo_content.py` **chưa chạy trọn**; phần đủ ảnh được nạp bằng script tạm ngoài repo, gọi lại hàm của hai script này.
+- Đã có: 6 xưởng demo (giới thiệu, câu chuyện, tọa độ), 46/86 sản phẩm có ảnh, 30 sản phẩm có công đoạn, 3/7 lô công khai có mốc (`TG-LON-2027`, `MR-BV-2026`, `DN-CHAU-12`), 7/7 tin.
+- Còn thiếu: 54 ảnh, 40 sản phẩm, ảnh bìa/ảnh xưởng của cả 6 xưởng, công đoạn của 16 sản phẩm (Men Lam, Ấm Chén), 4 lô (gồm lô riêng tư duy nhất), mục nổi bật trang chủ. Cốc đất nung, Cốc men lam, Bình men lam chưa có giá vì script không ghi đè mô tả cũ.
+- Đã kiểm: `public_ui_smoke` 18 đạt; khách đọc được 261 URL ảnh; log backend không có ERROR; xem sản phẩm, trang xưởng, bản đồ, tin, trang lô ở 1440 px; trang sản phẩm và trang lô ở 390 px không tràn ngang. **Chưa kiểm**: ẩn lô riêng tư với dữ liệu này, trang chủ khi có mục nổi bật, quét QR bằng điện thoại.
+- Nạp nốt khi Flickr mở được (chạy lại không tạo trùng, script nội dung chỉ chạy sau khi script ảnh xong): `python scripts/import_demo_images.py; if ($?) { python scripts/import_demo_content.py }`.
+- Trước khi demo: QR đang mã hóa `http://localhost:5173/…` và `compose.yaml` chỉ mở cổng web ở `127.0.0.1`, nên điện thoại chưa mở được; 4 "Xưởng thử Phase 02" vẫn hiện công khai trong DB này.
 
 ## Thanh trên cùng dính theo khi cuộn — 2026-12-23
 

@@ -64,3 +64,5 @@ ADR đã chốt thì không sửa nội dung; muốn đổi thì viết ADR mớ
 - [0016 — Lưu ảnh trên Cloudinary, tối ưu khi chuyển giao](0016-cloudinary-media-storage.md): tùy chọn qua `MEDIA_STORAGE`, đã chạy với tài khoản thật qua API (2026-12-15), chưa thử trên giao diện.
 
 - [0017 — Icon và hiệu ứng cho khu vực tài khoản](0017-portal-ui-icons-motion.md): thêm `lucide-react`, `framer-motion` (LazyMotion), đã cài đặt 2026-12-22.
+
+- [0018 — Bản đồ Leaflet](0018-ban-do-leaflet.md): thêm `leaflet`, thay bản đồ tự viết, popup trên ghim; đã cài đặt 2026-12-23.

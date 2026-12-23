@@ -81,6 +81,16 @@ Kiểm tra nhanh sau khi chạy: `python backend/tests/docker_smoke.py` đi qua 
 
 Sau khi sửa frontend: `docker compose up -d --build frontend`; sửa backend: `docker compose up -d --build backend`.
 
+### Quét QR bằng điện thoại cùng Wi-Fi
+
+Mã QR chứa `APP_BASE_URL`; mặc định là localhost nên điện thoại không mở được. Khi stack đang chạy:
+
+1. Chạy `.\scripts\wifi.ps1`. Script lấy địa chỉ Wi-Fi của máy, đặt làm địa chỉ web và mở cổng web cho mạng nội bộ (API, DB và Mailpit vẫn chỉ máy này dùng). Không sửa `.env`.
+2. Lần đầu, nếu điện thoại không mở được web, chạy lệnh tường lửa mà script in ra trong PowerShell mở bằng quyền quản trị.
+3. Mở web bằng địa chỉ script in ra trên cả máy tính (mở bằng localhost thì ảnh riêng tư không hiện), lấy mã QR **mới** rồi quét.
+
+Tắt bằng `.\scripts\wifi.ps1 -Off`. Chạy `docker compose up` trực tiếp cũng đưa web về localhost. Đổi Wi-Fi thì chạy lại script và lấy mã mới. Một số mạng trường học hoặc quán chặn các máy nhìn thấy nhau; khi đó phát Wi-Fi từ điện thoại. Chỉ bật trên mạng tin cậy vì tài khoản mẫu có mật khẩu nằm trong mã nguồn.
+
 Dừng bằng `docker compose down`. Không thêm -v nếu muốn giữ dữ liệu. scripts/backup.ps1 và scripts/restore.ps1 phục vụ DB + ảnh; restore ghi đè dữ liệu, chỉ thử trên môi trường riêng theo nội dung script. Chưa có kết quả restore mới cho source tích lũy đến bước7.
 
 CI đã có: push master/backend_v1 hoặc pull request; build backend/frontend, chưa chạy HTTP suite với PostgreSQL riêng. Push feature branch đơn thuần không thuộc trigger push hiện tại. Không suy CI xanh từ việc file workflow tồn tại.

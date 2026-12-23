@@ -18,7 +18,7 @@
 | Backend | Java 17, Spring Boot 4.1.2 (Web MVC, Security, Data JPA), Flyway |
 | Database | PostgreSQL 16 |
 | Đóng gói | Docker Compose (db, backend, frontend/Nginx) |
-| Bản đồ | Leaflet + OpenStreetMap (dự kiến, khi làm FR-MAP) |
+| Bản đồ | Leaflet + OpenStreetMap (đã cài đặt 2026-12-23, xem ADR-0018) |
 
 **Xác thực (đề xuất giữ nguyên):** token ngẫu nhiên do server cấp, DB lưu mã băm trong `account_sessions` kèm hạn; client gửi `Authorization: Bearer`. Không chuyển sang JWT.
 

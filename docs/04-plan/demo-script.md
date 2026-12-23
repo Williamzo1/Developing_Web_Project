@@ -7,7 +7,7 @@ Bài được chấm bằng demo trực tiếp, không slide. Kịch bản đi t
 ## Chuẩn bị
 
 - Hệ thống chạy **trên Internet** (bắt buộc — Q-09), có bản Docker Compose trên laptop làm dự phòng. Dữ liệu do nhóm tự nhập qua giao diện bằng các tài khoản Admin/Buyer/hộ để trông như có người dùng thật: ≥ 5 hộ có tọa độ (có hộ mở, hộ đóng), vài chục đến vài trăm sản phẩm có ảnh thật, ≥ 2 lô có mốc sản xuất, tin tức mẫu, một yêu cầu đang nhận báo giá với ≥ 2 báo giá.
-- `APP_BASE_URL` trỏ tên miền thật; in sẵn một mã QR và thử quét bằng mạng di động. Sao lưu DB + ảnh trước ngày thi.
+- `APP_BASE_URL` trỏ tên miền thật; in sẵn một mã QR và thử quét bằng mạng di động. Khi dùng bản dự phòng trên laptop, chạy `scripts/wifi.ps1` để điện thoại cùng Wi-Fi quét được (xem setup.md) và lấy mã QR mới. Sao lưu DB + ảnh trước ngày thi.
 - Mở sẵn 3 trình duyệt/hồ sơ: Buyer, Artisan, Admin.
 
 ## Luồng
