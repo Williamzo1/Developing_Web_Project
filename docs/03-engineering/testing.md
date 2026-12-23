@@ -197,3 +197,20 @@ Runner tạo/xóa tin demo, giữ lịch sử report/quota và logout phiên c�
 SQL backend/tests/sql/reports_constraints.sql chạy với psql ON_ERROR_STOP trên PostgreSQL riêng đã V11/Admin seed; mọi fixture trong BEGIN/ROLLBACK. Kiểm partial UNIQUE, ID/FK/field/state CHECK, xóa target giữ report, và DISMISS lịch sử. Script dùng sequence có thể để lại khoảng trống ID sau rollback; không chạy vào DB thật.
 
 **Đã chạy phiên này:** parse160 main Java, Python AST/help, JSON/JS/migration hash. **Chưa chạy:** full build (thiếu parent4.1.2), PostgreSQL/Flyway/SQL/HTTP/race/quota. Cần kiểm thêm thực tế HIDE PRODUCT/BATCH/media/cache, reportPRIVATE/hidden/draft404, role/sai chủ, Admin resolution rollback khi SQL cuối lỗi, nhiều instance/rate limit song song, client thao tác version cũ. Không dùng script hoặc controller hiện diện làm bằng chứng backend đã đạt.
+
+## Hồi quy tích hợp ảnh/quyền lô — 2026-12-13
+
+`owner_price_service.py` hiện chạy OwnerPriceServiceCheck (37) và IntegrationRegressionCheck (59). Harness cũ được cấp baseUrl như @Value khi gọi constructor trực tiếp, và run_owner_read_check.py chuyển sang runner này để không dựa target/classes cũ. Tất cả compile từ source hiện tại, chỉ mượn BOOT-INF/lib của JAR, không dùng application classes trong JAR.
+
+```bash
+python backend/tests/owner_price_service.py --jar backend/target/vcraft.jar
+# Chỉ khi JDK thiếu ct.sym: thêm --source-target.
+# Khi chỉ còn JAR cũ chưa có Cloudinary: chạy phần lõi có chủ đích, không coi là full build:
+python backend/tests/owner_price_service.py --jar backend/target/vcraft.jar --source-target --core-only
+```
+
+--core-only loại bảy file wiring/media có phụ thuộc Cloudinary; in rõ giới hạn. Mặc định vẫn compile toàn backend và sẽ lỗi nếu dependency thiếu. Các test mới kiểm mapper JDBC và hồ sơ cho local/Cloudinary/no-cover, ID thật và route canonical; PUT lô giữ PRIVATE/ẩn giá/token khi bỏ flags, media guard nhận quyền hiệu lực; chọn quyền rõ thì đổi/xóa token; sai chủ404, POST giữ default cũ. Repository doubles không kiểm SQL thực, transaction/concurrency hoặc storage ngoài.
+
+Import Postman `vCraft-Integration-Fix.postman_collection.json` và environment Local đi kèm. 00 login xưởng demo đã duyệt, category và sản phẩm fixture; 01 chọn một file upload, đọc snapshot hồ sơ rồi đặt bìa, xem public/list/map và byte ảnh; 02 tạo lô PRIVATE/ẩn giá, kiểm PUT bỏ flags/share token, chọn PUBLIC rồi PRIVATE và kiểm token cũ404; 03 sai chủ tùy chọn; 90 restore hồ sơ rồi xóa ảnh thử và logout. Xưởng không có tọa độ không xuất hiện trên map; không giả tọa độ để ép hiện. Chỉ dùng DB/xưởng demo vì PUT profile restore có thể ghi đè sửa đồng thời. Lô/sản phẩm fixture còn lại; không có DELETE lô và bộ test không tự đổi dữ liệu thật.
+
+Kết quả phiên: 37+59 service checks đạt ở chế độ core-only, 11/11 test client frontend đạt. Postman mới chỉ kiểm JSON/JS, chưa HTTP. Full Maven offline vẫn thiếu parent POM4.1.2; JAR kèm ZIP gốc chưa có Cloudinary nên cần build sạch có dependency để nghiệm thu toàn backend. Không dùng kết quả partial làm bằng chứng Cloudinary/SMTP/DB đã đạt.

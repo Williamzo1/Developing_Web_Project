@@ -1,0 +1,1368 @@
+{
+  "info": {
+    "name": "vCraft — Hồi quy URL ảnh và quyền lô",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Cần bản vá 13/12/2026. Chỉ chạy trên DB/xưởng demo riêng. 00 setup; 01 chọn file và đặt/khôi phục bìa; 02 lô riêng/flags/token; 03 sai chủ tùy chọn; 90 restore và logout. Không Run All khi chưa chọn file hoặc thiếu tài khoản phụ. Không tự gửi SMTP. HTTP chưa chạy trong phiên tạo."
+  },
+  "item": [
+    {
+      "name": "00 — Chuẩn bị tài khoản demo",
+      "description": "Chỉ dùng Artisan đã duyệt trong DB thử. Không dùng xưởng thật vì folder01 thay bìa tạm. Không gửi SMTP. Login xưởng khác tùy chọn cho ca404.",
+      "item": [
+        {
+          "name": "01. Health và bắt đầu lượt mới",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"regRunId\",Date.now().toString(36));for(const k of [\"regToken\", \"regOtherToken\", \"regWorkshopId\", \"regWorkshopSlug\", \"regCategoryId\", \"regProductId\", \"regBatchId\", \"regBatchCode\", \"regShareToken\", \"regCoverId\", \"regOriginalProfile\", \"regCoverThumb\"])pm.environment.unset(k);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Login Artisan chủ",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regArtisanPassword\", \"regArtisanUsername\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "pm.variables.set(\"regBody\",JSON.stringify({\"username\":pm.environment.get(\"regArtisanUsername\"),\"password\":pm.environment.get(\"regArtisanPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"regToken\",pm.response.json().token);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Đọc Actor",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/me",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"regWorkshopId\",pm.response.json().workshop);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Lấy category fixture",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/quote-categories",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "const d=pm.response.json();if(!d.length)throw new Error(\"Cần category seed\");pm.environment.set(\"regCategoryId\",d[0].id);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Tạo sản phẩm demo của chủ",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/products",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regCategoryId\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "pm.variables.set(\"regBody\",JSON.stringify({\"name\":\"Sản phẩm kiểm hồi quy\",\"categoryId\":Number(pm.environment.get(\"regCategoryId\")),\"referencePrice\":99000,\"priceVisible\":false,\"tagIds\":[],\"mediaIds\":[]}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code===201){",
+                  "pm.environment.set(\"regProductId\",pm.response.json().id);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 — Bìa xưởng, local hoặc Cloudinary (chọn file)",
+      "description": "Đọc snapshot trước → chọn file upload → đặt bìa → xem URL. Không tự bật Cloudinary: chạy theo cấu hình server. Snapshot chỉ dùng account demo, không có thay đổi đồng thời. Xưởng chưa có tọa độ sẽ không xuất hiện ở map.",
+      "item": [
+        {
+          "name": "01. Đọc hồ sơ và giữ snapshot",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/workshop",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "const d=pm.response.json();const p={};for(const k of [\"name\",\"description\",\"familyHistory\",\"address\",\"latitude\",\"longitude\",\"contactEmail\",\"phone\",\"facebookUrl\",\"acceptsVisitors\",\"coverMediaId\"])p[k]=d[k]??null;p.mediaIds=(d.images||[]).map(x=>x.id);pm.environment.set(\"regOriginalProfile\",JSON.stringify(p));pm.environment.set(\"regWorkshopSlug\",d.slug);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Upload một file mới (chọn ở Body)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/media",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code===201){",
+                  "const d=pm.response.json();if(d.length!==1)throw new Error(\"Chọn đúng một file\");pm.environment.set(\"regCoverId\",d[0].id);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Đặt ảnh vừa upload làm bìa",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regCoverId\", \"regOriginalProfile\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "const p=JSON.parse(pm.environment.get(\"regOriginalProfile\"));p.coverMediaId=Number(pm.environment.get(\"regCoverId\"));pm.variables.set(\"regBody\",JSON.stringify(p));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"regCoverThumb\",\"/api/media/\"+pm.response.json().coverImage.id+\"/thumb\");",
+                  "const cover=pm.response.json().coverImage;if(cover)pm.test(\"Bìa dùng ID và route canonical\",()=>{pm.expect(cover.id).to.be.above(0);for(const [field,variant] of [[\"thumbUrl\",\"thumb\"],[\"mediumUrl\",\"medium\"],[\"largeUrl\",\"large\"]])pm.expect(cover[field]).to.match(new RegExp(\"/api/media/\"+cover.id+\"/\"+variant+\"$\"));});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Đọc hồ sơ public kiểm bìa",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workshops/{{regWorkshopSlug}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regWorkshopSlug\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "const cover=pm.response.json().coverImage;if(cover)pm.test(\"Bìa dùng ID và route canonical\",()=>{pm.expect(cover.id).to.be.above(0);for(const [field,variant] of [[\"thumbUrl\",\"thumb\"],[\"mediumUrl\",\"medium\"],[\"largeUrl\",\"large\"]])pm.expect(cover[field]).to.match(new RegExp(\"/api/media/\"+cover.id+\"/\"+variant+\"$\"));});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Danh sách xưởng kiểm URL",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workshops?size=12",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "for(const item of pm.response.json().items){const cover=item.coverImage;if(cover)pm.test(\"Bìa dùng ID và route canonical\",()=>{pm.expect(cover.id).to.be.above(0);for(const [field,variant] of [[\"thumbUrl\",\"thumb\"],[\"mediumUrl\",\"medium\"],[\"largeUrl\",\"large\"]])pm.expect(cover[field]).to.match(new RegExp(\"/api/media/\"+cover.id+\"/\"+variant+\"$\"));});}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Map kiểm URL các thumbnail có trả về",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workshops/map",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "for(const item of pm.response.json()){const cover=item.thumbnail;if(cover)pm.test(\"Bìa dùng ID và route canonical\",()=>{pm.expect(cover.id).to.be.above(0);for(const [field,variant] of [[\"thumbUrl\",\"thumb\"],[\"mediumUrl\",\"medium\"],[\"largeUrl\",\"large\"]])pm.expect(cover[field]).to.match(new RegExp(\"/api/media/\"+cover.id+\"/\"+variant+\"$\"));});}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Đọc byte ảnh bìa qua controller",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}{{regCoverThumb}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regCoverThumb\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Ảnh đọc được và no-store\",()=>{pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^image\\//);pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 — PUT lô không tự công khai",
+      "description": "Tạo lô demo PRIVATE/ẩn giá, tạo token, bỏ flags khi PUT rồi xác nhận token vẫn đọc được. Sau đó đổi quyền tường minh và kiểm token cũ bị thu hồi khi về PRIVATE. Không gắn ảnh vào lô thử để việc đổi quyền không vướng historic-public guard.",
+      "item": [
+        {
+          "name": "01. Tạo lô PRIVATE ẩn giá",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regProductId\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "pm.variables.set(\"regBody\",JSON.stringify({\"productId\":Number(pm.environment.get(\"regProductId\")),\"code\":\"regression-batch\",\"name\":\"Lô kiểm hồi quy\",\"kind\":\"IN_STOCK\",\"quantity\":2,\"unit\":\"chiếc\",\"referencePrice\":123000,\"mediaIds\":[],\"visibility\":\"PRIVATE\",\"priceVisible\":false}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "if(pm.response.code===201){",
+                  "const d=pm.response.json();pm.environment.set(\"regBatchId\",d.id);pm.environment.set(\"regBatchCode\",d.publicCode);",
+                  "pm.test(\"Giữ đúng quyền/giá\",()=>{const d=pm.response.json();pm.expect(d.visibility).to.eql(\"PRIVATE\");pm.expect(d.priceVisible).to.eql(false);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Tạo token riêng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/artisan/batches/{{regBatchId}}/share-token",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchId\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "const m=pm.response.json().shareUrl.match(/[?&]token=([^&]+)/);if(!m)throw new Error(\"Không có share token\");pm.environment.set(\"regShareToken\",decodeURIComponent(m[1]));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. PUT bỏ cả hai flags",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{regBatchId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchId\", \"regProductId\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "pm.variables.set(\"regBody\",JSON.stringify({\"productId\":Number(pm.environment.get(\"regProductId\")),\"code\":\"regression-batch\",\"name\":\"Lô kiểm hồi quy\",\"kind\":\"IN_STOCK\",\"quantity\":2,\"unit\":\"chiếc\",\"referencePrice\":123000,\"mediaIds\":[]}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Giữ đúng quyền/giá\",()=>{const d=pm.response.json();pm.expect(d.visibility).to.eql(\"PRIVATE\");pm.expect(d.priceVisible).to.eql(false);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Không token vẫn 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{regBatchCode}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchCode\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "if(pm.response.code===404){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Token cũ còn hiệu lực, giá vẫn ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{regBatchCode}}?token={{regShareToken}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchCode\", \"regShareToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Giá public vẫn null\",()=>pm.expect(pm.response.json().referencePrice).to.eql(null));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Chọn rõ PUBLIC và hiện giá",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{regBatchId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchId\", \"regProductId\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "pm.variables.set(\"regBody\",JSON.stringify({\"productId\":Number(pm.environment.get(\"regProductId\")),\"code\":\"regression-batch\",\"name\":\"Lô kiểm hồi quy\",\"kind\":\"IN_STOCK\",\"quantity\":2,\"unit\":\"chiếc\",\"referencePrice\":123000,\"mediaIds\":[],\"visibility\":\"PUBLIC\",\"priceVisible\":true}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Giữ đúng quyền/giá\",()=>{const d=pm.response.json();pm.expect(d.visibility).to.eql(\"PUBLIC\");pm.expect(d.priceVisible).to.eql(true);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. PUT bỏ flags khi đang PUBLIC",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{regBatchId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchId\", \"regProductId\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "pm.variables.set(\"regBody\",JSON.stringify({\"productId\":Number(pm.environment.get(\"regProductId\")),\"code\":\"regression-batch\",\"name\":\"Lô kiểm hồi quy\",\"kind\":\"IN_STOCK\",\"quantity\":2,\"unit\":\"chiếc\",\"referencePrice\":123000,\"mediaIds\":[]}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Giữ đúng quyền/giá\",()=>{const d=pm.response.json();pm.expect(d.visibility).to.eql(\"PUBLIC\");pm.expect(d.priceVisible).to.eql(true);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. Public đọc được giá đã chọn hiện",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{regBatchCode}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchCode\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Giá đã công khai\",()=>pm.expect(pm.response.json().referencePrice).to.eql(123000));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. Chọn rõ PRIVATE và ẩn giá",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{regBatchId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchId\", \"regProductId\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "pm.variables.set(\"regBody\",JSON.stringify({\"productId\":Number(pm.environment.get(\"regProductId\")),\"code\":\"regression-batch\",\"name\":\"Lô kiểm hồi quy\",\"kind\":\"IN_STOCK\",\"quantity\":2,\"unit\":\"chiếc\",\"referencePrice\":123000,\"mediaIds\":[],\"visibility\":\"PRIVATE\",\"priceVisible\":false}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Giữ đúng quyền/giá\",()=>{const d=pm.response.json();pm.expect(d.visibility).to.eql(\"PRIVATE\");pm.expect(d.priceVisible).to.eql(false);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Token cũ không hồi sinh sau đổi quyền",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/batches/{{regBatchCode}}?token={{regShareToken}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchCode\", \"regShareToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "if(pm.response.code===404){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Chủ vẫn đọc được giá quản lý",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/artisan/batches/{{regBatchId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchId\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "pm.test(\"Giữ đúng quyền/giá\",()=>{const d=pm.response.json();pm.expect(d.visibility).to.eql(\"PRIVATE\");pm.expect(d.priceVisible).to.eql(false);});pm.test(\"Chủ thấy giá\",()=>pm.expect(pm.response.json().referencePrice).to.eql(123000));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 — Sai chủ (tùy chọn)",
+      "description": "Cần tài khoản thuộc xưởng khác và đã duyệt. Chỉ thử lô do folder02 tạo.",
+      "item": [
+        {
+          "name": "01. Login Artisan khác",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regOtherArtisanPassword\", \"regOtherArtisanUsername\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "pm.variables.set(\"regBody\",JSON.stringify({\"username\":pm.environment.get(\"regOtherArtisanUsername\"),\"password\":pm.environment.get(\"regOtherArtisanPassword\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "pm.environment.set(\"regOtherToken\",pm.response.json().token);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Xưởng khác không sửa quyền lô",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/batches/{{regBatchId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regBatchId\", \"regOtherToken\", \"regProductId\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "pm.variables.set(\"regBody\",JSON.stringify({\"productId\":Number(pm.environment.get(\"regProductId\")),\"code\":\"regression-batch\",\"name\":\"Lô kiểm hồi quy\",\"kind\":\"IN_STOCK\",\"quantity\":2,\"unit\":\"chiếc\",\"referencePrice\":123000,\"mediaIds\":[],\"visibility\":\"PUBLIC\",\"priceVisible\":true}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+                  "if(pm.response.code===404){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "90 — Khôi phục bìa và logout (chạy chọn lọc)",
+      "description": "Chỉ chạy restore nếu đã chạy folder01 và snapshot chưa cũ. Restore profile có thể ghi đè sửa đồng thời: chỉ dùng xưởng demo riêng. Lô/sản phẩm fixture còn lưu trong DB; không tự ẩn/xóa toàn bộ vì không có DELETE lô.",
+      "item": [
+        {
+          "name": "01. Khôi phục hồ sơ trước thử bìa",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/artisan/workshop",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{regBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regOriginalProfile\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  "",
+                  "pm.variables.set(\"regBody\",pm.environment.get(\"regOriginalProfile\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Xóa ảnh thử sau khi bỏ bìa",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/media/{{regCoverId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regCoverId\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));",
+                  "if(pm.response.code===204){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Logout xưởng khác nếu đã login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logout",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regOtherToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));",
+                  "if(pm.response.code===204){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Logout chủ",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logout",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{regToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for(const k of [\"baseUrl\", \"regToken\"]){const x=pm.environment.get(k);if(x===undefined||x===null||String(x).trim()===\"\")throw new Error(\"Thiếu biến \"+k);}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));",
+                  "if(pm.response.code===204){",
+                  "",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

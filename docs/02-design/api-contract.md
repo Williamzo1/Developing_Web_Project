@@ -301,7 +301,7 @@ Hiện trạng source, chưa xác nhận HTTP/DB. Các route đã có được g
 | GET /api/batches/{publicCode}/qr.png | Public PUBLIC chưa ẩn | PNG300×300; PRIVATE404; mã hóa frontend-url/batches/publicCode (private QR có token chỉ qua owner route) |
 | GET /api/admin/batches/{id} | Admin | Đọc kiểm duyệt kể cả private/ẩn, che giá private, không thay quyền sửa của Artisan |
 
-Giá DTO NUMERIC(15,2), tối đa10 media; quantity nếu có>=1. Mã nội bộ code trim/notblank120, không UNIQUE; publicCode do server sinh UNIQUE. partnerNote là nội dung truy xuất được chia sẻ, không phải ghi chú bí mật. Đổi sản phẩm khi còn mốc409 DATA_CONFLICT; công đoạn sai sản phẩm400, mốc ID khác lô404, ID mốc lặp400. PUT giữ mặc định cũ visibility null=PUBLIC/priceVisible null=true, nên client gửi rõ cả hai. Giữ guard media private bước2, không coi chuyển visibility là cơ chế thu hồi dữ liệu đã công khai.
+Giá DTO NUMERIC(15,2), tối đa10 media; quantity nếu có>=1. Mã nội bộ code trim/notblank120, không UNIQUE; publicCode do server sinh UNIQUE. partnerNote là nội dung truy xuất được chia sẻ, không phải ghi chú bí mật. Đổi sản phẩm khi còn mốc409 DATA_CONFLICT; công đoạn sai sản phẩm400, mốc ID khác lô404, ID mốc lặp400. Từ bản sửa 2026-12-13: PUT thiếu/null visibility hoặc priceVisible giữ giá trị hiện có của riêng trường đó. Không đổi visibility thì không xóa share token; guard media dùng quyền hiệu lực đang lưu. Chọn rõ PUBLIC/PRIVATE hoặc true/false vẫn cập nhật như trước. POST thiếu/null hai trường vẫn giữ mặc định cũ PUBLIC/true; frontend hiện gửi lựa chọn rõ (mặc định UI PRIVATE/ẩn giá). Giữ guard media private bước2, không coi chuyển visibility là cơ chế thu hồi dữ liệu đã công khai.
 
 
 ## Bước 6 — RFQ ảnh tham khảo và badge (2026-12-05)
@@ -366,3 +366,10 @@ EVENT cần eventStart và địa điểm không rỗng; end nếu có không tr
 - AdminReportResponse: id,targetType,targetId,targetTitle,targetPath,targetExists,reporterAccountId,reason,status,version,createdAt,resolvedAt,resolvedBy,resolutionNote. Title/path là snapshot của lúc target công khai; path tương đối chỉ là dấu vết, có thể trả 404 nếu đã ẩn/xóa. Không chứa nội dung lô riêng/giao dịch hoặc key/IP.
 - action HIDE/DISMISS, version>=0 bắt buộc, note không trắng <=1000 ký tự. PENDING → HIDDEN/DISMISSED. Sai version hoặc đã xử lý: 409 REPORT_CHANGED. Không tự động ẩn theo số lượng; HIDE và cập nhật quyết định chung transaction, dùng quyền Admin hide hiện có. DISMISS không bỏ ẩn/khôi phục target. Target đã xóa: HIDE 409 REPORT_TARGET_REMOVED, DISMISS được phép.
 - Response thành công dùng Cache-Control: private, no-store. Vai trò sai 403, chưa đăng nhập vào vùng Admin 401, validation 400. HTTP/DB/rollback/race chưa chạy trong phiên này; dùng Postman P2 Reports và reports.py để kiểm trên DB riêng.
+
+## Hồi quy ảnh xưởng và PUT lô — 2026-12-13
+
+- Không thêm route/DTO/schema. Cover của GET /api/artisan/workshop, hồ sơ public/Admin, list legacy/featured và map dùng MediaResponse có id thực và đủ URL /api/media/{id}/thumb|medium|large. Không ghép storage key /media/cloudinary/... vào response. Không có bìa thì trả null; base URL được bỏ slash cuối trước khi ghép.
+- Ảnh local cũ vẫn đọc qua canonical ID; legacy /media/{year}/{month}/{filename} giữ tương thích, quyền byte/cache và Cloudinary authenticated không đổi. Đây là sửa URL, không chứng minh tài khoản Cloudinary hoặc mạng ngoài đã chạy được.
+- PUT lô thiếu hoặc null hai flags giữ giá trị cũ của từng trường; không coi null là lựa chọn công khai. Các scalar khác vẫn là hợp đồng thay thế hiện có; không biến PUT thành PATCH tổng quát. mediaIds null giữ/[] gỡ như trước.
+- Postman kiểm HTTP riêng: vCraft-Integration-Fix*.json, 29 request chuẩn bị. Cần dùng xưởng/DB demo; upload chọn file và restore hồ sơ là nhánh chạy tay. Chưa chạy HTTP trong phiên này.

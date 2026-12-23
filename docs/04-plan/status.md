@@ -4,8 +4,8 @@
 
 - Gộp bản `f57d1b4`. Mã `backend/` và `frontend/` sau gộp trùng hoàn toàn với nhánh Huy: phần M1 trên `master` (`ca3317b`) đã nằm sẵn trong nhánh này. Tài liệu xung đột lấy bản Huy (mới hơn); các file M1 mà nhánh Huy đã hợp nhất thì không khôi phục.
 - Kiểm trên Docker với DB trống (Flyway V1–V11): `docker_smoke` 59/59, `quotes` 147 (gồm khóa dòng PostgreSQL), `media` 98, `m1`, `phase02`, `reports --race`, `change_password --race`, `public_ui_smoke` 18, test frontend 11/11 đều đạt. `quotes` cần đánh dấu `buyer`, `buyer-other` đã xác thực email trong DB thử.
-- Script test đã cũ, chưa sửa: `m1_extension.py` dòng 170 đòi ảnh vừa tải lên phải công khai, trái ADR-0008 (chạy bản tạm sửa đúng dòng này: 93 đạt); `owner_price_service.py` và `run_owner_read_check.py` hỏng do harness cũ.
-- **Lỗi còn trong mã, đã có bản sửa ở `feat/thang-m1-backend` nhưng chưa gộp** (`0deb137`, `ec4407e`, `ffdc1d9`): (1) `PUT /api/artisan/batches/{id}` bỏ `visibility`/`priceVisible` sẽ chuyển lô riêng tư thành công khai và hiện giá; form trên web luôn gửi hai trường này. (2) Ảnh bìa xưởng dùng URL `/media/…` với id 0; chưa kiểm được với Cloudinary.
+- Script test đã cũ, chưa sửa: `m1_extension.py` dòng 170 đòi ảnh vừa tải lên phải công khai, trái ADR-0008 (chạy bản tạm sửa đúng dòng này: 93 đạt).
+- Sau đó gộp tiếp `feat/thang-m1-backend` (`0deb137`, `ec4407e`, `ffdc1d9`): `PUT` lô bỏ `visibility`/`priceVisible` nay giữ nguyên quyền và giá đã lưu; ảnh bìa xưởng ở hồ sơ, danh sách và bản đồ dùng `/api/media/{id}/…` với id thật. Chạy lại toàn bộ bộ test trên: đạt; thêm kiểm tra HTTP cho hai lỗi (liên kết riêng còn dùng được, sai chủ 404, khách đọc được bìa cả 3 cỡ) và `owner_price_service.py`, `run_owner_read_check.py` (37 + 59 kiểm tra) đều đạt. Chưa kiểm ảnh bìa với Cloudinary thật.
 
 ## Thanh trên cùng dính theo khi cuộn — 2026-12-23
 
@@ -53,6 +53,13 @@ Kiểm chứng: `npm run build` đạt (bundle 492 kB), `npm test` 11/11. Chụp
 `scripts/import_demo_content.py` (2026-12-22) điền nội dung chữ cho 6 xưởng demo qua API, dữ liệu ở `scripts/demo_content.py`, nguồn ở [demo-content-sources.md](demo-content-sources.md). Đã chạy thử với API giả trong bộ nhớ: lần đầu điền đủ hồ sơ, 86 mô tả, quy trình, 7 lô, 7 tin; lần hai không ghi gì. Ngày 2026-12-23 đã chạy với backend thật (Docker, DB dùng chung, ảnh lên Cloudinary): cập nhật hồ sơ cả 6 xưởng, 83 mô tả và 86 quy trình sản phẩm, 6 lô công khai có mốc, 7 tin, chọn 3 lô nổi bật. Lần chạy đầu dừng ở tin sự kiện (backend bắt buộc có thời gian và địa điểm), nên script đã được sửa: tin sự kiện lấy thứ Bảy kế tiếp, 8:00–17:00 giờ Việt Nam, tại chợ gốm Bát Tràng. Lần chạy lại chỉ thêm phần còn thiếu, rồi chọn lô nổi bật từ các lô công khai đã có.
 
 Đã chạy trên Docker local với Cloudinary: 140 ảnh, khách đọc được cả 140 ở cỡ medium; đã xem trang chủ, danh sách xưởng ở màn hình rộng, danh sách sản phẩm ở 1400 px và 390 px. Chưa có: giá, tọa độ bản đồ, công đoạn, lô hàng và ảnh làng. Email/điện thoại 4 xưởng mới là dữ liệu giả.
+## Sửa tích hợp sau rà soát ZIP — 2026-12-13
+
+**Đã sửa source và kiểm phần lõi.** Bìa hồ sơ/list/map dùng URL canonical có ID thật, tương thích local/Cloudinary, không phát URL /media/cloudinary/... sai route. PUT lô thiếu/null visibility/priceVisible giữ giá trị đang lưu và share token khi quyền không đổi; lựa chọn tường minh vẫn đổi quyền/thu hồi token. POST giữ default cũ, không đổi UI/schema/migration.
+
+Harness giá đã được cấp baseUrl và runner cũ dùng source hiện tại thay cache target/classes. Chạy 37+59 service checks bằng repository doubles ở chế độ core-only (155 main Java, loại7 file phụ thuộc media/Cloudinary) đạt; npm test11/11 đạt. Full Maven còn chặn vì cache thiếu parent4.1.2; 29 request Postman chưa HTTP. Không nâng thành nghiệm thu toàn backend; xem verification/testing.
+
+Còn cần: build sạch có SDK Cloudinary, HTTP/DB/Cloudinary thực và test cleanup timeout; trusted proxy/quota; production profile/CI/backup-restore và dữ liệu demo. Gói vá không chứa cấu hình riêng, dependency, build output hoặc .git; không xóa cấu hình cá nhân trên máy người dùng. Các mục dưới là lịch sử và trạng thái theo từng mốc.
 
 ## Lưu ảnh trên Cloudinary (tùy chọn) — 2026-12-11
 
