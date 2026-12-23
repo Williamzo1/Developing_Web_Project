@@ -146,6 +146,9 @@ call('/api/batches/'+public_code,404)
 call('/api/batches/'+public_code+'/qr.png',404)
 assert all(x['id']!=bid for x in call('/api/batches')['items'])
 call('/api/artisan/batches/'+str(bid)+'/qr.png',409,token=a)
+# Giao diện tải QR với Accept: image/png; lỗi vẫn phải là JSON có mã, không thành 500.
+assert call('/api/artisan/batches/'+str(bid)+'/qr.png',409,token=a,headers={'Accept':'image/png'})['code']=='SHARE_TOKEN_REQUIRED'
+call('/api/artisan/batches/'+str(bid)+'/qr.png',404,token=b,headers={'Accept':'image/png'})
 share=call('/api/artisan/batches/'+str(bid)+'/share-token',method='POST',token=a)['shareUrl']
 query=share[share.index('?'):]
 landing=call('/api/batches/'+public_code+query)
@@ -167,11 +170,16 @@ def upload(token,content=png,name='tiny.png',status=201):
     return call('/api/media',status,'POST',raw=payload,token=token,headers={'Content-Type':'multipart/form-data; boundary='+boundary})
 media=upload(a)[0]
 from urllib.parse import urlsplit
-assert call(urlsplit(media['thumbUrl']).path).startswith(b'\xff\xd8')
+thumb=urlsplit(media['thumbUrl']).path
+# ADR-0008: ảnh chưa gắn chỉ chủ đọc được; gắn vào sản phẩm công khai thì khách đọc được.
+call(thumb,404)
+call(thumb,404,token=b)
+assert call(thumb,token=a).startswith(b'\xff\xd8')
 call('/api/media/'+str(media['id']),404,'DELETE',token=b)
 call('/api/artisan/batches/'+str(bid),404,'PUT',body={**batch,'mediaIds':[media['id']]},token=b)
 call('/api/artisan/products',404,'POST',body={**product,'mediaIds':[media['id']]},token=b)
 call('/api/artisan/products/'+str(pid),method='PUT',body={**product,'mediaIds':[media['id']]},token=a)
+assert call(thumb).startswith(b'\xff\xd8')
 call('/api/media/'+str(media['id']),409,'DELETE',token=a)
 upload(a,b'not an image',status=415)
 

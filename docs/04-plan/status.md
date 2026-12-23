@@ -4,7 +4,10 @@
 
 - Mang về bản đồ Leaflet (ADR-0018), chế độ Wi-Fi quét QR và các sửa quyền lô/ảnh bìa ở backend. Xung đột duy nhất là file này; giữ mục của cả hai nhánh.
 - Khối "Ghé tận xưởng" ở trang chủ dùng chung `PinPopup` với trang `/ban-do`, vì `TileMap` mới luôn mở popup khi chọn ghim.
-- Đã kiểm: build Docker backend và frontend, `npm test` 11/11; Chrome 1440 px với database demo: popup ở trang chủ và `/ban-do`, các khối tự chuyển, giảm chuyển động, không tràn ngang. **Chưa chạy lại** bộ kiểm thử HTTP `backend/tests/*` trên bản gộp; chưa kiểm màn hẹp.
+- Đã kiểm: build Docker backend và frontend, `npm test` 11/11; Chrome 1440 px với database demo: popup ở trang chủ và `/ban-do`, các khối tự chuyển, giảm chuyển động, không tràn ngang.
+- Kiểm thử toàn bộ bản gộp trên ba stack Docker tạm (DB trống V1–V11, mail giả lập, ảnh local): `docker_smoke` 59/59, `quotes` 147 (gồm khóa dòng), `media` 98, `m1`, `phase02`, `m1_extension` 97 (gồm OTP), `reports --race --quota`, `change_password --race`, `public_ui_smoke` 18, `owner_price_service` 37 + 59, ba file SQL kiểm tra; Postman Integration-Fix, P0, P2-Change-Password, P2-Reports (trừ folder 04 tùy chọn) và v0 đều đạt. Chrome 1440 px: 34 lượt mở trang của ba vai trò, chọn vị trí xưởng, thêm công đoạn/mốc, tạo liên kết và QR.
+- Lỗi đã sửa: "Lấy mã QR" của lô riêng tư chưa có liên kết trả 500 (bộ xử lý lỗi không ghi được JSON khi client chỉ nhận `image/png`); nay trả 409 kèm lời nhắc tạo liên kết. Test cũ đã sửa: `m1_extension` và Postman v0 theo quyền ảnh ADR-0008 và quy tắc 404 khi sai chủ; `quotes` mặc định gọi `127.0.0.1` vì `localhost` trên Windows chậm khoảng 2 giây mỗi request.
+- **Chưa kiểm**: màn hẹp; Postman Step1–Step7, bộ "Toàn bộ chức năng backend theo flow" và `frontend-owner-read` (cần thao tác tay hoặc nhập ID/token); Neon, Cloudinary, Gmail thật.
 
 ## Trang chủ kiểu tạp chí theo video tham khảo — 2026-12-24
 

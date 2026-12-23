@@ -41,6 +41,7 @@ class ApiErrors {
                                             : field.getDefaultMessage(),
                                     (left, right) -> left.compareTo(right) <= 0 ? left : right));
     return ResponseEntity.badRequest()
+            .contentType(MediaType.APPLICATION_JSON)
             .body(
                     new ApiErrorResponse(
                             Instant.now(),
@@ -69,6 +70,7 @@ class ApiErrors {
                       fields.putIfAbsent(name, field.getMessage());
                     });
     return ResponseEntity.badRequest()
+            .contentType(MediaType.APPLICATION_JSON)
             .body(
                     new ApiErrorResponse(
                             Instant.now(),
@@ -103,7 +105,7 @@ class ApiErrors {
   ResponseEntity<ApiErrorResponse> method(
           org.springframework.web.HttpRequestMethodNotSupportedException error,
           HttpServletRequest request) {
-    var builder = ResponseEntity.status(405);
+    var builder = ResponseEntity.status(405).contentType(MediaType.APPLICATION_JSON);
     if (error.getSupportedHttpMethods() != null)
       builder.allow(error.getSupportedHttpMethods().toArray(HttpMethod[]::new));
     return builder.body(
@@ -150,15 +152,22 @@ class ApiErrors {
     return response(415, "UNSUPPORTED_MEDIA_TYPE", "Kiểu dữ liệu không được hỗ trợ.", request);
   }
 
+  @ExceptionHandler(org.springframework.web.HttpMediaTypeNotAcceptableException.class)
+  ResponseEntity<ApiErrorResponse> notAcceptable(Exception error, HttpServletRequest request) {
+    return response(406, "NOT_ACCEPTABLE", "Không trả được định dạng yêu cầu.", request);
+  }
+
   @ExceptionHandler(Exception.class)
   ResponseEntity<ApiErrorResponse> unexpected(Exception error, HttpServletRequest request) {
     log.error("Unexpected request failure on {}", request.getRequestURI(), error);
     return response(500, "INTERNAL_ERROR", "Có lỗi hệ thống, vui lòng thử lại.", request);
   }
 
+  // Luôn trả lỗi dạng JSON, kể cả khi client chỉ nhận image/png (tải QR); nếu không, 404/409 thành 500.
   private ResponseEntity<ApiErrorResponse> response(
           int status, String code, String message, HttpServletRequest request) {
     return ResponseEntity.status(status)
+            .contentType(MediaType.APPLICATION_JSON)
             .body(ApiErrorResponse.of(status, code, message, request.getRequestURI()));
   }
 

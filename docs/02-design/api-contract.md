@@ -14,7 +14,7 @@ Luồng báo giá hiện có giữ nguyên, xem `../03-engineering/quote-backend
 - Không truyền id xưởng sở hữu trong input sản phẩm/lô. Backend lấy xưởng từ Actor.
 - Tài nguyên riêng tư của người khác trả 404. Sai vai trò trả 403, thiếu/sai/hết hạn token trả 401.
 - Hộ chưa duyệt hoặc bị khóa không đăng nhập được. Khóa hộ thu hồi mọi phiên và ẩn nội dung công khai của hộ.
-- Lỗi giữ dạng `{timestamp,status,code,message,path,fieldErrors}`. DTO/query/list sai trả 400, trùng dữ liệu 409, quá dung lượng 413, sai MIME 415. Lỗi 500 không trả chi tiết nội bộ.
+- Lỗi giữ dạng `{timestamp,status,code,message,path,fieldErrors}`. DTO/query/list sai trả 400, trùng dữ liệu 409, quá dung lượng 413, sai MIME 415, `Accept` không phục vụ được 406. Lỗi luôn là JSON, kể cả ở endpoint ảnh/QR khi client chỉ nhận `image/png`. Lỗi 500 không trả chi tiết nội bộ.
 
 ## API công khai
 

@@ -11,7 +11,9 @@ from urllib.error import HTTPError
 from urllib.parse import urlparse, unquote
 from uuid import uuid4
 
-base=os.getenv('VCRAFT_TEST_URL','http://localhost:8080')+'/api'
+# 127.0.0.1: trên Windows "localhost" thử IPv6 trước, chậm ~2 giây mỗi request và làm hỏng ca hạn 2 giây.
+# (đổi bằng VCRAFT_TEST_URL)
+base=os.getenv('VCRAFT_TEST_URL','http://127.0.0.1:8080')+'/api'
 secret='VcraftDemo17!'
 count=0
 
