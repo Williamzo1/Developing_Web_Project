@@ -1,5 +1,12 @@
 # Hiện trạng cài đặt
 
+## Bản đồ chuyển sang Leaflet, popup trên ghim — 2026-12-23
+
+- Theo [ADR-0018](../decisions/0018-ban-do-leaflet.md) (đề gốc §4.3, FR-MAP-01..04). `TileMap.jsx` dùng `leaflet` 1.9.4 thay phần tự vẽ; không đổi API hay schema.
+- Trang `/ban-do`: bấm ghim hoặc tên trong danh sách thì popup mở ngay tại ghim, gồm ảnh, tên, trạng thái mở cửa, lịch thường của thứ hôm nay, mô tả ngắn, địa chỉ (ẩn trên điện thoại) và nút sang hồ sơ. Khung thông tin bên phải nay là danh sách xưởng. Ghim mở/đóng khác nhau cả màu lẫn ký hiệu. Xưởng đang chọn và bộ lọc vẫn nằm trong URL.
+- Trang sửa hồ sơ xưởng: bấm bản đồ, kéo ghim hoặc nhấn Enter tại tâm để đặt vị trí; tọa độ làm tròn 6 chữ số. Sửa kèm lỗi có sẵn: hai ô tọa độ làm trang tràn ngang ở 390 px.
+- Đã kiểm: `npm run build`, `npm test` 11/11, `public_ui_smoke` 18; trên Docker ở 1440 px và 390 px: mở/đổi/đóng popup, Escape trả focus về ghim, mở thẳng từ URL, kéo ghim, con lăn, không tràn ngang, console không lỗi. Trạng thái "đang mở" và bộ lọc kiểm bằng dữ liệu API sửa tạm trong trình duyệt vì lúc thử mọi xưởng đã đóng cửa. **Chưa kiểm**: thu phóng hai ngón trên điện thoại thật, lưu tọa độ mới xuống DB từ giao diện.
+
 ## Gộp `feat/huy_fontend` vào `master` — 2026-12-23
 
 - Gộp bản `f57d1b4`. Mã `backend/` và `frontend/` sau gộp trùng hoàn toàn với nhánh Huy: phần M1 trên `master` (`ca3317b`) đã nằm sẵn trong nhánh này. Tài liệu xung đột lấy bản Huy (mới hơn); các file M1 mà nhánh Huy đã hợp nhất thì không khôi phục.

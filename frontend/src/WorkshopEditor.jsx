@@ -211,12 +211,8 @@ function Editor({ initial }) {
             </div>
             <TileMap
               onPick={setCoordinates}
-              latitude={
-                coordinates.latitude === "" ? 20.9764 : coordinates.latitude
-              }
-              longitude={
-                coordinates.longitude === "" ? 105.9132 : coordinates.longitude
-              }
+              latitude={coordinates.latitude}
+              longitude={coordinates.longitude}
             />
           </div>
           <label className={b.toggle}>
