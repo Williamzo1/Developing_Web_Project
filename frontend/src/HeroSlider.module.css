@@ -1,0 +1,70 @@
+.slider {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ink);
+}
+.slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  visibility: hidden;
+}
+/* Ảnh mới hiện dần phía trên ảnh cũ; ảnh cũ vẫn trôi tiếp nên không bị khựng. */
+.slide[data-state="current"] {
+  z-index: 2;
+  visibility: visible;
+  animation:
+    dissolve 0.9s ease both,
+    driftA 6s linear both;
+}
+.slide[data-state="previous"] {
+  z-index: 1;
+  visibility: visible;
+  animation:
+    hold 0.9s linear both,
+    driftA 6s linear both;
+}
+.slide:nth-child(even)[data-state="current"] {
+  animation-name: dissolve, driftB;
+}
+.slide:nth-child(even)[data-state="previous"] {
+  animation-name: hold, driftB;
+}
+.slider[data-playing="false"] .slide {
+  animation-play-state: running, paused;
+}
+@keyframes dissolve {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hold {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes driftA {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.1) translateX(-1.5%);
+  }
+}
+@keyframes driftB {
+  from {
+    transform: scale(1.1) translateX(1.5%);
+  }
+  to {
+    transform: scale(1.03);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide {
+    animation: none !important;
+  }
+}

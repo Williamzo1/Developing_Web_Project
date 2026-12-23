@@ -14,7 +14,7 @@ Luồng báo giá hiện có giữ nguyên, xem `../03-engineering/quote-backend
 - Không truyền id xưởng sở hữu trong input sản phẩm/lô. Backend lấy xưởng từ Actor.
 - Tài nguyên riêng tư của người khác trả 404. Sai vai trò trả 403, thiếu/sai/hết hạn token trả 401.
 - Hộ chưa duyệt hoặc bị khóa không đăng nhập được. Khóa hộ thu hồi mọi phiên và ẩn nội dung công khai của hộ.
-- Lỗi giữ dạng `{timestamp,status,code,message,path,fieldErrors}`. DTO/query/list sai trả 400, trùng dữ liệu 409, quá dung lượng 413, sai MIME 415. Lỗi 500 không trả chi tiết nội bộ.
+- Lỗi giữ dạng `{timestamp,status,code,message,path,fieldErrors}`. DTO/query/list sai trả 400, trùng dữ liệu 409, quá dung lượng 413, sai MIME 415, `Accept` không phục vụ được 406. Lỗi luôn là JSON, kể cả ở endpoint ảnh/QR khi client chỉ nhận `image/png`. Lỗi 500 không trả chi tiết nội bộ.
 
 ## API công khai
 
@@ -25,7 +25,7 @@ Luồng báo giá hiện có giữ nguyên, xem `../03-engineering/quote-backend
 | POST | `/api/register` | RegisterRequest `{username,password,displayName,email,phone}` → 201 RegisterResponse |
 | POST | `/api/register/verify-email` | VerifyEmailRequest `{username,otp}` → 200 không body |
 | POST | `/api/register/resend-otp` | ResendOtpRequest `{username}` → 200 OtpDeliveryResponse; SMTP lỗi → 503 OTP_DELIVERY_FAILED |
-| GET | `/api/home` | HomeResponse: tối đa 3 xưởng, 6 sản phẩm, 3 lô nổi bật và 5 tin mới |
+| GET | `/api/home` | HomeResponse: tối đa 3 xưởng, 6 sản phẩm, 8 lô nổi bật và 5 tin mới |
 | GET | `/api/quote-categories`, `/api/quote-tags` | Danh sách phân loại và tag hiện có |
 | GET | `/api/workshops?page=&size=` | PageResponse<WorkshopSummaryResponse> |
 | GET | `/api/workshops/map` | Mảng MapPinResponse, chỉ hộ công khai có tọa độ |
@@ -331,8 +331,8 @@ Source đã viết, chưa HTTP/DB. Flow chi tiết: [step7-admin-news-home](../0
 | DELETE /api/admin/news/{id} | Admin | 204, xóa vật lý như trước; không dùng để ẩn |
 | GET /api/news[/{slug}] | Public | Lọc kind hợp lệ, publishedAt<=now/không hidden; detail không public trả 404; sort publishedAt DESC,id DESC |
 | GET /api/admin/featured | Admin | 200 FeaturedResponse: ID có cờ, kể cả nội dung bị ẩn/khóa sau khi chọn |
-| PUT /api/admin/featured | Admin | 204 thay cả ba nhóm; tối đa 3/6/3, ID dương/không trùng/nội dung công khai; sai 400 giữ cấu hình cũ |
-| GET /api/home | Public | Tối đa 3 xưởng/6 sản phẩm/3 lô/5 tin; tin có bìa, body null; lọc đúng phạm vi public |
+| PUT /api/admin/featured | Admin | 204 thay cả ba nhóm; tối đa 3 xưởng/6 sản phẩm/8 lô, ID dương/không trùng/nội dung công khai; sai 400 giữ cấu hình cũ |
+| GET /api/home | Public | Tối đa 3 xưởng/6 sản phẩm/8 lô/5 tin; tin có bìa, body null; lọc đúng phạm vi public |
 
 EVENT cần eventStart và địa điểm không rỗng; end nếu có không trước start. Slug tag đồng nhất bộ lọc sản phẩm. Giữ route stats/duyệt/khóa/tag/ẩn sản phẩm và lô. Tại checkpoint bước 7 chưa thêm reports/changepassword P2 hoặc quyền Admin xem giao dịch. Đổi mật khẩu và reports được bổ sung ở các mục FR-AUTH-06/FR-ADMIN-04 cuối file; quyền Admin xem giao dịch vẫn không mở.
 

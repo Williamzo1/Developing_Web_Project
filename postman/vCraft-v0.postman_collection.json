@@ -447,7 +447,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -2110,6 +2110,47 @@
       "description": "Chạy sau folder M1 (cần artisanToken, buyerToken). Ở request Upload, bấm chọn một ảnh JPEG/PNG (≤ 5 MB) cho trường files. Ảnh được resize thành 3 cỡ 320/800/1600 px.",
       "item": [
         {
+          "name": "Đăng nhập lại Artisan (bước khóa xưởng đã thu hồi phiên)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"xuong-men-lam\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200) pm.environment.set('artisanToken',pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Upload ảnh (Artisan) — 201",
           "request": {
             "method": "POST",
@@ -2155,7 +2196,37 @@
           ]
         },
         {
-          "name": "Xem ảnh công khai (không cần token) — 200",
+          "name": "Chủ xem ảnh chưa gắn — 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}{{mediaThumbUrl}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{artisanToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JPEG', () => pm.expect(pm.response.headers.get('Content-Type')).to.eql('image/jpeg'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách xem ảnh chưa gắn — 404 (ADR-0008)",
           "request": {
             "method": "GET",
             "header": [],
@@ -2170,8 +2241,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "pm.test('JPEG', () => pm.expect(pm.response.headers.get('Content-Type')).to.eql('image/jpeg'));"
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
                 ]
               }
             }

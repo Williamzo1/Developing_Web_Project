@@ -175,7 +175,7 @@ def main():
     print(f"Tin tức: thêm {fill_news(api, admin, media)} bài")
     featured = api.json("GET", "/api/admin/featured", token=admin)
     if public_batches and not featured.get("batchIds"):
-        api.json("PUT", "/api/admin/featured", {**featured, "batchIds": public_batches[:3]}, admin)
+        api.json("PUT", "/api/admin/featured", {**featured, "batchIds": public_batches[:8]}, admin)
         print("Đã chọn lô nổi bật cho trang chủ")
 
 

@@ -1,5 +1,40 @@
 # Hiện trạng cài đặt
 
+## Gộp `master` vào `feat/huy_fontend` — 2026-12-24
+
+- Mang về bản đồ Leaflet (ADR-0018), chế độ Wi-Fi quét QR và các sửa quyền lô/ảnh bìa ở backend. Xung đột duy nhất là file này; giữ mục của cả hai nhánh.
+- Khối "Ghé tận xưởng" ở trang chủ dùng chung `PinPopup` với trang `/ban-do`, vì `TileMap` mới luôn mở popup khi chọn ghim.
+- Đã kiểm: build Docker backend và frontend, `npm test` 11/11; Chrome 1440 px với database demo: popup ở trang chủ và `/ban-do`, các khối tự chuyển, giảm chuyển động, không tràn ngang.
+- Kiểm thử toàn bộ bản gộp trên ba stack Docker tạm (DB trống V1–V11, mail giả lập, ảnh local): `docker_smoke` 59/59, `quotes` 147 (gồm khóa dòng), `media` 98, `m1`, `phase02`, `m1_extension` 97 (gồm OTP), `reports --race --quota`, `change_password --race`, `public_ui_smoke` 18, `owner_price_service` 37 + 59, ba file SQL kiểm tra; Postman Integration-Fix, P0, P2-Change-Password, P2-Reports (trừ folder 04 tùy chọn) và v0 đều đạt. Chrome 1440 px: 34 lượt mở trang của ba vai trò, chọn vị trí xưởng, thêm công đoạn/mốc, tạo liên kết và QR.
+- Lỗi đã sửa: "Lấy mã QR" của lô riêng tư chưa có liên kết trả 500 (bộ xử lý lỗi không ghi được JSON khi client chỉ nhận `image/png`); nay trả 409 kèm lời nhắc tạo liên kết. Test cũ đã sửa: `m1_extension` và Postman v0 theo quyền ảnh ADR-0008 và quy tắc 404 khi sai chủ; `quotes` mặc định gọi `127.0.0.1` vì `localhost` trên Windows chậm khoảng 2 giây mỗi request.
+- **Chưa kiểm**: màn hẹp; Postman Step1–Step7, bộ "Toàn bộ chức năng backend theo flow" và `frontend-owner-read` (cần thao tác tay hoặc nhập ID/token); Neon, Cloudinary, Gmail thật.
+
+## Trang chủ kiểu tạp chí theo video tham khảo — 2026-12-24
+
+Theo yêu cầu và video người dùng quay trang Faire: học bố cục, nhịp chuyển động và độ bo góc; màu, ảnh, chữ và logo là của vCraft. Mục này **thay** phần mô tả trang chủ ở mục 2026-12-23 bên dưới.
+
+- `HeroSlider.jsx`: ảnh phủ kín chiều ngang, 5 cảnh tan vào nhau mỗi 3,8 giây, mỗi cảnh trôi/phóng chậm; chữ trắng đè lên.
+- `Showcase.jsx`: hàng tab loại gốm tự chuyển mỗi 5,5 giây (sản phẩm lấy từ `/api/products/page?categoryId=`), mảng xanh có hai ảnh đổi cảnh so le, khối kết có tên loại hàng và bốn ảnh cùng đổi. Một nút dừng chung cho các chuyển động này; tự tắt khi hệ điều hành bật giảm chuyển động.
+- `Marquee`: từng thẻ lướt sang một ô, thẻ sau nối thẻ trước, rồi nghỉ; sản phẩm nổi bật sang trái, lô mua sỉ sang phải.
+- `HomeSections.jsx` (bổ sung nội dung, FR-HOME-01/02/03): số liệu xưởng/sản phẩm/lô từ API; năm dòng men và mốc di sản (nguồn ở [demo-content-sources.md](demo-content-sources.md)); hành trình một lô theo mốc sản xuất thật kèm QR; câu chuyện từng xưởng (`familyHistory`); bản đồ ghé xưởng; tìm theo đặc trưng; hỏi đáp mua sỉ. Không thêm endpoint.
+- Bo góc toàn website công khai giảm còn 3–4 px (token `--radius-*` của `.market`); thêm token mảng màu `--band-*`.
+- Ảnh mới `hero-trim`, `hero-glaze`, `hero-kiln`, `workshop` từ Wikimedia Commons, giấy phép ghi trong `credits.json`.
+
+Kiểm chứng: Docker với database demo riêng, Chrome 1440 px. Chưa kiểm màn hẹp/mobile.
+
+## Làm lại website công khai theo phong cách sàn bán sỉ — 2026-12-23
+
+Theo yêu cầu người dùng: lấy cách trình bày của các sàn bán sỉ hàng thủ công (tham khảo Faire) cho phần công khai. Chỉ học bố cục, màu và chuyển động; **không dùng logo, tên, ảnh hay chữ của Faire**. Không đổi API, route, schema hay thư viện (dùng `lucide-react` có sẵn theo ADR-0017). Khu vực tài khoản giữ giao diện Organic. Xem [ui-ux.md](../02-design/ui-ux.md) mục "Giao diện công khai kiểu sàn bán sỉ".
+
+- `PublicLayout` bọc trong lớp `.market`; token riêng (nền trắng, chữ mực, mảng kem, viền mảnh, bo 4–12 px) khai báo trên lớp này trong `styles.css`, nên portal không bị ảnh hưởng.
+- Đầu trang: dải thông báo đổi thông điệp; một thanh dính duy nhất (logo, ô tìm kiếm dạng viên thuốc có gợi ý chạy, Đăng nhập / Đăng ký mua sỉ); hàng danh mục có menu thả xuống cho Sản phẩm (danh mục, đặc trưng, ô ảnh) và Xưởng gốm (danh sách xưởng, xưởng đang mở cửa). **Thay** thanh gọn trượt xuống ghi ở mục bên dưới.
+- Trang chủ: ô chữ nền kem + cụm 3 ảnh (ảnh lớn là băng ảnh tự lướt `HeroSlider.jsx`: 4 ảnh theo trình tự làm gốm, 4,5 giây/ảnh, có vạch chọn và nút dừng; hai dải sản phẩm/lô dùng `Marquee` tự trôi ngang liên tục, sản phẩm sang trái, lô sang phải, rê chuột thì chậm lại, có nút dừng; giới hạn lô nổi bật tăng từ 3 lên 8 ở cả `/api/home` và `PUT /api/admin/featured`; dải trôi khi có từ 3 mục; đã kiểm trên Docker với database demo riêng: 6 lô lưu được, 9 lô trả 400, không đăng nhập trả 401), dải 4 cam kết, ô danh mục ảnh lớn, băng chuyền sản phẩm/lô có nút mũi tên, thẻ xưởng có huy hiệu chữ cái, khối mua sỉ 3 bước, khối câu chuyện nền mực, tin, hai thẻ đăng ký (người mua / xưởng).
+- Danh sách (sản phẩm, xưởng, lô, tin): cột lọc dính bên trái dạng radio, thanh đếm + sắp xếp, nhãn bộ lọc đang bật có nút xóa, lưới 4 cột. Tham số URL giữ nguyên.
+- Chi tiết sản phẩm và lô: ảnh lớn + cột ảnh nhỏ dọc, khung thông tin dính (giá tham khảo, "Gửi yêu cầu báo giá", cam kết, mục mở/đóng), thêm "Thêm từ xưởng này". Trang xưởng: ảnh bìa, huy hiệu, nút mua sỉ/bản đồ, thanh mục dính tự đánh dấu mục đang xem.
+- Ảnh tĩnh mới ở `frontend/public/images/market/` lấy từ Wikimedia Commons (CC BY-SA 4.0); tác giả và giấy phép ghi trong `credits.json` cùng thư mục, không hiện trên web theo Q-24.
+
+Kiểm chứng: `npm run build` đạt. Chụp Chrome headless ở 1440 px với API giả lập (đúng hình DTO): trang chủ, danh sách sản phẩm, chi tiết sản phẩm, xưởng, lô, đăng ký. **Chưa kiểm**: với backend thật (máy chưa có `VCRAFT_DB_PASSWORD`), menu thả xuống bằng chuột/bàn phím trong trình duyệt thật, màn hẹp/mobile. Hướng "Hai lối rõ ràng (Tham quan / Mua sỉ)" ghi ở mục 2026-12-22 chưa làm và khác hướng này; nhóm cần chốt giữ hướng nào.
+
 ## Điện thoại cùng Wi-Fi quét được QR của lô — 2026-12-23
 
 - `scripts/wifi.ps1` bật/tắt chế độ Wi-Fi cho stack Docker: đặt `APP_BASE_URL` theo địa chỉ mạng của máy và mở riêng cổng web. `compose.yaml` thêm `FRONTEND_BIND` (mặc định `127.0.0.1`) và luôn cho CORS từ localhost. Cách dùng: [setup.md](../03-engineering/setup.md).

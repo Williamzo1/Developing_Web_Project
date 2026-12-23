@@ -302,7 +302,7 @@ export function TileMap({
   );
 }
 
-function PinPopup({ pin }) {
+export function PinPopup({ pin }) {
   const detail = useApi("/api/workshops/" + encodeURIComponent(pin.slug));
   // Thứ trong tuần theo giờ Việt Nam, không theo múi giờ của máy người xem.
   const today = new Date(
