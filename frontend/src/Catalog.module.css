@@ -72,16 +72,19 @@
 }
 .option {
   display: flex;
-  align-items: center;
+  flex: none; /* danh sách dài không được ép thấp mục có tên hai dòng */
+  align-items: flex-start;
   gap: var(--s3);
-  min-height: 34px;
+  padding-block: 6px;
   font-size: var(--label);
+  line-height: 22px;
   cursor: pointer;
 }
 .option input {
+  flex: none;
   width: 16px;
   height: 16px;
-  margin: 0;
+  margin: 3px 0 0;
   accent-color: var(--ink);
 }
 .option:hover span {

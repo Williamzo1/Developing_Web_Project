@@ -4,10 +4,10 @@
 
 Phần công khai (mọi trang trong `PublicLayout`) theo cách trình bày của sàn bán sỉ hàng thủ công; khu vực tài khoản giữ hướng Organic. Chỉ học bố cục và cảm giác, không dùng nhận diện của bất kỳ thương hiệu nào.
 
-- **Token** khai báo trên lớp `.market` trong `frontend/src/styles.css`: nền `#ffffff`, mảng kem `--surface #f7f4ef`, chữ mực `#1d1b18`, chữ phụ `#69635a`, viền `#e7e1d8`; nhấn men lam `--men-lam #23447a` (huy hiệu xưởng, thẻ đăng ký xưởng). Bo góc 4 / 8 / 12 px, viên thuốc 999 px. Tiêu đề Fraunces nét 400, nội dung Epilogue; nhãn nhỏ in hoa giãn chữ.
+- **Token** khai báo trên lớp `.market` trong `frontend/src/styles.css`: nền `#ffffff`, mảng kem `--surface #f7f4ef`, chữ mực `#1d1b18`, chữ phụ `#69635a`, viền `#e7e1d8`; nhấn men lam `--men-lam #23447a` (huy hiệu xưởng, thẻ đăng ký xưởng). Bo góc 3–4 px, ảnh trong mảng màu không bo, viên thuốc 999 px. Mảng màu trang chủ `--band-brown`, `--band-celadon`, `--band-straw`, `--band-clay`. Tiêu đề Fraunces nét 400, nội dung Epilogue; nhãn nhỏ in hoa giãn chữ.
 - **Nút**: chữ nhật đen chữ trắng; phụ là viền đen; `tone="light"` trắng trên nền tối. Không nhấc nút khi rê chuột.
-- **Chuyển động**: dải thông báo trượt lên; gạch chân menu chạy từ trái; menu thả xuống mờ + trượt 6 px; ảnh trong thẻ phóng 4–6 % khi rê; hero chữ hiện dần lệch nhịp, ảnh lắng xuống; mũi tên liên kết dịch 4 px; mục mở/đóng xoay mũi tên. Tất cả tắt khi `prefers-reduced-motion`.
-- **Mẫu thành phần**: `Carousel` (cuộn ngang, snap, nút trước/sau tự ẩn ở hai đầu), `CardGrid columns`, thẻ xưởng có huy hiệu chữ cái, `Gallery vertical`, cột lọc radio + nhãn lọc đang bật.
+- **Chuyển động**: dải thông báo trượt lên; gạch chân menu chạy từ trái; menu thả xuống mờ + trượt 6 px; ảnh trong thẻ phóng 4–6 % khi rê; hero chữ hiện dần lệch nhịp, ảnh phủ kín tan vào nhau và trôi chậm; tab và khối kết: bộ cũ mờ đi nhích lên 0,45 s rồi bộ mới hiện từ dưới lên 0,5 s; mảng xanh đổi hai ảnh so le; hai dải thẻ trang chủ lướt lần lượt từng thẻ, rê chuột chỉ làm nghỉ lâu hơn; mũi tên liên kết dịch 4 px; mục mở/đóng xoay mũi tên. Tất cả tắt khi `prefers-reduced-motion`.
+- **Mẫu thành phần**: `Carousel` (cuộn ngang, snap, nút trước/sau tự ẩn ở hai đầu), `Marquee` (dải tự lướt từng thẻ, nối vòng, `direction` trái/phải, chỉ dùng ở trang chủ), `CardGrid columns`, thẻ xưởng có huy hiệu chữ cái, `Gallery vertical`, cột lọc radio + nhãn lọc đang bật.
 - Lời kêu gọi chính vẫn là **"Gửi yêu cầu báo giá"** / **"Gửi yêu cầu mua sỉ"**; không giỏ hàng, không "Mua ngay".
 
 ## Bản triển khai Figma ngày 01/12/2026

@@ -457,12 +457,17 @@ dd {
   --danger: #a3361a;
   --shadow: 0 18px 48px rgba(29, 27, 24, 0.12);
   --shadow-soft: 0 6px 20px rgba(29, 27, 24, 0.07);
-  --radius-s: 4px;
-  --radius-m: 8px;
-  --radius-l: 12px;
+  --radius-s: 3px;
+  --radius-m: 4px;
+  --radius-l: 4px;
+  /* Mảng màu phủ ngang trang chủ, lấy từ men và đất */
+  --band-brown: #3d241c;
+  --band-celadon: #3c584b;
+  --band-straw: #f0dfa6;
+  --band-clay: #f1c9b0;
   --radius-pill: 999px;
   --h1: 3.5rem;
-  --h2: 2.25rem;
+  --h2: 1.875rem;
   --h3: 1.25rem;
   --display: 2.75rem;
   --header-h: 132px;

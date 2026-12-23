@@ -30,7 +30,7 @@
   width: 100%;
   height: 100%;
   border-radius: 0;
-  transition: transform 0.7s var(--ease-out, ease);
+  transition: transform 1.2s var(--ease-out, ease);
 }
 .square .image {
   aspect-ratio: 1/1;
@@ -236,6 +236,50 @@
 }
 .next {
   right: -22px;
+}
+/* Dải tự trôi: nhiều bản sao nối nhau, vị trí do Marquee đặt bằng transform. */
+.marquee {
+  container-type: inline-size;
+  overflow: clip;
+  padding-bottom: var(--s2);
+}
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.marqueeGroup {
+  display: flex;
+  flex: none;
+  gap: var(--s6);
+  padding-right: var(--s6);
+}
+.marqueeGroup > * {
+  flex: none;
+  width: calc(
+    (100cqw - (var(--columns, 4) - 1) * var(--s6)) / var(--columns, 4)
+  );
+  /* Thẻ vào khung từ cạnh bên nên không cần hiện dần khi cuộn tới. */
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important; /* vị trí do Marquee đặt từng khung hình */
+}
+.autoToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 36px;
+  margin: var(--s2) 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--small);
+  cursor: pointer;
+}
+.autoToggle:hover {
+  color: var(--ink);
 }
 
 @media (max-width: 1100px) {
