@@ -39,3 +39,7 @@ Ràng buộc phải giữ: ảnh riêng tư (ảnh tham khảo RFQ, nội dung �
 - Chế độ `cloudinary` cần mạng; kiểm thử tự động và máy chưa có khóa dùng `local`.
 - Đổi qua lại chế độ không làm hỏng ảnh cũ; nhưng ảnh Cloudinary chỉ đọc được khi backend có `CLOUDINARY_URL`.
 - Cả nhóm thấy cùng một bộ ảnh khi dùng chung database và chung tài khoản Cloudinary.
+
+## Sửa URL tiêu thụ ảnh ngày 2026-12-13
+
+Bìa hồ sơ xưởng, danh sách legacy/featured và bản đồ phải dùng media ID thật qua /api/media/{id}/{variant}, không ghép prefix /media với storage key cloudinary/.... Đổi mapper không cần migration/di chuyển ảnh; bản local cũng dùng cùng canonical route, legacy URL local vẫn được hỗ trợ. Kiểm hồi quy repository doubles đạt, chưa xác nhận upload/đọc/xóa với Cloudinary thật. Nhánh timeout sau khi provider có thể đã nhận upload vẫn cần xử lý và kiểm riêng; bản vá URL không tự giải quyết việc đó.

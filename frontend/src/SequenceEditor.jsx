@@ -6,6 +6,11 @@ import { Button, Field, Feedback, Confirm } from "./UI";
 import MediaPicker from "./MediaPicker";
 import s from "./SequenceEditor.module.css";
 
+// Khóa cho danh sách React. Không dùng crypto.randomUUID: trình duyệt tắt nó khi mở web
+// qua http://<địa chỉ Wi-Fi>, chỉ còn trên https và localhost.
+let lastKey = 0;
+const newKey = () => "row-" + ++lastKey;
+
 export default function SequenceEditor({
   initial = [],
   endpoint,
@@ -16,7 +21,7 @@ export default function SequenceEditor({
   const [rows, setRows] = useState(
     initial.map((row) => ({
       ...row,
-      key: crypto.randomUUID(),
+      key: newKey(),
       images: row.images || [],
     })),
   );
@@ -177,7 +182,7 @@ export default function SequenceEditor({
         className={s.add}
         disabled={mutation.pending}
         onClick={() =>
-          setRows([...rows, { key: crypto.randomUUID(), images: [] }])
+          setRows([...rows, { key: newKey(), images: [] }])
         }
       >
         <Plus size={18} aria-hidden="true" />

@@ -7,7 +7,7 @@ Bản thiết kế: https://www.figma.com/design/BSaGawWPJ6KR50zdyx8GeH
 Từ thư mục `frontend`, chạy `npm ci` nếu chưa cài dependency, sau đó `npm run dev`.
 Mở http://127.0.0.1:5173. Giao diện chuyển `/api` và `/media` tới backend ở cổng 8080.
 `npm run build` tạo bản triển khai trong `dist`; `npm test` kiểm tra client API.
-Không bổ sung dependency ứng dụng. React, Router và Vite giữ phiên bản sẵn có.
+Ngoài React, Router và Vite, ứng dụng dùng `lucide-react`, `framer-motion` (ADR-0017) và `leaflet` cho bản đồ (ADR-0018).
 
 Backend cần cấu hình database và SMTP theo môi trường của bạn. Không có nút/tài khoản demo hoặc cơ chế bỏ qua đăng nhập trong giao diện. Backend cũ có bộ seed tự chạy với profile `local`/`demo`; muốn không tự sinh tài khoản, hãy dùng profile triển khai riêng và cấu hình datasource tương ứng. Không chạy các suite tạo tài khoản vào dữ liệu thật.
 

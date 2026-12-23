@@ -17,7 +17,7 @@ Nền tảng triển lãm số làng nghề gốm Bát Tràng và kết nối mu
 | frontend/ | React/Vite; giao diện và cấu hình Nginx |
 | postman/ | Collection và environment kiểm tra API |
 | docs/ | Yêu cầu, thiết kế, hướng dẫn và quyết định của nhóm |
-| scripts/ | Sao lưu/khôi phục dữ liệu và ảnh |
+| scripts/ | Sao lưu/khôi phục dữ liệu và ảnh; `wifi.ps1` cho điện thoại quét QR |
 
 Backend/database đã được bổ sung source đến bước 7. Đổi mật khẩu và báo cáo vi phạm P2 còn thiếu; build tích hợp, migration/HTTP/quyền ảnh/đồng thời/VPS còn cần kiểm chứng. Không suy “chạy được” từ việc có endpoint. Xem [kết quả kiểm chứng](docs/03-engineering/verification.md).
 

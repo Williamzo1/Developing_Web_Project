@@ -5,7 +5,7 @@ import { api } from "./api";
 import { useApi } from "./useApi";
 import { date } from "./format";
 import { ApiState, Button, Photo } from "./UI";
-import { TileMap } from "./TileMap";
+import { PinPopup, TileMap } from "./TileMap";
 import { useBeat, useSwap } from "./Showcase";
 import swap from "./Showcase.module.css";
 import s from "./HomeSections.module.css";
@@ -293,7 +293,12 @@ export function VisitMap() {
           <Button to="/ban-do">Mở bản đồ làng nghề</Button>
         </div>
         <div className={s.mapFrame}>
-          <TileMap pins={pins} selected={selected} onSelect={setSelected} />
+          <TileMap
+            pins={pins}
+            selected={selected}
+            onSelect={setSelected}
+            renderPopup={(pin) => <PinPopup key={pin.id} pin={pin} />}
+          />
         </div>
       </div>
     </section>

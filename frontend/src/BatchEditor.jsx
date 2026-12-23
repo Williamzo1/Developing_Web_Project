@@ -521,6 +521,7 @@ function BatchSharing({ batch }) {
   const [qr, setQr] = useState("");
   const [revoke, setRevoke] = useState(false);
   const [copied, setCopied] = useState(false);
+  const linkRow = useRef(null);
   useEffect(() => {
     setShare("");
     setQr("");
@@ -543,7 +544,8 @@ function BatchSharing({ batch }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Trình duyệt chặn clipboard: người dùng vẫn chọn và sao chép tay được.
+      // Không có clipboard khi mở qua http://<địa chỉ Wi-Fi>: chọn sẵn chữ để sao chép tay.
+      linkRow.current?.querySelector("input")?.focus();
     }
   }
   const priv = batch.visibility === "PRIVATE";
@@ -608,7 +610,7 @@ function BatchSharing({ batch }) {
             làm liên kết và QR cũ hết hiệu lực.
           </p>
           {share && (
-            <div className={s.linkRow}>
+            <div className={s.linkRow} ref={linkRow}>
               <Field
                 label="Liên kết riêng (sao chép và tự gửi)"
                 value={share}

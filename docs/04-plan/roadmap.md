@@ -146,3 +146,7 @@ FR-AUTH-06 đã viết source, chờ build/DB/HTTP. Kế tiếp hoàn thiện FR
 ## Tiếp tục sau P2 reports — 2026-12-08
 
 Hai P2 FR-AUTH-06/FR-ADMIN-04 đã viết source. Kế tiếp bước 8: full build với dependency hợp lệ, Flyway V1–V11 trên DB thử, HTTP luồng chính và phân quyền, private media/QR, OTP mail giả lập, báo giá/race và password/report concurrency; sửa lỗi có bằng chứng. Rà truy vấn N+1/EXPLAIN và constraint/schema trong cùng mốc. Sau đó bước 9: CI/SMTP/VPS/HTTPS/backup-restore và bàn giao. Không tự thêm tính năng khác hoặc báo hoàn thành toàn dự án trước nghiệm thu này.
+
+## Sau bản sửa tích hợp 2026-12-13
+
+URL bìa Cloudinary, default PUT lô và harness giá đã sửa; 96 service checks partial đạt, chưa nghiệm thu HTTP/DB. Thứ tự tiếp: build sạch đủ dependency → chạy Postman/DB mới và Cloudinary thật → xử lý cleanup khi upload timeout → trusted proxy/quota và profile deploy → CI/backup-restore/dữ liệu demo. Không mở rộng chức năng hoặc gán phần trăm hoàn thành từ số test. Giữ private config ngoài ZIP/repo; bản vá mới chỉ chép file thay đổi, không tạo lại tài liệu step/log đã dọn.

@@ -126,6 +126,8 @@ public class BatchService {
         b.setPublicCode(code);
         b.setWorkshopId(requireWorkshop(actor));
         b.setHidden(false); b.setFeatured(false); b.setCreatedAt(Instant.now());
+        // Giữ hợp đồng POST cũ; PUT không được dùng mặc định này để ghi đè quyền đã lưu.
+        b.setVisibility("PUBLIC"); b.setPriceVisible(true);
         apply(b,new BatchUpdateInput(input.productId(),input.code(),input.name(),input.description(),
                 input.kind(),input.quantity(),input.unit(),input.referencePrice(),input.priceVisible(),
                 input.supplyCapacity(),input.availableFrom(),input.visibility(),input.partnerNote(),input.mediaIds()));
@@ -140,8 +142,8 @@ public class BatchService {
         validateProduct(actor,input.productId()); validateMedia(actor,input.mediaIds());
         if (!input.productId().equals(b.getProductId()) && !milestoneRepo.findByBatchId(id).isEmpty())
             throw new ApiException(HttpStatus.CONFLICT,"DATA_CONFLICT","Không thể đổi sản phẩm khi lô đã có mốc sản xuất.");
-        mediaRepo.assertVisibilityChange(id,input.visibility()==null ? "PUBLIC" : input.visibility(),input.mediaIds());
-        String nextVisibility=input.visibility()==null ? "PUBLIC" : input.visibility();
+        String nextVisibility=input.visibility()==null ? b.getVisibility() : input.visibility();
+        mediaRepo.assertVisibilityChange(id,nextVisibility,input.mediaIds());
         if(!java.util.Objects.equals(b.getVisibility(),nextVisibility)) b.setShareToken(null);
         apply(b,input); batchRepo.saveAndFlush(b);
         if(input.mediaIds()!=null) mediaRepo.replaceLinks("BATCH",id,input.mediaIds());
@@ -152,9 +154,10 @@ public class BatchService {
         b.setProductId(i.productId()); b.setCode(i.code().strip()); b.setName(i.name()==null?null:i.name().strip());
         b.setDescription(i.description()); b.setKind(i.kind()); b.setQuantity(i.quantity());
         b.setUnit(i.unit()); b.setReferencePrice(i.referencePrice());
-        b.setPriceVisible(i.priceVisible()==null || i.priceVisible());
+        if (i.priceVisible()!=null) b.setPriceVisible(i.priceVisible());
         b.setSupplyCapacity(i.supplyCapacity()); b.setAvailableFrom(i.availableFrom());
-        b.setVisibility(i.visibility()==null ? "PUBLIC" : i.visibility()); b.setPartnerNote(i.partnerNote());
+        if (i.visibility()!=null) b.setVisibility(i.visibility());
+        b.setPartnerNote(i.partnerNote());
         b.setUpdatedAt(Instant.now());
     }
     @Transactional

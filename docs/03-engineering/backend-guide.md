@@ -52,7 +52,7 @@ Nguồn: ProductService, CatalogRepository, CatalogQueryRules, ProcessStepReposi
 
 Artisan chọn sản phẩm của xưởng → POST /api/artisan/batches → thêm mốc qua PUT /{id}/milestones → công khai hoặc chia sẻ riêng → tải QR. code là mã nội bộ do hộ nhập, publicCode là mã truy xuất tự sinh/UNIQUE.
 
-Detail trả partnerNote, workshopFamilyHistory, productId/priceVisible/hidden. partnerNote là ghi chú các hộ tham gia được chia sẻ trên landing, không phải ghi chú nội bộ bí mật. PUT scalar thay thế: gửi rõ visibility/priceVisible (null dùng mặc định PUBLIC/true hiện có). mediaIds null giữ, [] gỡ.
+Detail trả partnerNote, workshopFamilyHistory, productId/priceVisible/hidden. partnerNote là ghi chú các hộ tham gia được chia sẻ trên landing, không phải ghi chú nội bộ bí mật. PUT scalar vẫn thay thế; riêng visibility/priceVisible thiếu hoặc null giữ giá trị đang lưu từ bản sửa 13/12/2026. Chỉ lựa chọn tường minh mới đổi hai cờ; share token giữ khi visibility không đổi. POST thiếu hai cờ vẫn PUBLIC/true theo hợp đồng cũ, UI gửi rõ PRIVATE/ẩn giá khi tạo. mediaIds null giữ, [] gỡ.
 
 Mốc tối đa100, có ngày và processStepId tùy chọn phải thuộc sản phẩm của lô. Gửi id giữ PK/createdAt; mediaIds null giữ ảnh, [] gỡ. Mục bị bỏ bị xóa. Không id vẫn tạo bộ mốc mới như payload cũ. Timeline sắp ngày rồi id; không có version/ETag cho hai PUT mốc nối tiếp. Có mốc thì chặn đổi productId.
 
@@ -91,3 +91,7 @@ Home tối đa3/6/3 và5tin mới có bìa (body null). Workshop query lọc fea
 ## 9. Tiếp tục công việc
 
 Đổi mật khẩu FR-AUTH-06 và báo cáo vi phạm FR-ADMIN-04 còn thiếu. Sau chức năng: full build → Flyway trên DB thử → HTTP/quyền ảnh/đồng thời → sửa lỗi → SMTP/CI/VPS/backup-restore. [testing.md](testing.md) là danh sách cần chạy, [verification.md](verification.md) là bằng chứng và giới hạn. Không đưa code mẫu cũ trở lại source hoặc đánh dấu test đạt chỉ vì có collection.
+
+## URL ảnh bìa sau bản sửa 13/12/2026
+
+GET hồ sơ xưởng/list/map trả bìa theo ID /api/media/{id}/{variant}; controller kiểm quyền trước khi storage định tuyến local/Cloudinary. Response không chứa đường dẫn lưu trữ nhà cung cấp. Không dùng URL /media/cloudinary/... vì không khớp legacy route. Không cần upload lại ảnh hoặc migration: bìa đang có được đọc qua ID media đã lưu. Chọn provider vẫn do cấu hình server, không có nút/Postman tự chuyển storage.
