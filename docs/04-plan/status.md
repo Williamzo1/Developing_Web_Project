@@ -1,5 +1,18 @@
 # Hiện trạng cài đặt
 
+## Làm lại website công khai theo phong cách sàn bán sỉ — 2026-12-23
+
+Theo yêu cầu người dùng: lấy cách trình bày của các sàn bán sỉ hàng thủ công (tham khảo Faire) cho phần công khai. Chỉ học bố cục, màu và chuyển động; **không dùng logo, tên, ảnh hay chữ của Faire**. Không đổi API, route, schema hay thư viện (dùng `lucide-react` có sẵn theo ADR-0017). Khu vực tài khoản giữ giao diện Organic. Xem [ui-ux.md](../02-design/ui-ux.md) mục "Giao diện công khai kiểu sàn bán sỉ".
+
+- `PublicLayout` bọc trong lớp `.market`; token riêng (nền trắng, chữ mực, mảng kem, viền mảnh, bo 4–12 px) khai báo trên lớp này trong `styles.css`, nên portal không bị ảnh hưởng.
+- Đầu trang: dải thông báo đổi thông điệp; một thanh dính duy nhất (logo, ô tìm kiếm dạng viên thuốc có gợi ý chạy, Đăng nhập / Đăng ký mua sỉ); hàng danh mục có menu thả xuống cho Sản phẩm (danh mục, đặc trưng, ô ảnh) và Xưởng gốm (danh sách xưởng, xưởng đang mở cửa). **Thay** thanh gọn trượt xuống ghi ở mục bên dưới.
+- Trang chủ: ô chữ nền kem + cụm 3 ảnh, dải 4 cam kết, ô danh mục ảnh lớn, băng chuyền sản phẩm/lô có nút mũi tên, thẻ xưởng có huy hiệu chữ cái, khối mua sỉ 3 bước, khối câu chuyện nền mực, tin, hai thẻ đăng ký (người mua / xưởng).
+- Danh sách (sản phẩm, xưởng, lô, tin): cột lọc dính bên trái dạng radio, thanh đếm + sắp xếp, nhãn bộ lọc đang bật có nút xóa, lưới 4 cột. Tham số URL giữ nguyên.
+- Chi tiết sản phẩm và lô: ảnh lớn + cột ảnh nhỏ dọc, khung thông tin dính (giá tham khảo, "Gửi yêu cầu báo giá", cam kết, mục mở/đóng), thêm "Thêm từ xưởng này". Trang xưởng: ảnh bìa, huy hiệu, nút mua sỉ/bản đồ, thanh mục dính tự đánh dấu mục đang xem.
+- Ảnh tĩnh mới ở `frontend/public/images/market/` lấy từ Wikimedia Commons (CC BY-SA 4.0); tác giả và giấy phép ghi trong `credits.json` cùng thư mục, không hiện trên web theo Q-24.
+
+Kiểm chứng: `npm run build` đạt. Chụp Chrome headless ở 1440 px với API giả lập (đúng hình DTO): trang chủ, danh sách sản phẩm, chi tiết sản phẩm, xưởng, lô, đăng ký. **Chưa kiểm**: với backend thật (máy chưa có `VCRAFT_DB_PASSWORD`), menu thả xuống bằng chuột/bàn phím trong trình duyệt thật, màn hẹp/mobile. Hướng "Hai lối rõ ràng (Tham quan / Mua sỉ)" ghi ở mục 2026-12-22 chưa làm và khác hướng này; nhóm cần chốt giữ hướng nào.
+
 ## Thanh trên cùng dính theo khi cuộn — 2026-12-23
 
 - Website công khai (`Layout.jsx`, `Layout.module.css`): thanh lớn ở đầu trang trôi theo trang như cũ. Khi cuộn qua nó, một thanh gọn (logo, menu, ô tìm kiếm, nút tài khoản; nền mờ có bóng) trượt xuống từ trên và dính ở đầu màn hình; cuộn lên lại thì trượt đi. Chỉ đổi `transform`/`opacity` nên nội dung trang không bị đẩy, không giật. Thanh gọn bị ẩn khỏi bàn phím và trình đọc màn hình (`inert`, `aria-hidden`) khi chưa hiện. Có `prefers-reduced-motion` thì chỉ mờ dần, không trượt. Từ 1200 px trở lên mới có thanh gọn; màn hẹp hơn giữ như cũ.

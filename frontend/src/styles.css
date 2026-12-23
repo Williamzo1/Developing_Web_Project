@@ -432,3 +432,107 @@ dd {
   height: 20px;
   accent-color: var(--navy);
 }
+
+/*
+ * Giao diện công khai kiểu "chợ sỉ" (marketplace): nền trắng, chữ mực gần đen,
+ * mảng phụ màu kem, viền mảnh, góc bo nhỏ, tiêu đề serif nét mảnh.
+ * Chỉ áp dụng trong PublicLayout (lớp .market); khu vực tài khoản giữ thiết kế Organic.
+ */
+.market {
+  --paper: #ffffff;
+  --surface: #f7f4ef;
+  --soft: #efe9e0;
+  --sand: #f7f4ef;
+  --oat: #efe9e0;
+  --clay: #ddd5c9;
+  --ink: #1d1b18;
+  --text: #1d1b18;
+  --muted: #69635a;
+  --navy: #1d1b18;
+  --accent: #9a4a22;
+  --men-lam: #23447a;
+  --border: #e7e1d8;
+  --line-strong: #cbc3b7;
+  --inverse: #ffffff;
+  --danger: #a3361a;
+  --shadow: 0 18px 48px rgba(29, 27, 24, 0.12);
+  --shadow-soft: 0 6px 20px rgba(29, 27, 24, 0.07);
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  --radius-pill: 999px;
+  --h1: 3.5rem;
+  --h2: 2.25rem;
+  --h3: 1.25rem;
+  --display: 2.75rem;
+  --header-h: 132px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--paper);
+  color: var(--text);
+  min-height: 100vh;
+}
+body:has(.market) {
+  background: #ffffff;
+}
+body:has(.market)::after {
+  display: none;
+}
+html:has(.market) {
+  scroll-padding-top: calc(var(--header-h, 132px) + var(--s6));
+}
+.market h1,
+.market h2 {
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.market h3,
+.market h4 {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.market .eyebrow {
+  font-size: var(--small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.market .eyebrow::before {
+  display: none;
+}
+.market .badge {
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: var(--radius-s);
+  letter-spacing: 0.01em;
+}
+.market a {
+  color: var(--ink);
+}
+.market input:not([type="checkbox"]):not([type="radio"]),
+.market textarea,
+.market select {
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+}
+.market fieldset {
+  border-width: 1px;
+  border-radius: var(--radius-m);
+}
+.market a:focus-visible,
+.market button:focus-visible,
+.market input:focus-visible,
+.market textarea:focus-visible,
+.market select:focus-visible,
+.market summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: var(--radius-s);
+}
+.market ::selection {
+  background: var(--soft);
+}
+.market .section {
+  padding-block: var(--s16);
+}

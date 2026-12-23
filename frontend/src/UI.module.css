@@ -271,3 +271,104 @@
     text-align: center;
   }
 }
+
+/* Giao diện công khai (.market): nút chữ nhật đen, viền mảnh, không nhấc lên khi rê chuột. */
+:global(.market) .button {
+  min-height: 46px;
+  padding: var(--s2) var(--s6);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-s);
+  background: var(--ink);
+  color: var(--inverse);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+:global(.market) .button:hover:not(:disabled) {
+  transform: none;
+  background: #3a3631;
+  border-color: #3a3631;
+  color: var(--inverse);
+}
+:global(.market) .brown {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--ink);
+}
+:global(.market) .brown:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--inverse);
+}
+:global(.market) .light {
+  background: var(--inverse);
+  color: var(--ink);
+  border-color: var(--inverse);
+}
+:global(.market) .light:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--surface);
+  color: var(--ink);
+}
+:global(.market) .notice {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+:global(.market) .photo,
+:global(.market) .placeholder {
+  border-radius: var(--radius-m);
+}
+:global(.market) .placeholder {
+  background: var(--surface);
+}
+:global(.market) .placeholder span {
+  color: var(--line-strong);
+}
+:global(.market) .dialog {
+  border-radius: var(--radius-l);
+}
+:global(.market) .dialogHeader button {
+  border-width: 1px;
+}
+:global(.market) .thumbnails button {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+}
+:global(.market) .thumbnails button[aria-pressed="true"] {
+  border: 1.5px solid var(--ink);
+}
+:global(.market) .thumbnails .photo {
+  border-radius: 2px;
+}
+/* Thư viện ảnh dạng dọc: hình thu nhỏ xếp cột bên trái ảnh lớn. */
+.galleryVertical {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--s4);
+  align-items: start;
+}
+.galleryVertical .imageButton {
+  grid-column: 2;
+  grid-row: 1;
+  overflow: hidden;
+  border-radius: var(--radius-m);
+}
+.galleryVertical .imageButton .photo {
+  transition: transform 0.6s var(--ease-out, ease);
+}
+.galleryVertical .imageButton:hover .photo {
+  transform: scale(1.03);
+}
+.galleryVertical .thumbnails {
+  grid-column: 1;
+  grid-row: 1;
+  flex-direction: column;
+  margin-top: 0;
+  max-height: 680px;
+}
+.galleryVertical .thumbnails button {
+  width: 76px;
+}

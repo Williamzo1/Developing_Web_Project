@@ -1,189 +1,291 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { useApi } from "./useApi";
-import { ApiState, Button, Reveal, Photo } from "./UI";
-import { ProductCard, BatchCard, NewsCard, CardGrid } from "./Cards";
+import { useAuth } from "./Auth";
+import { ApiState, Button, Reveal } from "./UI";
+import {
+  ProductCard,
+  WorkshopCard,
+  BatchCard,
+  NewsCard,
+  CardGrid,
+  Carousel,
+} from "./Cards";
+import { categoryImage, Promises } from "./Layout";
 import s from "./Home.module.css";
-export default function Home() {
-  const resource = useApi("/api/home");
-  const data = resource.data;
-  const workshop = data?.featuredWorkshops?.[0];
+
+function SectionHead({ title, to, label, children }) {
   return (
-    <>
-      <section className={`shell ${s.hero}`}>
-        <div className={s.heroCopy}>
-          <p className="eyebrow">Làng gốm Bát Tràng · Hà Nội</p>
-          <h1>Gốm Bát Tràng, từ xưởng đến từng lô hàng.</h1>
-          <p className={s.heroLead}>
-            Xem hồ sơ từng xưởng, cách một sản phẩm được làm ra và truy xuất
-            từng lô bằng mã QR. Người mua sỉ gửi yêu cầu báo giá thẳng tới xưởng.
-          </p>
-          <div className={s.heroActions}>
-            <Button to="/nghe-nhan">Xem các xưởng</Button>
-            <Button to="/lo-mua-si" tone="brown">
-              Tìm lô mua sỉ
-            </Button>
-          </div>
+    <Reveal className={s.sectionHead}>
+      <div>
+        <h2>{title}</h2>
+        {children && <p>{children}</p>}
+      </div>
+      {to && (
+        <Link to={to} className={s.more}>
+          {label} <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      )}
+    </Reveal>
+  );
+}
+function Hero({ signedIn }) {
+  return (
+    <section className={`shell ${s.hero}`}>
+      <div className={s.heroPanel}>
+        <p className={`eyebrow ${s.rise}`}>Làng gốm Bát Tràng · Hà Nội</p>
+        <h1 className={s.rise} style={{ "--d": "80ms" }}>
+          Gốm thủ công Bát Tràng, mua sỉ thẳng từ xưởng.
+        </h1>
+        <p className={`${s.heroLead} ${s.rise}`} style={{ "--d": "160ms" }}>
+          Xem hồ sơ từng xưởng, truy xuất từng lô bằng mã QR. Gửi yêu cầu báo
+          giá cho một xưởng, hoặc mở cho mọi xưởng làm đúng loại hàng bạn cần.
+        </p>
+        <div className={`${s.heroActions} ${s.rise}`} style={{ "--d": "240ms" }}>
+          {signedIn ? (
+            <Button to="/lo-mua-si">Tìm lô mua sỉ</Button>
+          ) : (
+            <Button to="/dang-ky">Đăng ký mua sỉ</Button>
+          )}
+          <Button to="/nghe-nhan" tone="brown">
+            Xem các xưởng
+          </Button>
         </div>
-        <figure className={s.heroFigure}>
-          {/* Vân bàn xoay: vòng đồng tâm lệch tâm, quay chậm dần rồi dừng khi trang mở. */}
-          <div className={s.wheel} aria-hidden="true" />
-          <img
-            className={s.heroImage}
-            src="/design/8d812.png"
-            alt="Đôi bàn tay người thợ đang tạo hình trên bàn xoay gốm"
-            width={1600}
-            height={1067}
-            fetchPriority="high"
-          />
-          <figcaption>
-            <span>Ảnh: Quino Al / Unsplash</span>
-            <a
-              href="https://www.pexels.com/video/hands-working-with-clay-on-potters-wheel-5321931/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Xem video làm gốm (Pexels)
-            </a>
-          </figcaption>
-        </figure>
-      </section>
-      <section className={s.intro}>
-        <div className={`shell ${s.introInner}`}>
-          <Reveal>
-            <h2>Ghé xưởng trước khi đặt hàng.</h2>
-          </Reveal>
-          <Reveal>
-            <p>
-              Mỗi xưởng có trang hồ sơ riêng: giới thiệu, chứng nhận, lịch đón
-              khách và vị trí trên bản đồ. Bản đồ đánh dấu xưởng nào đang mở cửa
-              ngay lúc bạn xem.
-            </p>
-            <div className="actions">
-              <Button to="/ban-do" className={s.onDark}>
-                Mở bản đồ xưởng
-              </Button>
-              <Button tone="brown" to="/cau-chuyen" className={s.onDarkOutline}>
-                Câu chuyện làng nghề
-              </Button>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-      <section className={`shell ${s.discovery}`}>
-        <div className={s.discoveryGrid}>
-          <div className={s.discoveryCopy}>
-            <h2>Khám phá</h2>
-            <p>
-              Sản phẩm của các xưởng, hồ sơ người làm nghề và những lô đang mở
-              cho mua sỉ.
-            </p>
-          </div>
-          {[
-            ["/san-pham", "62558.png", "Sản phẩm", 1024, 1024],
-            ["/nghe-nhan", "846af.png", "Nghệ nhân", 1536, 1024],
-            ["/lo-mua-si", "717d6.png", "Lô mua sỉ", 1536, 1024],
-          ].map(([to, image, label, width, height]) => (
-            <Reveal key={to}>
-              <Link to={to} className={s.discoveryLink}>
-                <img
-                  src={"/design/" + image}
-                  alt=""
-                  width={width}
-                  height={height}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <h3>{label}</h3>
+      </div>
+      <div className={s.collage} aria-hidden="true">
+        <img
+          className={s.collageMain}
+          src="/design/8d812.png"
+          alt=""
+          width={1600}
+          height={1067}
+          fetchPriority="high"
+        />
+        <img
+          className={s.collageTop}
+          src="/images/market/cat-binh.jpg"
+          alt=""
+          width={900}
+          height={1600}
+        />
+        <img
+          className={s.collageBottom}
+          src="/images/market/cat-am-chen.jpg"
+          alt=""
+          width={900}
+          height={506}
+        />
+      </div>
+    </section>
+  );
+}
+function Categories() {
+  const resource = useApi("/api/quote-categories");
+  const list = resource.data || [];
+  return (
+    <section className="shell section">
+      <SectionHead title="Mua theo danh mục" to="/san-pham" label="Tất cả sản phẩm" />
+      <ApiState resource={resource} empty={!list.length}>
+        <div className={s.categories}>
+          {list.map((c, i) => (
+            <Reveal key={c.id}>
+              <Link to={"/san-pham?danh-muc=" + c.id} className={s.category}>
+                <span className={s.categoryImage}>
+                  <img
+                    src={categoryImage(c.slug, i)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </span>
+                <span className={s.categoryName}>
+                  {c.name} <ArrowRight size={16} aria-hidden="true" />
+                </span>
               </Link>
             </Reveal>
           ))}
+          <Reveal>
+            <Link to="/ban-do" className={s.category}>
+              <span className={s.categoryImage}>
+                <img
+                  src="/images/market/cat-dat-nung.jpg"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              </span>
+              <span className={s.categoryName}>
+                Ghé xưởng trên bản đồ <ArrowRight size={16} aria-hidden="true" />
+              </span>
+            </Link>
+          </Reveal>
+        </div>
+      </ApiState>
+    </section>
+  );
+}
+export default function Home() {
+  const { actor } = useAuth();
+  const resource = useApi("/api/home");
+  const data = resource.data;
+  return (
+    <>
+      <Hero signedIn={!!actor} />
+      <section className={s.promiseBand}>
+        <div className="shell">
+          <Promises />
         </div>
       </section>
+      <Categories />
       <section className="shell section">
-        <Reveal className={s.sectionHead}>
-          <h2>Sản phẩm nổi bật</h2>
-          <Link to="/san-pham">Tất cả sản phẩm</Link>
-        </Reveal>
-        <ApiState
-          resource={resource}
-          empty={data?.featuredProducts?.length === 0}
+        <SectionHead
+          title="Sản phẩm nổi bật"
+          to="/san-pham"
+          label="Xem tất cả"
         >
-          <CardGrid>
+          Do Ban quản lý làng nghề chọn từ các xưởng đã được duyệt.
+        </SectionHead>
+        <ApiState resource={resource} empty={!data?.featuredProducts?.length}>
+          <Carousel label="Sản phẩm nổi bật">
             {data?.featuredProducts?.map((item) => (
               <ProductCard item={item} key={item.id} />
             ))}
-          </CardGrid>
+          </Carousel>
         </ApiState>
       </section>
-      <section className={`shell section ${s.artisan}`}>
-        <Reveal>
-          <Photo
-            image={workshop?.coverImage || "/design/846af.png"}
-            alt={workshop?.name || "Không gian làm gốm trong một xưởng"}
-          />
-        </Reveal>
-        <Reveal>
-          <p className="eyebrow">Xưởng nổi bật</p>
-          <h2>{workshop ? workshop.name : "Những người làm nghề"}</h2>
-          {workshop ? (
-            <p className="prose">{workshop.description}</p>
-          ) : (
-            <p>
-              Hồ sơ mỗi xưởng gồm giới thiệu, sản phẩm, lịch đón khách và các
-              chứng nhận đã được Ban quản lý duyệt.
-            </p>
-          )}
-          <Button to={workshop ? "/nghe-nhan/" + workshop.slug : "/nghe-nhan"}>
-            {workshop ? "Xem hồ sơ xưởng" : "Xem các xưởng"}
-          </Button>
-        </Reveal>
-      </section>
-      <section className={`shell section ${s.wholesale}`}>
-        <Reveal>
-          <p className="eyebrow">Mua sỉ</p>
-          <h2>Lô mua sỉ có mã truy xuất.</h2>
-          <p>
-            Mỗi lô ghi rõ số lượng, thời điểm có hàng và các mốc sản xuất. Quét
-            mã QR trên lô để xem lại các mốc đó.
-          </p>
-          <Button to="/lo-mua-si">Danh mục lô mua sỉ</Button>
-          <p className={s.note}>
-            Sản phẩm là thiết kế chung. Mỗi lô có số lượng, thời điểm và hành
-            trình riêng.
-          </p>
-        </Reveal>
-        <div>
-          {data?.featuredBatches?.[0] ? (
-            <BatchCard item={data.featuredBatches[0]} />
-          ) : (
-            <Reveal>
-              <img
-                className={s.wholesaleImage}
-                src="/design/717d6.png"
-                alt="Các sản phẩm gốm xếp chờ đóng lô"
-                width={1536}
-                height={1024}
-                loading="lazy"
-                decoding="async"
-              />
-            </Reveal>
-          )}
+      <section className={s.tinted}>
+        <div className="shell section">
+          <SectionHead
+            title="Xưởng nổi bật"
+            to="/nghe-nhan"
+            label="Tất cả xưởng"
+          >
+            Hộ và xưởng giữ nghề, mỗi nơi một dòng men, một cách làm riêng.
+          </SectionHead>
+          <ApiState
+            resource={resource}
+            empty={!data?.featuredWorkshops?.length}
+          >
+            <CardGrid columns={3}>
+              {data?.featuredWorkshops?.slice(0, 3).map((item) => (
+                <WorkshopCard item={item} key={item.id} />
+              ))}
+            </CardGrid>
+          </ApiState>
         </div>
       </section>
-      <section className="shell section">
-        <Reveal className={s.sectionHead}>
-          <h2>Tin từ làng nghề</h2>
-          <Link to="/tin-tuc">Tất cả tin</Link>
+      <section className={`shell section ${s.split}`}>
+        <Reveal className={s.splitImage}>
+          <img
+            src="/images/market/wholesale.jpg"
+            alt="Gốm được bọc rơm, xếp sọt tre chờ giao cho người mua sỉ"
+            loading="lazy"
+            decoding="async"
+            width={1600}
+            height={1200}
+          />
         </Reveal>
-        <ApiState resource={resource} empty={data?.latestNews?.length === 0}>
-          <CardGrid>
+        <Reveal className={s.splitCopy}>
+          <p className="eyebrow">Dành cho người mua sỉ</p>
+          <h2>Mỗi lô gốm có mã truy xuất riêng.</h2>
+          <p>
+            Lô ghi rõ số lượng, thời điểm có hàng và các mốc sản xuất. Quét mã
+            QR trên lô để xem lại hành trình từ đất tới lò.
+          </p>
+          <ol className={s.steps}>
+            <li>
+              <strong>Chọn lô hoặc mô tả nhu cầu</strong>
+              <span>Số lượng, quy cách, thời gian cần hàng.</span>
+            </li>
+            <li>
+              <strong>Nhận báo giá từ các xưởng</strong>
+              <span>Mỗi xưởng chỉ thấy báo giá của chính mình.</span>
+            </li>
+            <li>
+              <strong>Chọn xưởng phù hợp</strong>
+              <span>Hai bên tự thương lượng giao hàng và thanh toán.</span>
+            </li>
+          </ol>
+          <div className="actions">
+            <Button to="/lo-mua-si">Xem lô mua sỉ</Button>
+            {!actor && (
+              <Button to="/dang-ky" tone="brown">
+                Tạo tài khoản người mua
+              </Button>
+            )}
+          </div>
+        </Reveal>
+      </section>
+      <section className="shell section">
+        <SectionHead title="Lô đang mở mua sỉ" to="/lo-mua-si" label="Tất cả lô" />
+        <ApiState resource={resource} empty={!data?.featuredBatches?.length}>
+          <Carousel label="Lô đang mở mua sỉ">
+            {data?.featuredBatches?.map((item) => (
+              <BatchCard item={item} key={item.id} />
+            ))}
+          </Carousel>
+        </ApiState>
+      </section>
+      <section className={`shell ${s.story}`}>
+        <Reveal className={s.storyCopy}>
+          <p className="eyebrow">Câu chuyện làng nghề</p>
+          <h2>Từ đất, men và lửa lò qua bàn tay người thợ.</h2>
+          <p>
+            Mỗi sản phẩm trên vCraft kèm các công đoạn do chính xưởng công bố:
+            chuốt cốt, sửa hàng, vẽ men, nung lò.
+          </p>
+          <Button to="/cau-chuyen" tone="light">
+            Đọc câu chuyện
+          </Button>
+        </Reveal>
+        <Reveal className={s.storyImages}>
+          <img
+            src="/images/market/story.jpg"
+            alt="Tay người thợ sửa cốt chén trên bàn xoay"
+            loading="lazy"
+            decoding="async"
+          />
+          <img
+            src="/images/market/kiln.jpg"
+            alt="Lò nung gốm đang đỏ lửa"
+            loading="lazy"
+            decoding="async"
+          />
+        </Reveal>
+      </section>
+      <section className="shell section">
+        <SectionHead title="Tin từ làng nghề" to="/tin-tuc" label="Tất cả tin" />
+        <ApiState resource={resource} empty={!data?.latestNews?.length}>
+          <CardGrid columns={3}>
             {data?.latestNews?.slice(0, 3).map((item) => (
               <NewsCard key={item.id} item={item} />
             ))}
           </CardGrid>
         </ApiState>
       </section>
+      {!actor && (
+        <section className={`shell ${s.join}`}>
+          <Reveal className={s.joinCard}>
+            <h2>Bạn mua gốm số lượng lớn?</h2>
+            <p>
+              Tạo tài khoản người mua để gửi yêu cầu báo giá và theo dõi các
+              lần trao đổi với xưởng.
+            </p>
+            <Button to="/dang-ky">Đăng ký người mua sỉ</Button>
+          </Reveal>
+          <Reveal className={`${s.joinCard} ${s.joinDark}`}>
+            <h2>Bạn là hộ, xưởng gốm?</h2>
+            <p>
+              Mở gian trưng bày: đăng sản phẩm, công bố lô hàng và nhận yêu cầu
+              báo giá từ người mua.
+            </p>
+            <Button to="/dang-ky?vai-tro=ARTISAN" tone="light">
+              Đăng ký cho xưởng
+            </Button>
+          </Reveal>
+        </section>
+      )}
     </>
   );
 }

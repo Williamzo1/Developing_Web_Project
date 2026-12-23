@@ -302,7 +302,7 @@ export function Confirm({
     </Dialog>
   );
 }
-export function Gallery({ images = [], title, fallback }) {
+export function Gallery({ images = [], title, fallback, vertical = false }) {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -312,7 +312,7 @@ export function Gallery({ images = [], title, fallback }) {
   const photos = images.length ? images : fallback ? [fallback] : [];
   const active = photos[Math.min(index, Math.max(0, photos.length - 1))];
   return (
-    <div className={s.gallery}>
+    <div className={`${s.gallery} ${vertical ? s.galleryVertical : ""}`}>
       <button
         className={s.imageButton}
         disabled={!photos.length}

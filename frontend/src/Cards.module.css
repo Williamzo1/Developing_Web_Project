@@ -1,80 +1,266 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s8);
+  grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
+  gap: var(--s10) var(--s6);
 }
 .grid > * {
   min-width: 0;
 }
-.grid > [data-reveal="visible"]:nth-child(3n + 2) { transition-delay: 70ms; }
-.grid > [data-reveal="visible"]:nth-child(3n + 3) { transition-delay: 140ms; }
+/* Thẻ hiện lần lượt khi cuộn tới (Reveal), lệch nhau theo cột. */
+.grid > [data-reveal="visible"]:nth-child(4n + 2) { transition-delay: 60ms; }
+.grid > [data-reveal="visible"]:nth-child(4n + 3) { transition-delay: 120ms; }
+.grid > [data-reveal="visible"]:nth-child(4n + 4) { transition-delay: 180ms; }
+.cell {
+  height: 100%;
+}
 .card {
   display: flex;
   flex-direction: column;
   height: 100%;
   text-decoration: none;
-  color: var(--text);
+  color: var(--text) !important;
 }
-.card > img,
-.card > div:first-child {
-  transition: transform 0.45s var(--ease);
+.frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  background: var(--surface);
 }
-.card:hover > img,
-.card:hover > div:first-child {
-  transform: translateY(-4px);
+.frame .image {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  transition: transform 0.7s var(--ease-out, ease);
+}
+.square .image {
+  aspect-ratio: 1/1;
+}
+.wide .image {
+  aspect-ratio: 16/10;
+}
+.card:hover .image {
+  transform: scale(1.045);
+}
+.flag {
+  position: absolute;
+  top: var(--s3);
+  left: var(--s3);
+  padding: 2px var(--s2);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.copy {
+  padding-top: var(--s3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.maker {
+  font-size: var(--small);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.copy h3 {
+  margin: 0;
+  font: 500 var(--label) / 1.45 var(--font-body);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .card:hover h3 {
   text-decoration: underline;
-  text-underline-offset: 5px;
+  text-underline-offset: 3px;
 }
-.copy {
-  padding-top: var(--s4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
+.copy .headline {
+  font: 400 1.25rem / 1.35 var(--font-heading);
+  margin-top: var(--s1);
 }
-.copy h3 {
-  font-size: var(--h3);
-  margin: 0;
-}
-.copy h3 {
-  overflow-wrap: anywhere;
-}
-.copy p {
+.price {
+  margin: var(--s1) 0 0;
   font-size: var(--label);
-  color: var(--muted);
-  margin: 0;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-  overflow-wrap: anywhere;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.copy small {
+.price span {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.meta {
+  margin: 0;
   font-size: var(--small);
   color: var(--muted);
 }
-.copy strong {
-  font-size: var(--body);
-  font-weight: 600;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
 .read {
-  font-size: var(--label);
-  font-weight: 600;
   margin-top: var(--s2);
-  color: var(--accent);
+  font-size: var(--small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-@media (max-width: 950px) {
+
+/* Thẻ xưởng: ảnh bìa, huy hiệu chữ cái đè lên mép ảnh, các nhãn nhỏ. */
+.brand {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  background: var(--paper);
+  transition:
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+.brand:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-soft);
+}
+.brand .frame {
+  border-radius: 0;
+}
+.brandBody {
+  position: relative;
+  padding: 36px var(--s5) var(--s5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  flex: 1;
+}
+.avatar {
+  position: absolute;
+  top: -28px;
+  left: var(--s5);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 3px solid var(--paper);
+  background: var(--men-lam, #23447a);
+  color: #fff;
+  font: 500 1.125rem/1 var(--font-heading);
+}
+.brandBody h3 {
+  margin: 0;
+  font: 400 1.375rem / 1.25 var(--font-heading);
+}
+.clamp {
+  margin: 0;
+  font-size: var(--small);
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: auto;
+  padding-top: var(--s2);
+}
+.chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--s2);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 500;
+}
+.chips .open {
+  background: #e3efe6;
+  color: #22543a;
+}
+
+/* Băng chuyền. */
+.carousel {
+  position: relative;
+}
+.track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc(
+    (100% - (var(--columns, 4) - 1) * var(--s6)) / var(--columns, 4)
+  );
+  gap: var(--s6);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  padding-bottom: var(--s2);
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+.track > * {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+.arrow {
+  position: absolute;
+  top: calc(50% - 44px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s var(--ease-out, ease);
+}
+.arrow:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+.arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.prev {
+  left: -22px;
+}
+.next {
+  right: -22px;
+}
+
+@media (max-width: 1100px) {
   .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(min(var(--columns, 3), 3), minmax(0, 1fr));
+  }
+  .track {
+    grid-auto-columns: calc((100% - 2 * var(--s6)) / 3);
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 700px) {
   .grid {
-    grid-template-columns: 1fr;
-    gap: var(--s8);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s8) var(--s4);
+  }
+  .track {
+    grid-auto-columns: 72%;
+  }
+  .arrow {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame .image,
+  .arrow {
+    transition: none;
   }
 }
