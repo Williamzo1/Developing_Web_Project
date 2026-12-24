@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { api, ApiError } from "./api";
 import { useMutation } from "./useApi";
+import { trackUploads, discardUploads } from "./uploads";
 import { ChevronLeft, ChevronRight, X, ImagePlus } from "lucide-react";
 import { Photo, Feedback } from "./UI";
 import s from "./MediaPicker.module.css";
@@ -31,8 +32,16 @@ export default function MediaPicker({
       [...files].forEach((f) => form.append("files", f));
       return api("/api/media", { method: "POST", body: form });
     });
-    if (r.ok) onChange(single ? r.data.slice(0, 1) : [...images, ...r.data]);
+    if (r.ok) {
+      trackUploads(r.data);
+      onChange(single ? r.data.slice(0, 1) : [...images, ...r.data]);
+      if (single) discardUploads(images); // ảnh mới thay chỗ ảnh cũ
+    }
     ref.current.value = "";
+  }
+  function remove(i) {
+    onChange(images.filter((_, n) => n !== i));
+    discardUploads([images[i]]);
   }
   function move(i, delta) {
     const next = [...images];
@@ -81,7 +90,7 @@ export default function MediaPicker({
               <button
                 type="button"
                 className={s.remove}
-                onClick={() => onChange(images.filter((_, n) => n !== i))}
+                onClick={() => remove(i)}
                 aria-label={"Bỏ chọn ảnh " + (i + 1)}
                 title="Bỏ chọn"
               >

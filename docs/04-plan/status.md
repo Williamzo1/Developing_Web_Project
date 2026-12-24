@@ -1,5 +1,13 @@
 # Hiện trạng cài đặt
 
+## Bỏ chọn ảnh vừa tải lên thì xóa luôn (FR-MEDIA-04) — 2026-12-24
+
+- Trước đây nút "Bỏ chọn" trong `MediaPicker` chỉ gỡ ảnh khỏi form, ảnh vẫn nằm trong bảng `media` và trên Cloudinary. Nay ảnh tải lên từ khi mở trang được xóa bằng `DELETE /api/media/{id}`; ô chỉ nhận một ảnh cũng xóa ảnh vừa bị thay. Logic ở `frontend/src/uploads.js`, dùng chung cho mọi form có ảnh. Không đổi API.
+- Ảnh có sẵn của nội dung đã lưu không bị xóa khi bỏ chọn; ảnh đã kịp gắn được backend giữ lại (409).
+- **Còn lại**: rời trang khi chưa lưu, hoặc xóa cả công đoạn/mốc có ảnh vừa tải lên, vẫn để lại ảnh thừa.
+- Đã kiểm: `npm test` 12/12, build Docker frontend; trên trình duyệt với Neon và Cloudinary thật (trang sửa sản phẩm): ảnh mới mất khỏi DB và Cloudinary, ảnh cũ còn nguyên. Cũng đã chạy được với Neon/Cloudinary thật: đăng nhập 5 tài khoản mẫu, upload, đọc ba cỡ, chặn sai chủ, xóa. OTP qua Gmail do người dùng tự thử, hoạt động.
+- **Chưa kiểm** trên giao diện: ô một ảnh (ảnh bìa tin tức), các form lô, chứng nhận, hồ sơ xưởng, báo giá; bước lưu kèm ảnh mới.
+
 ## Gộp `master` vào `feat/huy_fontend` — 2026-12-24
 
 - Mang về bản đồ Leaflet (ADR-0018), chế độ Wi-Fi quét QR và các sửa quyền lô/ảnh bìa ở backend. Xung đột duy nhất là file này; giữ mục của cả hai nhánh.

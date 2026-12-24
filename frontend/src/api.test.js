@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { api, allPages, query, session, ApiError } from "./api.js";
 import { normalize, money, mediaUrl } from "./format.js";
+import { trackUploads, discardUploads } from "./uploads.js";
 const storage = /* @__PURE__ */ new Map();
 globalThis.sessionStorage = {
   getItem: (k) => storage.get(k) || null,
@@ -88,6 +89,24 @@ test("API client: xác thực, lỗi, dữ liệu và phân trang", async (t) =>
           await api("/api/media", { method: "POST", body: form }),
           [],
         );
+      },
+    );
+    await t.test(
+      "bỏ chọn chỉ xóa ảnh vừa tải lên, một lần, và bỏ qua 409",
+      async () => {
+        const calls = [];
+        globalThis.fetch = async (path, options) => {
+          calls.push(options.method + " " + path);
+          return path.endsWith("/8")
+            ? new Response("{}", { status: 409 })
+            : new Response(null, { status: 204 });
+        };
+        trackUploads([{ id: 7 }, { id: 8 }]);
+        await discardUploads([{ id: 3 }]); // ảnh có sẵn của nội dung đã lưu
+        assert.deepEqual(calls, []);
+        await discardUploads([{ id: 7 }, { id: 8 }]);
+        await discardUploads([{ id: 7 }]);
+        assert.deepEqual(calls, ["DELETE /api/media/7", "DELETE /api/media/8"]);
       },
     );
     await t.test("QR riêng được tải bằng token và blob", async () => {
