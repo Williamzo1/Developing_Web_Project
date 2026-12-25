@@ -1,5 +1,36 @@
 # Hiện trạng cài đặt
 
+## Bình gốm qua lửa và mã QR gạch men — 2026-12-25
+
+Chỉ đổi frontend; không đổi API, schema hay thư viện. Lấy từ hai mẫu "Qua lửa" và "Tường gạch" trong bản thiết kế "Mẫu giao diện vCraft".
+
+- **Hoạt ảnh gốm** (`KilnSection` → `KilnJourney`, phần vẽ WebGL ở `kiln.js`): bình 3D đi qua bảy công đoạn, từ ủ đất đến ra lò, ở trang chủ và `/cau-chuyen`. Tự chạy một lượt, có nút dừng, kéo hoặc bấm từng mốc. Chỉ tải khi cuộn tới gần; máy không có WebGL thì hiện ảnh tĩnh. Nội dung là quy trình chung, không phải số liệu của một lô.
+- **Mã QR gạch men** (`TileQr`, phần vẽ ở `qrMural.js`; FR-BATCH-04): đọc lại PNG của backend rồi ghép bằng gạch, nên vẫn mã hóa đúng địa chỉ đó (Q-20 giữ nguyên). Mở đầu bằng tranh ghép từ ảnh lô rồi lật thành QR. Có ở trang lô, trang chủ và trang sửa lô của xưởng. Nút tải vẫn trả PNG đen trắng để in.
+
+Kiểm chứng: `npm test` 15/15, `npm run build`; Chrome headless 1440 px với **API giả**, QR sinh bằng ZXing 3.5.3 như backend. 45 biến thể (cỡ, độ mờ, góc nghiêng) mỗi nơi: ZXing đọc 43–45/45, OpenCV 35–42/45. **Chưa kiểm**: backend thật, điện thoại thật, ảnh Cloudinary, màn hẹp, ảnh tĩnh khi thiếu WebGL.
+
+## Khu vực tài khoản theo phong cách trang chủ — 2026-12-24
+
+Chỉ đổi giao diện; không đổi luồng, API hay thư viện.
+
+- Trang nghệ nhân và người mua chuyển từ hướng Organic (nền cát, bo 16–32 px, thanh bên tối) sang ngôn ngữ của trang chủ: nền trắng, mảng kem, viền mảnh, nút mực, bo 3–4 px, tiêu đề Fraunces nét 400. Tổng quan xưởng có khối nâu kèm ảnh bìa của xưởng.
+- Khu Ban quản lý dùng chung khung và thành phần nên đổi theo.
+
+Kiểm chứng: `npm test`, `npm run build`; Chrome headless 1440 px trên 15 trang tài khoản và trang chủ (dữ liệu demo, chỉ đọc; danh sách và chi tiết yêu cầu của người mua, chi tiết yêu cầu của xưởng dùng dữ liệu giả lập). **Chưa kiểm** màn hẹp và các trang quản trị ngoài Tổng quan, Nội dung nổi bật.
+
+## Sửa 8 điểm UX — 2026-12-24
+
+Chỉ đổi frontend; không đổi API, schema hay thư viện.
+
+- **Truy xuất (FR-PROD, FR-BATCH):** `SequenceEditor` gửi kèm `id` của công đoạn/mốc và đọc lại `id` của mục mới sau khi lưu. Trước đây đổi thứ tự hoặc xóa công đoạn ở giữa làm mốc của lô trỏ sang công đoạn khác mà không báo lỗi. Còn lại: xóa **hết** công đoạn rồi thêm mới trong cùng một lần lưu vẫn bị backend ghép theo vị trí (nhánh tương thích cũ trong `ProductService.updateSteps`). Dữ liệu đã bị lệch từ trước không tự sửa.
+- **Đăng ký cho xưởng:** `/dang-ky?vai-tro=ARTISAN` mở trang hướng dẫn liên hệ Ban quản lý (Q-33) thay vì biểu mẫu người mua. Chưa có kênh liên hệ cụ thể: Q-42.
+- **Giữ trang đích:** tham số `next` đi qua đăng ký, xác thực email và đăng nhập; chỉ nhận đường dẫn `/mua-si/…`.
+- **Tự cập nhật:** danh sách và chi tiết yêu cầu báo giá, tổng quan xưởng và badge đọc lại mỗi 12 giây khi tab đang mở và khi quay lại tab. Trang chi tiết tạm ngừng khi xưởng đang nhập báo giá.
+- **Danh mục:** thêm sắp xếp mới nhất/giá (sản phẩm) và mới nhất (xưởng) ở backend. Từ khóa có dấu tìm ở backend; từ khóa không dấu và sắp theo tên vẫn tải hết danh sách để xử lý ở trình duyệt, vì backend tìm có phân biệt dấu. Lô và tin chưa có API tìm/sắp xếp.
+- Tiêu đề tab riêng cho từng trang; trang Câu chuyện mới (`Story.jsx`, nguồn ở [demo-content-sources.md](demo-content-sources.md)); chữ "Buyer" trên giao diện đổi thành "người mua sỉ".
+
+Kiểm chứng: `npm test` 14/14, `npm run build` đạt; Chrome headless 1440 px với backend thật trên stack Docker riêng (DB trống + seed, Mailpit): đăng ký → OTP → đăng nhập → về đúng biểu mẫu, sửa công đoạn/mốc, báo giá tự hiện, danh mục, tiêu đề, không lỗi JavaScript. **Chưa kiểm**: màn hẹp, bộ dữ liệu demo đầy đủ ảnh.
+
 ## Gộp `master` vào `feat/huy_fontend` — 2026-12-24
 
 - Mang về bản đồ Leaflet (ADR-0018), chế độ Wi-Fi quét QR và các sửa quyền lô/ảnh bìa ở backend. Xung đột duy nhất là file này; giữ mục của cả hai nhánh.

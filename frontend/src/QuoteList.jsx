@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ClipboardList, FilePlus2, Lock, Target, Radio } from "lucide-react";
-import { useApi } from "./useApi";
+import { LIVE, useApi } from "./useApi";
 import { query } from "./api";
 import { items, date } from "./format";
 import { ApiState, Button, Pagination } from "./UI";
@@ -21,6 +21,7 @@ export default function QuoteList({ artisan = false }) {
       page,
       size: 12,
     }),
+    { every: LIVE },
   );
   const base = artisan ? "/xuong/yeu-cau" : "/mua-si/yeu-cau";
   const list = items(resource.data);

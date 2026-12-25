@@ -6,7 +6,7 @@
   display: grid;
   gap: var(--s3);
   padding: var(--s4);
-  border-radius: 20px;
+  border-radius: var(--radius-m);
   border: 1.5px solid var(--glaze-neutral);
   background: var(--portal-content);
 }
@@ -52,7 +52,7 @@
   gap: 6px;
   margin: 0;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   font-size: 0.8125rem;
   font-weight: 600;
 }

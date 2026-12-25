@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ArrowUp, ArrowDown, Trash2, Plus, Save } from "lucide-react";
 import { api } from "./api";
 import { useMutation } from "./useApi";
+import { assignNewIds } from "./sequence";
 import { Button, Field, Feedback, Confirm } from "./UI";
 import MediaPicker from "./MediaPicker";
 import s from "./SequenceEditor.module.css";
@@ -41,9 +42,11 @@ export default function SequenceEditor({
   }
   async function save(e) {
     e.preventDefault();
+    // Gửi kèm id để backend giữ đúng công đoạn/mốc khi đổi thứ tự hoặc xóa ở giữa.
     const body = rows.map((r) =>
       milestones
         ? {
+            id: r.id ?? null,
             title: r.title,
             note: r.note || null,
             happenedOn: r.happenedOn,
@@ -51,6 +54,7 @@ export default function SequenceEditor({
             mediaIds: r.images.map((i) => i.id),
           }
         : {
+            id: r.id ?? null,
             name: r.name,
             description: r.description || null,
             mediaIds: r.images.map((i) => i.id),
@@ -60,7 +64,17 @@ export default function SequenceEditor({
       () => api(endpoint, { method: "PUT", body }),
       "Đã lưu " + (milestones ? "mốc sản xuất." : "quy trình sản phẩm."),
     );
-    if (result.ok) onSaved?.();
+    if (!result.ok) return;
+    if (rows.some((r) => !r.id)) {
+      const saved = await api(endpoint.replace(/\/(steps|milestones)$/, ""))
+        .then((detail) => (milestones ? detail.milestones : detail.steps) || [])
+        .catch(() => []);
+      const ids = assignNewIds(rows, saved);
+      setRows((current) =>
+        current.map((r) => (ids.has(r.key) ? { ...r, id: ids.get(r.key) } : r)),
+      );
+    }
+    onSaved?.();
   }
   return (
     <form className={s.root} onSubmit={save}>

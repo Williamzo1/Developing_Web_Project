@@ -25,6 +25,7 @@ import { ApiState, Field, Button, Feedback, Confirm, Notice } from "./UI";
 import { PortalHeading } from "./Portal";
 import MediaPicker from "./MediaPicker";
 import SequenceEditor from "./SequenceEditor";
+import TileQr from "./TileQr";
 import f from "./QuoteEditor.module.css";
 import s from "./BatchEditor.module.css";
 
@@ -565,11 +566,10 @@ function BatchSharing({ batch }) {
 
       <div className={s.qrBox}>
         {qr ? (
-          <img
+          <TileQr
             src={qr}
+            picture={batch.images?.[0]}
             alt={"Mã QR lô " + batch.publicCode}
-            width="200"
-            height="200"
           />
         ) : (
           <div className={s.qrEmpty}>

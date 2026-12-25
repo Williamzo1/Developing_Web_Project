@@ -10,9 +10,9 @@ import {
   WorkshopDetail,
   BatchDetail,
   NewsDetail,
-  Story,
   NotFound,
 } from "./Detail";
+import Story from "./Story";
 import { Login, Register, VerifyEmail } from "./AuthPages";
 import WorkshopMap from "./TileMap";
 import Portal, { Account, ArtisanHome } from "./Portal";
@@ -55,7 +55,6 @@ class ErrorBoundary extends Component {
 function NavigationEffects() {
   const location = useLocation();
   useEffect(() => {
-    document.title = "vCraft · Gốm thủ công, chuyện từ những bàn tay";
     if (location.hash) {
       requestAnimationFrame(() =>
         document

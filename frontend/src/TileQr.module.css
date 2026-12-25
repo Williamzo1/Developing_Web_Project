@@ -1,0 +1,34 @@
+.wall {
+  width: 100%;
+  max-width: 380px;
+}
+.face {
+  position: relative;
+  aspect-ratio: 1;
+  background: #fff; /* nền trắng giữ mã PNG dự phòng quét được */
+}
+.face img,
+.face canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.face .hidden {
+  visibility: hidden;
+}
+.flips {
+  cursor: pointer;
+}
+.toggle {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--small);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

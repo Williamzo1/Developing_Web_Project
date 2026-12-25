@@ -74,14 +74,18 @@ export function Guard({ role }) {
   const location = useLocation();
   if (auth.loading)
     return (
-      <div className="shell section">
-        <Notice loading />
+      <div className="market">
+        <div className="shell section">
+          <Notice loading />
+        </div>
       </div>
     );
   if (auth.error)
     return (
-      <div className="shell section">
-        <Notice error={auth.error} retry={auth.restore} />
+      <div className="market">
+        <div className="shell section">
+          <Notice error={auth.error} retry={auth.restore} />
+        </div>
       </div>
     );
   if (!auth.actor)
@@ -96,10 +100,12 @@ export function Guard({ role }) {
     );
   if (auth.actor.role !== role)
     return (
-      <div className="shell section">
-        <h1>Khu vực dành riêng</h1>
-        <p>Tài khoản của bạn không có quyền truy cập khu vực này.</p>
-        <a href={accountHome(auth.actor.role)}>Về khu vực của tôi</a>
+      <div className="market">
+        <div className="shell section">
+          <h1>Khu vực dành riêng</h1>
+          <p>Tài khoản của bạn không có quyền truy cập khu vực này.</p>
+          <a href={accountHome(auth.actor.role)}>Về khu vực của tôi</a>
+        </div>
       </div>
     );
   return <Outlet />;

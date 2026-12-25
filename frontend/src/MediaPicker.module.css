@@ -22,20 +22,20 @@
 }
 .item {
   position: relative;
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   overflow: hidden;
 }
 .item img,
 .item > div:first-child {
   aspect-ratio: 1;
-  border-radius: 18px;
+  border-radius: var(--radius-m);
 }
 .cover {
   position: absolute;
   top: var(--s2);
   left: var(--s2);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: var(--ink);
   color: var(--inverse);
   font-size: 0.75rem;
@@ -56,7 +56,7 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--portal-card, var(--paper));
   color: var(--ink);
   box-shadow: var(--shadow-soft);
@@ -82,7 +82,7 @@
   justify-content: center;
   gap: 6px;
   padding: var(--s3);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   border: 1.5px dashed var(--clay);
   background: var(--portal-content, var(--surface));
   color: var(--muted);

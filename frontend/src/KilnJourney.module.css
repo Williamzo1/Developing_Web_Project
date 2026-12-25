@@ -1,0 +1,236 @@
+/* --ground, --big, --on, --glow do KilnJourney.jsx đổi theo nhiệt độ lò. */
+.scene {
+  --ground: var(--soft);
+  --big: var(--clay);
+  --on: var(--ink);
+  --glow: 0;
+  position: relative;
+  /* vừa phần màn hình dưới thanh đầu trang để luôn thấy hàng công đoạn */
+  --scene: clamp(560px, calc(100vh - var(--header-h, 132px)), 800px);
+  height: var(--scene);
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--on);
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 1200px;
+  height: 1200px;
+  margin: -600px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 226, 120, 0.95) 0,
+    rgba(255, 196, 66, 0.55) 26%,
+    rgba(255, 150, 30, 0) 62%
+  );
+  opacity: var(--glow);
+}
+.big {
+  position: absolute;
+  inset: 24px 0 auto;
+  text-align: center;
+  font: 700 min(30vw, calc(var(--scene) * 0.54)) / 0.95 var(--font-heading);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--big);
+  user-select: none;
+}
+.vase,
+.still {
+  position: absolute;
+  left: 50%;
+  top: 20px;
+  height: calc(100% - 76px);
+  aspect-ratio: 720 / 704;
+  transform: translateX(-50%);
+}
+.still {
+  top: 40px;
+  height: calc(100% - 210px);
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+.copy {
+  position: absolute;
+  inset: auto 0 164px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.copy > * {
+  pointer-events: auto;
+}
+.intro {
+  width: 330px;
+}
+.stage {
+  width: 300px;
+}
+.scene h2,
+.scene h3 {
+  margin: 0 0 var(--s4);
+  color: inherit;
+}
+.scene h2 {
+  font-size: 3rem;
+}
+.scene h3 {
+  margin-bottom: var(--s2);
+  font-size: 2.25rem;
+  font-weight: 400;
+}
+.stage p {
+  margin: 0;
+}
+.stage .text {
+  min-height: 7em;
+}
+.play {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-s);
+  background: none;
+  color: inherit;
+  font-weight: 500;
+}
+.play:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.track {
+  position: absolute;
+  inset: auto 0 0;
+  height: 150px;
+}
+.track > svg {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 104px;
+  overflow: visible;
+}
+.fill {
+  fill: var(--on);
+  fill-opacity: 0.14;
+}
+.line {
+  fill: none;
+  stroke: var(--on);
+  stroke-width: 3;
+}
+.track input[type="range"] {
+  position: absolute;
+  z-index: 3;
+  left: 7.142%;
+  top: 0;
+  width: 85.716%;
+  height: 104px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.handle {
+  position: absolute;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  margin: -23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--on);
+  color: var(--ground);
+  box-shadow: 0 0 0 5px var(--ground);
+  pointer-events: none;
+}
+.track input:focus-visible ~ .handle {
+  outline: 3px solid var(--on);
+  outline-offset: 8px;
+}
+.stops {
+  position: absolute;
+  z-index: 4;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.stops button {
+  min-height: 46px;
+  padding: 0 var(--s1);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 500;
+}
+.stops button:hover,
+.stops button[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.stops button[aria-current] {
+  font-weight: 700;
+}
+
+.scene button:focus-visible {
+  outline: 3px solid var(--on);
+  outline-offset: -3px;
+}
+@media (max-width: 1100px) {
+  .scene {
+    height: auto;
+    padding-top: 520px;
+  }
+  .vase {
+    width: 540px;
+    height: 528px;
+    top: 0;
+  }
+  .still {
+    top: 40px;
+    height: 440px;
+  }
+  .copy {
+    position: relative;
+    inset: auto;
+    align-items: flex-start;
+    gap: var(--s8);
+  }
+  .track {
+    position: relative;
+    margin-top: var(--s8);
+  }
+}
+@media (max-width: 700px) {
+  .scene {
+    padding-top: 380px;
+  }
+  .vase {
+    width: 390px;
+    height: 380px;
+  }
+  .still {
+    width: 280px;
+    height: 320px;
+  }
+  .copy {
+    flex-direction: column;
+  }
+  .scene h2 {
+    font-size: 2.25rem;
+  }
+  .stops button {
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+}

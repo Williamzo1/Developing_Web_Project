@@ -7,7 +7,7 @@
 - **Gợi ý cũng là giả định làm việc**: cho đến khi nhóm chốt, mã và tài liệu thiết kế tạm đi theo gợi ý để không bị chặn. Gợi ý không phải quyết định.
 - Khi chốt một câu: điền dòng **Nhóm chốt** (phương án, ngày, ai chốt), đổi trạng thái trong bảng mục lục thành `Đã chốt`, rồi sửa các chỗ ghi "Giả định Q-xx" trong `functional-requirements.md` và tài liệu thiết kế liên quan trong cùng một lần thay đổi. Quyết định lớn thì thêm ADR.
 - Câu đã chốt giữ lại để tra cứu, không xóa, không đánh số lại.
-- AI gặp điểm mơ hồ mới: thêm câu hỏi (mã kế tiếp, hiện là **Q-41**) kèm gợi ý, rồi báo người dùng.
+- AI gặp điểm mơ hồ mới: thêm câu hỏi (mã kế tiếp, hiện là **Q-43**) kèm gợi ý, rồi báo người dùng.
 - Nhãn mức ảnh hưởng: 🔴 chặn schema/kiến trúc — chốt trước khi code · 🟡 ảnh hưởng một module · 🟢 chốt lúc nào cũng được.
 
 ## Quyết định bổ sung ngày 2026-11-30
@@ -61,6 +61,7 @@ Nhóm đã ủy quyền ChatGPT tự quyết phương án phù hợp. Q-16/22/24
 | Q-23 | Phương án demo/triển khai | C | 🔴 | Triển khai Internet là bắt buộc (Q-09); chọn nơi đặt máy chủ | Đã chốt |
 | Q-40 | Phạm vi bảo mật ảnh của lô riêng tư | C | 🔴 | Bảo vệ cả byte ảnh, kiểm quyền/share token từng request | Đã chốt |
 | Q-41 | Phạm vi và xử lý báo cáo vi phạm | B | 🟡 | Khách/Buyer/Artisan báo cáo nội dung public; Admin HIDE/DISMISS, giữ lịch sử | Đã quyết theo ủy quyền; ADR-0015 |
+| Q-42 | Kênh liên hệ Ban quản lý cho xưởng muốn tham gia | B | 🟢 | Hiện chỉ hướng dẫn chung, chưa ghi email/SĐT | Còn mở |
 | Q-39 | Xác thực email và SĐT bằng cách nào | C | 🔴 | Email bằng mã OTP; SĐT chỉ kiểm định dạng | Đã chốt |
 | Q-18 | CSS thuần hay thư viện UI | D | 🔴 | CSS thuần + CSS Modules | Đã chốt |
 | Q-24 | Nguồn ảnh và dữ liệu demo | D | 🟡 | Ảnh giấy phép tự do, ghi nguồn | Đã chốt |
@@ -367,3 +368,9 @@ Nhóm không tự chốt được các câu này, nhưng nên thống nhất **p
 - PENDING → HIDDEN hoặc DISMISSED bằng quyết định Admin có version và ghi chú. HIDE ẩn nội dung cùng transaction; DISMISS không đổi nội dung. Target bị xóa vẫn giữ snapshot báo cáo và cho DISMISS, không giả vờ ẩn thành công. Không có tự động ẩn hoặc tự xóa lịch sử.
 - Mỗi account tối đa 20 báo cáo thành công/giờ; Guest 10/IP kết nối/giờ, không tin X-Forwarded-For. Chặn trùng đang chờ theo nguồn + target. Biên nhận public chỉ id/status/createdAt; không mở API tra cứu công khai. Proxy có thể gom nhiều khách vào một IP; cần kiểm khi vận hành. Chi tiết schema/quyền tại ADR-0015.
 - Trạng thái: đã viết source/V11; chưa chạy DB/HTTP. Quyết định áp dụng theo ủy quyền “ChatGPT tự quyết định tối ưu” và yêu cầu tiếp tục chức năng, không phải xác nhận nghiệm thu của nhóm.
+
+## Q-42 — Kênh liên hệ Ban quản lý cho xưởng muốn tham gia
+
+- **Bối cảnh:** Admin cấp tài khoản hộ (Q-33) nên trang "Mở gian trưng bày" chỉ hướng dẫn liên hệ Ban quản lý, nhưng chưa có email hay số điện thoại nào được chốt.
+- **Gợi ý:** dùng một email chung của nhóm khi triển khai. Tạm thời trang không ghi địa chỉ để khỏi bịa thông tin.
+- **Nhóm chốt:** _(chưa)_

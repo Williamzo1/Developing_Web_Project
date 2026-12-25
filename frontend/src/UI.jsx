@@ -46,7 +46,8 @@ export function Notice({ loading, error, retry, children, title }) {
           ? "Nội dung không tồn tại hoặc không còn khả dụng."
           : error?.message || children || "Chưa có nội dung được công bố."}
       </p>
-      {error?.status === 409 && error.code !== "SHARE_TOKEN_REQUIRED" && (
+      {error?.status === 409 &&
+        !["SHARE_TOKEN_REQUIRED", "STEP_IN_USE"].includes(error.code) && (
         <p>
           Hãy tải lại để xem phiên bản mới nhất; các thay đổi chưa lưu vẫn nằm
           trong biểu mẫu.

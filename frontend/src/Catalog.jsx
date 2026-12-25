@@ -1,7 +1,9 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { X } from "lucide-react";
 import { useApi } from "./useApi";
+import { useTitle } from "./useTitle";
+import { planCatalog, sorts } from "./catalogQuery";
 import { query } from "./api";
 import { normalize, items, kinds, newsKinds } from "./format";
 import { ApiState, Pagination, Notice } from "./UI";
@@ -55,6 +57,19 @@ const config = {
     placeholder: "Tìm bài viết…",
   },
 };
+// Chờ người dùng ngừng gõ một nhịp rồi mới gọi API.
+function useSettled(value, delay = 250) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    if (!value) {
+      setSettled(value);
+      return undefined;
+    }
+    const timer = setTimeout(() => setSettled(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return settled;
+}
 // Một nhóm lọc dạng danh sách chọn một (radio) trong cột bên trái.
 function FilterGroup({ title, name, value, options, onChange, resource }) {
   return (
@@ -90,8 +105,11 @@ export default function Catalog({ type = "products" }) {
   const c = config[type];
   const page = Math.max(0, Number(params.get("trang")) || 0);
   const term = params.get("tim") || "";
-  const sort = params.get("sap-xep") || "";
-  const all = !!term || !!sort;
+  const plan = planCatalog(type, useSettled(term), params.get("sap-xep") || "");
+  const { sort } = plan;
+  // Chỉ tải hết danh sách khi phải lọc/sắp xếp ở trình duyệt.
+  const all = plan.filterHere || plan.sortHere;
+  useTitle(c.label);
   const filters = {
     page: all ? void 0 : page,
     size: 12,
@@ -100,6 +118,7 @@ export default function Catalog({ type = "products" }) {
     tagSlug: params.get("the"),
     kind: params.get("loai"),
     productId: type === "batches" ? params.get("san-pham") : void 0,
+    ...plan.params,
   };
   const resource = useApi(query(c.endpoint, filters), { all });
   const categories = useApi(
@@ -120,10 +139,13 @@ export default function Catalog({ type = "products" }) {
   };
   let list = items(resource.data);
   if (all) {
-    list = list.filter((item) =>
-      normalize(item.name || item.title || item.code).includes(normalize(term)),
-    );
-    if (sort === "ten")
+    if (plan.filterHere)
+      list = list.filter((item) =>
+        normalize(item.name || item.title || item.code).includes(
+          normalize(plan.term),
+        ),
+      );
+    if (plan.sortHere)
       list = [...list].sort((a, b) =>
         (a.name || a.title || "").localeCompare(b.name || b.title || "", "vi"),
       );
@@ -251,7 +273,11 @@ export default function Catalog({ type = "products" }) {
                 onChange={(e) => update("sap-xep", e.target.value)}
               >
                 <option value="">Mặc định</option>
-                <option value="ten">Tên từ A đến Z</option>
+                {sorts[type].map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </label>
           </div>

@@ -39,8 +39,9 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import { useAuth } from "./Auth";
-import { useMutation, useApi } from "./useApi";
-import { Button, Confirm, Feedback, ApiState, Field } from "./UI";
+import { LIVE, useMutation, useApi } from "./useApi";
+import { useTitle } from "./useTitle";
+import { Button, Confirm, Feedback, ApiState, Field, Photo } from "./UI";
 import {
   PageMotion,
   StatGrid,
@@ -130,9 +131,18 @@ function useUnreadBadge(enabled) {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const refresh = () => setTick((n) => n + 1);
+    const poll = () => !document.hidden && refresh();
     window.addEventListener("vcraft:badge", refresh);
-    return () => window.removeEventListener("vcraft:badge", refresh);
-  }, []);
+    if (!enabled)
+      return () => window.removeEventListener("vcraft:badge", refresh);
+    const timer = setInterval(poll, LIVE);
+    window.addEventListener("focus", poll);
+    return () => {
+      window.removeEventListener("vcraft:badge", refresh);
+      window.removeEventListener("focus", poll);
+      clearInterval(timer);
+    };
+  }, [enabled]);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
@@ -297,7 +307,6 @@ export default function Portal() {
   };
   const brand = (
     <Link className={s.brand} to={accountPath[actor.role]} translate="no">
-      <span className={s.brandMark} aria-hidden="true" />
       <span>
         vCraft
         <small>Khu vực {roleNames[actor.role].toLowerCase()}</small>
@@ -306,7 +315,7 @@ export default function Portal() {
   );
   return (
     <LazyMotion features={domAnimation} strict>
-      <div className={s.portal}>
+      <div className={`market account ${s.portal}`}>
         <a className="skip-link" href="#portal-main">
           Đến nội dung
         </a>
@@ -413,6 +422,7 @@ export default function Portal() {
   );
 }
 export function PortalHeading({ title, description, eyebrow, back, children }) {
+  useTitle(title);
   return (
     <div className={s.heading}>
       <div className={s.headingText}>
@@ -595,8 +605,12 @@ export function ArtisanHome() {
   const workshop = useApi("/api/artisan/workshop");
   const products = useApi("/api/artisan/products");
   const batches = useApi("/api/artisan/batches");
-  const inbox = useApi("/api/artisan/quote-requests?page=0&size=5");
-  const badge = useApi("/api/artisan/quote-requests/badge");
+  const inbox = useApi("/api/artisan/quote-requests?page=0&size=5", {
+    every: LIVE,
+  });
+  const badge = useApi("/api/artisan/quote-requests/badge", {
+    every: LIVE,
+  });
   const w = workshop.data;
   const productCount = products.data ? items(products.data).length : null;
   const batchCount = batches.data ? items(batches.data).length : null;
@@ -650,37 +664,45 @@ export function ArtisanHome() {
       <ApiState resource={workshop}>
         {w && (
           <section className={s.welcome}>
-            <p className={`${s.eyebrow} ${s.welcomeEyebrow}`}>
-              {w.lockedAt
-                ? "Xưởng đang bị khóa"
-                : w.approved
-                  ? "Xưởng đã được duyệt"
-                  : "Đang chờ Ban quản lý duyệt"}
-            </p>
-            <h2>{w.name}</h2>
-            <p>
-              {unread > 0
-                ? "Có " +
-                  unread +
-                  " yêu cầu mua sỉ mới đang chờ xưởng xem và báo giá."
-                : "Chưa có yêu cầu mới. Hồ sơ càng đầy đủ, người mua càng dễ tìm thấy xưởng."}
-            </p>
-            <div className={s.welcomeActions}>
-              <Button to="/xuong/yeu-cau" className={s.onDark}>
-                <MessagesSquare size={18} aria-hidden="true" />
-                {unread > 0 ? "Xem yêu cầu mới" : "Hộp yêu cầu"}
-              </Button>
-              {w.slug && w.approved && (
-                <Button
-                  to={"/nghe-nhan/" + w.slug}
-                  tone="brown"
-                  className={s.onDarkOutline}
-                >
-                  <ExternalLink size={18} aria-hidden="true" />
-                  Trang công khai
+            <div className={s.welcomeCopy}>
+              <p className={`${s.eyebrow} ${s.welcomeEyebrow}`}>
+                {w.lockedAt
+                  ? "Xưởng đang bị khóa"
+                  : w.approved
+                    ? "Xưởng đã được duyệt"
+                    : "Đang chờ Ban quản lý duyệt"}
+              </p>
+              <h2>{w.name}</h2>
+              <p>
+                {unread > 0
+                  ? "Có " +
+                    unread +
+                    " yêu cầu mua sỉ mới đang chờ xưởng xem và báo giá."
+                  : "Chưa có yêu cầu mới. Hồ sơ càng đầy đủ, người mua càng dễ tìm thấy xưởng."}
+              </p>
+              <div className={s.welcomeActions}>
+                <Button to="/xuong/yeu-cau" className={s.onDark}>
+                  <MessagesSquare size={18} aria-hidden="true" />
+                  {unread > 0 ? "Xem yêu cầu mới" : "Hộp yêu cầu"}
                 </Button>
-              )}
+                {w.slug && w.approved && (
+                  <Button
+                    to={"/nghe-nhan/" + w.slug}
+                    tone="brown"
+                    className={s.onDarkOutline}
+                  >
+                    <ExternalLink size={18} aria-hidden="true" />
+                    Trang công khai
+                  </Button>
+                )}
+              </div>
             </div>
+            <Photo
+              image={w.coverImage || "/images/market/workshop.jpg"}
+              size="large"
+              alt={"Hình ảnh " + w.name}
+              className={s.welcomePhoto}
+            />
           </section>
         )}
       </ApiState>

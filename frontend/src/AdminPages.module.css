@@ -40,7 +40,7 @@
 .cardIcon {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--radius-s);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -70,7 +70,7 @@
   flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: var(--portal-card);
   border: 1px solid var(--glaze-neutral);
 }
@@ -81,7 +81,7 @@
   min-height: 40px;
   padding: 0 var(--s4);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--muted);
   font: 600 var(--small) / 1 var(--font-body);
@@ -97,7 +97,7 @@
   font-style: normal;
   font-variant-numeric: tabular-nums;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: var(--glaze-neutral);
   color: var(--ink);
   font-size: 0.75rem;
@@ -137,7 +137,7 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 var(--s3);
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   border: 1.5px solid var(--clay);
   background: transparent;
   color: var(--ink);
@@ -169,7 +169,7 @@
 .iconBtn {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -200,7 +200,7 @@
   align-items: center;
   gap: var(--s3);
   padding: var(--s3) var(--s3) var(--s3) var(--s4);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--portal-card);
   border: 1px solid var(--glaze-neutral);
 }
@@ -248,7 +248,7 @@
   gap: var(--s3);
   padding: var(--s2);
   padding-right: var(--s3);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   border: 1.5px solid var(--glaze-neutral);
   background: var(--portal-content);
   color: var(--ink);
@@ -266,7 +266,7 @@
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -323,7 +323,7 @@
   justify-content: space-between;
   gap: var(--s4);
   padding: var(--s3) var(--s3) var(--s3) var(--s6);
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: var(--portal-sidebar);
   color: var(--inverse);
   box-shadow: var(--shadow-soft);
@@ -378,7 +378,7 @@
 .reason {
   margin: 0;
   padding: var(--s3) var(--s4);
-  border-radius: 14px;
+  border-radius: var(--radius-s);
   background: var(--portal-content);
   line-height: 1.6;
   white-space: pre-line;
@@ -403,7 +403,7 @@
   align-items: flex-start;
   gap: var(--s3);
   padding: var(--s4);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   border: 1.5px solid var(--glaze-neutral);
   background: var(--portal-content);
   color: var(--ink);
@@ -448,7 +448,7 @@
 }
 .profileCounts span {
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: var(--glaze-neutral);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -508,7 +508,7 @@
   gap: var(--s3);
   margin-top: var(--s5);
   padding: var(--s4);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--glaze-ochre);
   color: var(--ochre-strong);
   font-size: var(--small);
@@ -543,7 +543,7 @@
   gap: 6px;
   min-height: 40px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--glaze-terracotta);
   font: 600 var(--small) / 1 var(--font-body);

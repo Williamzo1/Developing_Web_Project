@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 import "leaflet/dist/leaflet.css";
+import { useTitle } from "./useTitle";
 import { useApi } from "./useApi";
 import { ApiState, Photo, Button, Check } from "./UI";
 import s from "./TileMap.module.css";
@@ -338,6 +339,7 @@ export function PinPopup({ pin }) {
 }
 
 export default function WorkshopMap() {
+  useTitle("Bản đồ làng nghề");
   const mapBox = useRef(null);
   const resource = useApi("/api/workshops/map");
   // Xưởng đang chọn và bộ lọc nằm trong URL để chia sẻ/tải lại vẫn giữ trạng thái.

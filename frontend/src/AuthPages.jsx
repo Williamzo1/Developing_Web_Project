@@ -9,9 +9,12 @@ import {
 import { accountHome, useAuth } from "./Auth";
 import { api, ApiError } from "./api";
 import { useMutation } from "./useApi";
+import { useTitle } from "./useTitle";
+import { buyerNext, withNext } from "./returnTo";
 import { Button, Field, Feedback, Check } from "./UI";
 import s from "./AuthPages.module.css";
-function AuthFrame({ title, description, children }) {
+function AuthFrame({ page, title, description, children }) {
+  useTitle(page);
   return (
     <section className={`shell section ${s.layout}`}>
       <div className={s.intro}>
@@ -39,7 +42,15 @@ export function Login() {
   const [role, setRole] = useState(
     params.get("vai-tro") === "ARTISAN" ? "ARTISAN" : "BUYER",
   );
-  if (auth.actor) return <Navigate to={accountHome(auth.actor.role)} replace />;
+  // Về đúng trang đang định mở nếu trang đó thuộc khu vực của vai trò vừa đăng nhập.
+  const next = params.get("next");
+  const target = (current) => {
+    const prefix = { BUYER: "/mua-si/", ARTISAN: "/xuong", ADMIN: "/quan-tri" }[
+      current
+    ];
+    return next?.startsWith(prefix) ? next : accountHome(current);
+  };
+  if (auth.actor) return <Navigate to={target(auth.actor.role)} replace />;
   async function submit(e) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -49,22 +60,11 @@ export function Login() {
         password: form.get("password"),
       }),
     );
-    if (r.ok) {
-      const next = params.get("next");
-      const own = accountHome(r.data.role);
-      const prefix = {
-        BUYER: "/mua-si/",
-        ARTISAN: "/xuong",
-        ADMIN: "/quan-tri",
-      }[r.data.role];
-      navigate(
-        next?.startsWith(prefix) && !next.startsWith("//") ? next : own,
-        { replace: true },
-      );
-    }
+    if (r.ok) navigate(target(r.data.role), { replace: true });
   }
   return (
     <AuthFrame
+      page="Đăng nhập"
       title="Chào bạn trở lại."
       description="Đăng nhập để theo dõi yêu cầu báo giá, hoặc quản lý hồ sơ, sản phẩm và lô hàng của xưởng."
     >
@@ -121,7 +121,8 @@ export function Login() {
         </Button>
       </form>
       <p className={s.bottom}>
-        Chưa có tài khoản Buyer? <Link to="/dang-ky">Đăng ký mua sỉ</Link>
+        Chưa có tài khoản người mua sỉ?{" "}
+        <Link to={withNext("/dang-ky", next)}>Đăng ký mua sỉ</Link>
       </p>
       <p className="muted">
         <small>
@@ -132,7 +133,52 @@ export function Login() {
     </AuthFrame>
   );
 }
+// Tài khoản xưởng do Ban quản lý cấp (Q-33), nên trang này hướng dẫn thay vì có biểu mẫu.
+function WorkshopGuide() {
+  return (
+    <AuthFrame
+      page="Mở gian trưng bày cho xưởng"
+      title="Mở gian trưng bày cho xưởng."
+      description="Giới thiệu nghề của gia đình, đăng sản phẩm, tạo mã QR cho từng lô và nhận yêu cầu báo giá từ người mua sỉ."
+    >
+      <h2>Tài khoản xưởng do Ban quản lý cấp</h2>
+      <p>
+        Mỗi xưởng được Ban quản lý làng nghề kiểm tra trước khi xuất hiện trên
+        vCraft, nên không có đăng ký trực tuyến cho xưởng.
+      </p>
+      <ol className={s.steps}>
+        <li>
+          <strong>Liên hệ Ban quản lý làng nghề</strong>
+          Cho biết tên xưởng, tên đăng nhập mong muốn, Gmail và trang Facebook
+          của xưởng để xác minh.
+        </li>
+        <li>
+          <strong>Nhận tài khoản</strong>
+          Ban quản lý tạo tài khoản và duyệt xưởng. Được duyệt rồi mới đăng nhập
+          được.
+        </li>
+        <li>
+          <strong>Hoàn thiện gian trưng bày</strong>
+          Thêm ảnh, câu chuyện, vị trí, lịch đón khách rồi đăng sản phẩm đầu
+          tiên.
+        </li>
+      </ol>
+      <Button to="/dang-nhap?vai-tro=ARTISAN">Xưởng đã có tài khoản</Button>
+      <p className={s.bottom}>
+        Bạn muốn mua sỉ? <Link to="/dang-ky">Đăng ký người mua sỉ</Link>
+      </p>
+    </AuthFrame>
+  );
+}
 export function Register() {
+  const [params] = useSearchParams();
+  return params.get("vai-tro") === "ARTISAN" ? (
+    <WorkshopGuide />
+  ) : (
+    <BuyerRegister next={buyerNext(params.get("next"))} />
+  );
+}
+function BuyerRegister({ next }) {
   const navigate = useNavigate();
   const mutation = useMutation();
   const [show, setShow] = useState(false);
@@ -162,13 +208,19 @@ export function Register() {
       });
     });
     if (r.ok)
-      navigate("/xac-thuc-email?ten=" + encodeURIComponent(payload.username));
+      navigate(
+        withNext(
+          "/xac-thuc-email?ten=" + encodeURIComponent(payload.username),
+          next,
+        ),
+      );
   }
   const err = (name) => mutation.error?.fieldErrors?.[name];
   return (
     <AuthFrame
+      page="Đăng ký mua sỉ"
       title="Tạo tài khoản mua sỉ."
-      description="Tạo tài khoản Buyer để trao đổi nhu cầu mua sỉ, nhận và so sánh báo giá từ các xưởng."
+      description="Tạo tài khoản người mua sỉ để trao đổi nhu cầu mua sỉ, nhận và so sánh báo giá từ các xưởng."
     >
       <h2>Đăng ký người mua sỉ</h2>
       <form className="stack" onSubmit={submit}>
@@ -242,11 +294,12 @@ export function Register() {
         </p>
         <Feedback mutation={mutation} />
         <Button type="submit" disabled={mutation.pending}>
-          {mutation.pending ? "Đang tạo tài khoản…" : "Đăng ký Buyer"}
+          {mutation.pending ? "Đang tạo tài khoản…" : "Đăng ký mua sỉ"}
         </Button>
       </form>
       <p className={s.bottom}>
-        Đã có tài khoản? <Link to="/dang-nhap">Đăng nhập</Link>
+        Đã có tài khoản?{" "}
+        <Link to={withNext("/dang-nhap", next)}>Đăng nhập</Link>
       </p>
     </AuthFrame>
   );
@@ -255,6 +308,7 @@ export function VerifyEmail() {
   const [params] = useSearchParams();
   const mutation = useMutation();
   const resend = useMutation();
+  const next = buyerNext(params.get("next"));
   const [done, setDone] = useState(false);
   const [username, setUsername] = useState(params.get("ten") || "");
   async function submit(e) {
@@ -271,14 +325,19 @@ export function VerifyEmail() {
   }
   return (
     <AuthFrame
+      page="Xác thực email"
       title="Xác thực email của bạn."
       description="Nhập mã OTP được gửi tới email đăng ký. Mã có hiệu lực trong 15 phút."
     >
       <h2>{done ? "Email đã được xác thực" : "Nhập mã xác thực"}</h2>
       {done ? (
         <>
-          <p>Bạn có thể đăng nhập và bắt đầu tạo yêu cầu mua sỉ.</p>
-          <Button to="/dang-nhap">Đến đăng nhập</Button>
+          <p>
+            {next
+              ? "Đăng nhập để tiếp tục yêu cầu báo giá bạn đang làm dở."
+              : "Bạn có thể đăng nhập và bắt đầu tạo yêu cầu mua sỉ."}
+          </p>
+          <Button to={withNext("/dang-nhap", next)}>Đến đăng nhập</Button>
         </>
       ) : (
         <>

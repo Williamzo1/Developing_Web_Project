@@ -7,6 +7,7 @@ import { date } from "./format";
 import { ApiState, Button, Photo } from "./UI";
 import { PinPopup, TileMap } from "./TileMap";
 import { useBeat, useSwap } from "./Showcase";
+import TileQr from "./TileQr";
 import swap from "./Showcase.module.css";
 import s from "./HomeSections.module.css";
 
@@ -170,12 +171,11 @@ export function BatchJourney({ batches, motion }) {
                 ))}
               </ol>
               <div className={s.qr}>
-                <img
+                <TileQr
+                  className={s.qrWall}
                   src={"/api/batches/" + code + "/qr.png"}
+                  picture={batch.images?.[0]}
                   alt={"Mã QR truy xuất lô " + batch.publicCode}
-                  width={96}
-                  height={96}
-                  loading="lazy"
                 />
                 <p>
                   Quét mã trên lô để xem đúng những mốc này.

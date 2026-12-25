@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Package,
@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "./Auth";
 import { api } from "./api";
-import { useApi, useMutation } from "./useApi";
+import { LIVE, useApi, useMutation } from "./useApi";
 import { ApiState, Button, Field, Confirm, Feedback, Gallery } from "./UI";
 import { PortalHeading } from "./Portal";
 import {
@@ -51,8 +51,12 @@ export default function QuoteDetail({ artisan = false }) {
     "/quote-requests/" +
     encodeURIComponent(id);
   const base = artisan ? "/xuong/yeu-cau" : "/mua-si/yeu-cau";
-  const resource = useApi(prefix);
-  const history = useApi(prefix + "/events");
+  // Báo giá/trạng thái mới tự hiện. Khi xưởng đang nhập dở báo giá thì tạm ngừng để
+  // không mất chữ; nếu yêu cầu đã đổi, lúc gửi backend trả 409 kèm nút tải lại.
+  const typing = useRef(false);
+  const live = { every: LIVE, paused: () => typing.current };
+  const resource = useApi(prefix, live);
+  const history = useApi(prefix + "/events", live);
   const mutation = useMutation();
   const [action, setAction] = useState(null);
   const r = resource.data;
@@ -68,7 +72,11 @@ export default function QuoteDetail({ artisan = false }) {
   );
   const mine = quotes[0];
   const accepted = quotes.find((q) => q.status === "ACCEPTED");
+  useEffect(() => {
+    typing.current = false;
+  }, [prefix]);
   const reload = () => {
+    typing.current = false;
     resource.reload();
     history.reload();
   };
@@ -234,6 +242,9 @@ export default function QuoteDetail({ artisan = false }) {
                     request={r}
                     mine={mine}
                     onSaved={reload}
+                    onTyping={() => {
+                      typing.current = true;
+                    }}
                     onWithdraw={() =>
                       setAction({
                         path: "/api/artisan/quotes/" + mine.id + "/withdraw",
@@ -579,7 +590,7 @@ function BuyerQuotes({ request: r, quotes, pending, onAccept }) {
   );
 }
 
-function ArtisanQuote({ request: r, mine, onSaved, onWithdraw }) {
+function ArtisanQuote({ request: r, mine, onSaved, onTyping, onWithdraw }) {
   const open = OPEN.includes(r.status);
   const canEdit =
     open && (!mine || ["SUBMITTED", "WITHDRAWN"].includes(mine.status));
@@ -649,6 +660,7 @@ function ArtisanQuote({ request: r, mine, onSaved, onWithdraw }) {
           request={r}
           quote={mine}
           onSaved={onSaved}
+          onTyping={onTyping}
         />
       )}
       {!mine && !open && (
@@ -680,7 +692,9 @@ function Timeline({ resource }) {
                 <time dateTime={event.createdAt}>
                   {dateTime(event.createdAt)}
                 </time>
-                {event.note && <p>{event.note}</p>}
+                {event.note && (
+                  <p>{event.note.replace(/^Buyer /, "Người mua ")}</p>
+                )}
               </div>
             </li>
           ))}
@@ -690,7 +704,7 @@ function Timeline({ resource }) {
   );
 }
 
-function QuoteForm({ request, quote, onSaved }) {
+function QuoteForm({ request, quote, onSaved, onTyping }) {
   const mutation = useMutation();
   const edit = quote?.status === "SUBMITTED";
   const [unitPrice, setUnitPrice] = useState(quote?.unitPrice ?? "");
@@ -734,7 +748,7 @@ function QuoteForm({ request, quote, onSaved }) {
       <h3>
         {edit ? "Sửa báo giá" : quote ? "Gửi lại báo giá" : "Gửi báo giá"}
       </h3>
-      <form className="stack" onSubmit={submit}>
+      <form className="stack" onSubmit={submit} onInput={onTyping}>
         <div className={s.formGrid}>
           <Field
             label="Đơn giá (₫)"

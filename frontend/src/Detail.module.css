@@ -355,16 +355,7 @@
   border-color: var(--surface);
 }
 
-/* Phần còn dùng chung (công đoạn, câu chuyện, tin). */
-.hero {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: var(--s16);
-  align-items: center;
-}
-.hero h1 {
-  line-height: 1.12;
-}
+/* Phần còn dùng chung (công đoạn, tin). */
 .description {
   margin-block: var(--s8);
   white-space: pre-wrap;
@@ -431,14 +422,7 @@
   padding: var(--s10);
 }
 .qr {
-  width: 200px;
-  height: 200px;
-  display: block;
-  margin-block: var(--s4) var(--s6);
-  object-fit: contain;
-  padding: var(--s3);
-  border-radius: var(--radius-m);
-  background: #fff;
+  margin-block: var(--s4);
 }
 .article {
   max-width: 880px;
@@ -511,7 +495,6 @@
 }
 @media (max-width: 1000px) {
   .product,
-  .hero,
   .twoColumns,
   .storyGrid,
   .traceGrid {

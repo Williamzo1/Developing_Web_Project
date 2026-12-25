@@ -12,6 +12,7 @@ import {
   Marquee,
 } from "./Cards";
 import { HeroSlider } from "./HeroSlider";
+import KilnSection from "./KilnSection";
 import {
   AlternatingBand,
   CategoryTabs,
@@ -126,6 +127,7 @@ export default function Home() {
           </Reveal>
         </div>
       </section>
+      <KilnSection enabled={motion.playing} />
       <Heritage />
       <section className={`shell section ${s.tight}`}>
         <SectionHead title="Sản phẩm nổi bật" to="/san-pham" label="Xem tất cả">

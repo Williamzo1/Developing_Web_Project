@@ -2,7 +2,7 @@
 
 ## Giao diện công khai kiểu sàn bán sỉ (2026-12-23)
 
-Phần công khai (mọi trang trong `PublicLayout`) theo cách trình bày của sàn bán sỉ hàng thủ công; khu vực tài khoản giữ hướng Organic. Chỉ học bố cục và cảm giác, không dùng nhận diện của bất kỳ thương hiệu nào.
+Phần công khai (mọi trang trong `PublicLayout`) theo cách trình bày của sàn bán sỉ hàng thủ công; khu vực tài khoản (nghệ nhân, người mua, ban quản lý) dùng cùng ngôn ngữ: khung `Portal` mang lớp `market account`, thanh bên trắng, thẻ viền mảnh bo 3–4 px, nút mực; `.market.account` trong `styles.css` định nghĩa lại các token riêng của khu này. Chỉ còn hình tròn ở avatar, chấm trạng thái, số bước và công tắc bật/tắt. Chỉ học bố cục và cảm giác, không dùng nhận diện của bất kỳ thương hiệu nào.
 
 - **Token** khai báo trên lớp `.market` trong `frontend/src/styles.css`: nền `#ffffff`, mảng kem `--surface #f7f4ef`, chữ mực `#1d1b18`, chữ phụ `#69635a`, viền `#e7e1d8`; nhấn men lam `--men-lam #23447a` (huy hiệu xưởng, thẻ đăng ký xưởng). Bo góc 3–4 px, ảnh trong mảng màu không bo, viên thuốc 999 px. Mảng màu trang chủ `--band-brown`, `--band-celadon`, `--band-straw`, `--band-clay`. Tiêu đề Fraunces nét 400, nội dung Epilogue; nhãn nhỏ in hoa giãn chữ.
 - **Nút**: chữ nhật đen chữ trắng; phụ là viền đen; `tone="light"` trắng trên nền tối. Không nhấc nút khi rê chuột.
@@ -16,7 +16,7 @@ Theo thiết kế đã được người dùng chốt tại [vCraft Figma](https
 
 Các đường dẫn chính hiện dùng `/nghe-nhan`, `/lo-mua-si`, `/lo/:code`, `/cau-chuyen`, `/xac-thuc-email`; vẫn hỗ trợ `/ho-gia-dinh`, `/lo-hang` và đích QR backend `/batches/:code` để tương thích. Tìm sản phẩm nằm cạnh đăng nhập/đăng ký. Video giữ đúng liên kết trong Figma; không có video MP4 nhúng để chuyển thành autoplay.
 
-Cuộn: reveal 400 ms, dịch 20 px, các thẻ trễ 70/140 ms và chỉ xuất hiện một lần; tắt chuyển động khi người dùng yêu cầu. Ảnh chi tiết dùng dialog phóng to có điều hướng. Không có giỏ hàng, thanh toán hoặc tài khoản demo trong giao diện.
+Cuộn: reveal 400 ms, dịch 20 px, các thẻ trễ 70/140 ms và chỉ xuất hiện một lần; tắt chuyển động khi người dùng yêu cầu. Ảnh chi tiết dùng dialog phóng to có điều hướng. Không có giỏ hàng, thanh toán hoặc tài khoản demo trong giao diện. Trang chủ và `/cau-chuyen` có bình gốm 3D đi qua bảy công đoạn; mã QR của lô hiển thị dạng tường gạch men, bản tải về vẫn là PNG đen trắng.
 
 > Các phần bên dưới lưu định hướng/đề xuất ban đầu. Kiểu chữ, màu sắc, tuyến đường và chuyển động hiện hành theo bản Figma cùng phần triển khai ngày 01/12/2026 ở trên. Giao diện là tiêu chí chấm trực tiếp (đề gốc §4.4).
 

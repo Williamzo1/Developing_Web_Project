@@ -200,6 +200,9 @@
   gap: var(--s5);
   margin-top: var(--s6);
 }
+.qrWall {
+  flex: 0 0 240px;
+}
 .qr p {
   margin: 0;
 }

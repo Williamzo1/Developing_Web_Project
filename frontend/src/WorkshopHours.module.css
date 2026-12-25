@@ -61,7 +61,7 @@
 .todayIcon {
   width: 56px;
   height: 56px;
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -92,7 +92,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  border-radius: 20px;
+  border-radius: var(--radius-m);
   border: 1px solid var(--glaze-neutral);
   overflow: hidden;
 }
@@ -133,7 +133,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: var(--radius-s);
   background: var(--portal-card);
   border: 1px solid var(--glaze-neutral);
 }
@@ -153,7 +153,7 @@
 .iconBtn {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -178,7 +178,7 @@
   gap: 4px;
   min-height: 40px;
   padding: 0 var(--s3);
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   border: 1.5px dashed var(--clay);
   background: transparent;
   color: var(--ink);
@@ -240,7 +240,7 @@
   display: grid;
   justify-items: center;
   padding: 4px 0 6px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--glaze-celadon);
   color: var(--celadon-strong);
   font: 600 1.25rem / 1.1 var(--font-body);
@@ -278,7 +278,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: var(--portal-content);
   border: 1px solid var(--glaze-neutral);
 }
@@ -289,7 +289,7 @@
   gap: 6px;
   min-height: 40px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--muted);
   font: 600 0.8125rem / 1 var(--font-body);

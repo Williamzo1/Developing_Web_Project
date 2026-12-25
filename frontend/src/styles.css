@@ -436,7 +436,7 @@ dd {
 /*
  * Giao diện công khai kiểu "chợ sỉ" (marketplace): nền trắng, chữ mực gần đen,
  * mảng phụ màu kem, viền mảnh, góc bo nhỏ, tiêu đề serif nét mảnh.
- * Chỉ áp dụng trong PublicLayout (lớp .market); khu vực tài khoản giữ thiết kế Organic.
+ * Áp dụng cho PublicLayout (.market) và khu vực tài khoản (.market.account).
  */
 .market {
   --paper: #ffffff;
@@ -482,8 +482,27 @@ body:has(.market) {
 body:has(.market)::after {
   display: none;
 }
+/* Khu vực tài khoản: cùng bộ kiểu với trang chủ, thêm màu cho khối tối và nhãn trạng thái. */
+.market.account {
+  --clay: #b9b0a3;
+  --portal-sidebar: #1d1b18;
+  --portal-sidebar-line: rgba(255, 255, 255, 0.16);
+  --portal-sidebar-muted: #bdb5a9;
+  --portal-content: #f7f4ef;
+  --portal-card: #ffffff;
+  --glaze-neutral: #e7e1d8;
+  --glaze-muted: #f0ece5;
+  --glaze-celadon: #dfe8e1;
+  --glaze-ochre: #f6e7c0;
+  --glaze-moss: #e4e9d3;
+  --glaze-terracotta: #f6dccb;
+  --inset-shade: none;
+}
 html:has(.market) {
   scroll-padding-top: calc(var(--header-h, 132px) + var(--s6));
+}
+html:has(.account) {
+  scroll-padding-top: var(--s6);
 }
 .market h1,
 .market h2 {
@@ -511,7 +530,8 @@ html:has(.market) {
   border-radius: var(--radius-s);
   letter-spacing: 0.01em;
 }
-.market a {
+/* Khu vực tài khoản có khối nền tối nên liên kết và viền focus theo từng khối. */
+.market:where(:not(.account)) a {
   color: var(--ink);
 }
 .market input:not([type="checkbox"]):not([type="radio"]),
@@ -525,12 +545,12 @@ html:has(.market) {
   border-width: 1px;
   border-radius: var(--radius-m);
 }
-.market a:focus-visible,
-.market button:focus-visible,
-.market input:focus-visible,
-.market textarea:focus-visible,
-.market select:focus-visible,
-.market summary:focus-visible {
+.market:where(:not(.account)) a:focus-visible,
+.market:where(:not(.account)) button:focus-visible,
+.market:where(:not(.account)) input:focus-visible,
+.market:where(:not(.account)) textarea:focus-visible,
+.market:where(:not(.account)) select:focus-visible,
+.market:where(:not(.account)) summary:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
   border-radius: var(--radius-s);

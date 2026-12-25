@@ -92,7 +92,7 @@
   grid-area: icon;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   display: grid;
   place-items: center;
   background: var(--glaze-neutral);
@@ -133,7 +133,7 @@
   gap: var(--s2);
   margin: 0;
   padding: var(--s3) var(--s4);
-  border-radius: 14px;
+  border-radius: var(--radius-s);
   background: var(--glaze-celadon);
   font-size: var(--small);
   color: var(--ink);
@@ -165,7 +165,7 @@
   align-items: center;
   gap: 4px;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: var(--glaze-neutral);
   flex-shrink: 0;
 }
@@ -178,7 +178,7 @@
   min-height: 36px;
   padding: 0 var(--s4);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--ink);
   font: 600 var(--small) / 1 var(--font-body);
@@ -209,15 +209,10 @@
 }
 .quote:hover {
   border-color: var(--clay);
-  box-shadow: var(--shadow-soft);
 }
 .quoteChosen {
-  border: 2px solid var(--moss);
-  background: linear-gradient(
-    180deg,
-    var(--glaze-moss) 0,
-    var(--portal-card) 140px
-  );
+  border-color: var(--moss);
+  box-shadow: inset 4px 0 0 var(--moss);
 }
 .quoteOut {
   opacity: 0.72;
@@ -230,7 +225,7 @@
 .workshopMark {
   width: 48px;
   height: 48px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -262,7 +257,7 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: var(--glaze-ochre);
   color: var(--ink);
   font-size: var(--small);
@@ -277,7 +272,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: var(--s5) 0 0;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--portal-content);
   overflow: hidden;
 }
@@ -335,7 +330,7 @@
   padding: var(--s6) var(--s8) var(--s8);
   border-radius: var(--radius-m);
   background: var(--portal-card);
-  border: 1.5px solid var(--clay);
+  border: 1px solid var(--line-strong);
 }
 .formCard h3 {
   font-size: 1.375rem;
@@ -351,7 +346,7 @@
   display: grid;
   gap: 2px;
   padding: var(--s4) var(--s5);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--portal-sidebar);
   color: var(--inverse);
 }

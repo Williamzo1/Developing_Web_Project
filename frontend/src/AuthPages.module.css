@@ -49,6 +49,15 @@
   color: var(--inverse);
   text-decoration: none;
 }
+.steps {
+  display: grid;
+  gap: var(--s4);
+  margin: var(--s6) 0 var(--s8);
+  padding-left: var(--s5);
+}
+.steps strong {
+  display: block;
+}
 .bottom {
   margin-top: var(--s8);
   padding-top: var(--s6);

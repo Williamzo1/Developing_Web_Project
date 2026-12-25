@@ -4,7 +4,7 @@
   gap: var(--s2);
   margin: 0 0 var(--s5);
   padding: var(--s3) var(--s4);
-  border-radius: 14px;
+  border-radius: var(--radius-s);
   background: var(--glaze-celadon);
   color: var(--ink);
   font-size: var(--small);

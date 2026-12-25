@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, query } from "./api";
 import { useApi, useMutation } from "./useApi";
+import { useTitle } from "./useTitle";
 import {
   ApiState,
   Button,
@@ -30,6 +31,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { money, date, kinds, newsKinds, mediaUrl } from "./format";
+import TileQr from "./TileQr";
 import s from "./Detail.module.css";
 export function Process({ steps = [], milestones = false }) {
   return (
@@ -285,6 +287,7 @@ export function ProductDetail() {
   const { slug } = useParams();
   const resource = useApi("/api/products/" + encodeURIComponent(slug));
   const p = resource.data;
+  useTitle(p?.name);
   const batchCount = p?.publicBatches?.length || 0;
   return (
     <>
@@ -451,6 +454,7 @@ export function WorkshopDetail() {
   const { slug } = useParams();
   const resource = useApi("/api/workshops/" + encodeURIComponent(slug));
   const w = resource.data;
+  useTitle(w?.name);
   const current = useScrollSpy(
     workshopTabs.map(([id]) => id),
     !!w,
@@ -604,6 +608,7 @@ export function BatchDetail() {
     }),
   );
   const b = resource.data;
+  useTitle(b && (b.name || "Lô " + b.publicCode));
   return (
     <>
       <section className="shell section">
@@ -723,13 +728,12 @@ export function BatchDetail() {
                 <h2>Mã lô {b.publicCode}</h2>
                 {b.visibility === "PUBLIC" ? (
                   <>
-                    <img
+                    <TileQr
                       className={s.qr}
-                      width="200"
-                      height="200"
                       src={
                         "/api/batches/" + encodeURIComponent(code) + "/qr.png"
                       }
+                      picture={b.images?.[0]}
                       alt={"Mã QR truy xuất lô " + b.publicCode}
                     />
                     <Button
@@ -760,6 +764,7 @@ export function NewsDetail() {
   const { slug } = useParams();
   const resource = useApi("/api/news/" + encodeURIComponent(slug));
   const n = resource.data;
+  useTitle(n?.title);
   return (
     <article className={`shell section ${s.article}`}>
       <ApiState resource={resource}>
@@ -799,58 +804,8 @@ export function NewsDetail() {
     </article>
   );
 }
-export function Story() {
-  return (
-    <>
-      <section className={`shell section ${s.hero}`}>
-        <Photo
-          image="/design/846af.png"
-          alt="Không gian xưởng gốm truyền thống"
-        />
-        <div>
-          <p className="eyebrow">Câu chuyện vCraft</p>
-          <h1>
-            Từ đất, men
-            <br />
-            và đôi bàn tay.
-          </h1>
-          <p className="lead">
-            Mỗi xưởng giữ lại một cách làm riêng. Mỗi dáng gốm mang một câu
-            chuyện về người đã tạo nên nó.
-          </p>
-          <p>
-            vCraft mở một cánh cửa để bạn ghé thăm làng nghề: gặp nghệ nhân,
-            hiểu quy trình, theo dấu từng lô gốm và bắt đầu một kết nối mua sỉ
-            có trách nhiệm.
-          </p>
-          <Button to="/nghe-nhan">Gặp những người giữ nghề</Button>
-        </div>
-      </section>
-      <section className={s.surface}>
-        <div className="shell section">
-          <h2>Một hành trình qua bàn tay và lửa.</h2>
-          <div className={s.twoColumns}>
-            <Photo
-              image="/design/ae747.png"
-              alt="Đôi bàn tay nhào đất trước khi tạo hình"
-            />
-            <Photo
-              image="/design/717d6.png"
-              alt="Những dáng gốm được sắp trong xưởng"
-            />
-          </div>
-          <div className="actions">
-            <Button to="/san-pham">Khám phá sản phẩm</Button>
-            <Button tone="brown" to="/ban-do">
-              Ghé thăm làng nghề
-            </Button>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
 export function NotFound() {
+  useTitle("Không tìm thấy trang");
   return (
     <section className="shell section">
       <p className="eyebrow">vCraft</p>
